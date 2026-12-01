@@ -25,4 +25,4 @@ steps:
     commands:
       - until bash -c '</dev/tcp/postgres/5432' 2>/dev/null; do sleep 1; done
       - mvn -B -Dmaven.build.cache.enabled=false clean verify
-      - bash -n ci/release.sh && bash -n ci/registry.sh
+      - bash -n ci/release.sh

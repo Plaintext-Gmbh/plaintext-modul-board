@@ -1,8 +1,7 @@
-# Release per Git-Tag X.Y.Z nach Reposilite (Karte 2193, Muster plaintext-modul-zeiterfassung).
-# Ablauf und Pruefungen: ci/release.sh. Danach signiert ci/registry.sh die Module und legt sie
-# in die Nextcloud-Registry (Karte 1612).
-# Secrets, alle NUR fuer das Ereignis tag (kein PR-Lauf sieht sie): maven_nas_token (Server-Id plaintext-nas),
-# modul_signatur_ed25519 und modul_registry_schreiben (je nur im Schritt registry).
+# Release per Git-Tag X.Y.Z nach Reposilite (Karte 1599). Ablauf und Pruefungen: ci/release.sh.
+# Karte 2563: kein Schritt mehr in die Nextcloud-Registry (abgebaut); modules.plaintext.ch holt das Release aus
+# Reposilite (Karte 2389).
+# Secret, NUR fuer das Ereignis tag (kein PR-Lauf sieht es): maven_nas_token (Server-Id plaintext-nas).
 # Kein GitHub Packages, kein Tag-Push aus der CI.
 when:
   - event: tag
@@ -26,13 +25,3 @@ steps:
     commands:
       - until bash -c '</dev/tcp/postgres/5432' 2>/dev/null; do sleep 1; done
       - bash ci/release.sh
-
-  registry:
-    image: maven:3.10-eclipse-temurin-25
-    environment:
-      MODUL_SIGNATUR_ED25519:
-        from_secret: modul_signatur_ed25519
-      MODUL_REGISTRY_SCHREIBEN:
-        from_secret: modul_registry_schreiben
-    commands:
-      - bash ci/registry.sh
