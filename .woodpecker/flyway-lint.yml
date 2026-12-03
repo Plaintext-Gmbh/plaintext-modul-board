@@ -1,0 +1,18 @@
+# Flyway-Lint (Karte 2641, Regel aus Karte 2632): keine doppelte Versionsnummer und nur
+# verträgliche Migrationen (expand/contract). Die Prüfung steht EINMAL in plaintext-scripts
+# (quality/flyway-dubletten-lint.sh, Stand master wie im Repo-Lint der GitHub-Pipeline von app,
+# guild, schuetu, fwtool). Eine Regeländerung dort wirkt hier ohne Änderung an diesem Repo.
+# Diese Datei ist nur die Verdrahtung, in allen Modul-Repos gleich; Vorlage ist
+# plaintext-modul-vorlage/.woodpecker/flyway-lint.yml (Woodpecker kennt kein include).
+when:
+  - event: pull_request
+  - event: push
+    branch: main
+  - event: manual
+
+steps:
+  flyway-lint:
+    image: maven:3.10-eclipse-temurin-25
+    commands:
+      - git clone -q --depth 1 https://github.com/Plaintext-Gmbh/plaintext-scripts.git /tmp/plaintext-scripts
+      - bash /tmp/plaintext-scripts/quality/flyway-dubletten-lint.sh .
