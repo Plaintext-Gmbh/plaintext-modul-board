@@ -4,8 +4,6 @@
 # lokaler Standard localhost:5434). Im Runner-Pod ist der Dienst unter seinem Namen erreichbar — nicht localhost.
 when:
   - event: pull_request
-  - event: push
-    branch: main
   - event: manual
 
 services:

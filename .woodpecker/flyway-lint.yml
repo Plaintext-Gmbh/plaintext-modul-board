@@ -6,8 +6,6 @@
 # plaintext-modul-vorlage/.woodpecker/flyway-lint.yml (Woodpecker kennt kein include).
 when:
   - event: pull_request
-  - event: push
-    branch: main
   - event: manual
 
 steps:
