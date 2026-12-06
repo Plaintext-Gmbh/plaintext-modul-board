@@ -61,10 +61,10 @@ if [ ! -f "$CACHE/app.jar" ]; then
 fi
 if [ ! -f "$CACHE/lader.jar" ]; then
     L="$REPOSILITE/ch/plaintext/v2/plaintext-root-lader/$V/plaintext-root-lader-$V.jar"
-    curl -fsS -o "$CACHE/lader.jar.tmp" "$L" || fehler "Lader $V nicht in Reposilite ($L)"
-    [ "$(curl -fsS "$L.sha1" | cut -c1-40)" = "$(sha1sum "$CACHE/lader.jar.tmp" | cut -c1-40)" ] \
-        || { rm -f "$CACHE/lader.jar.tmp"; fehler "sha1 des Laders passt nicht"; }
-    mv "$CACHE/lader.jar.tmp" "$CACHE/lader.jar"
+    curl -fsS -o "$CACHE/lader.jar.tmp.$$" "$L" || fehler "Lader $V nicht in Reposilite ($L)"
+    [ "$(curl -fsS "$L.sha1" | cut -c1-40)" = "$(sha1sum "$CACHE/lader.jar.tmp.$$" | cut -c1-40)" ] \
+        || { rm -f "$CACHE/lader.jar.tmp.$$"; fehler "sha1 des Laders passt nicht"; }
+    mv "$CACHE/lader.jar.tmp.$$" "$CACHE/lader.jar"
 fi
 
 # ── 2. Arbeitsverzeichnis: Registry aus target/, Auswahl, Instanz-Konfig ─────────────────
@@ -94,10 +94,10 @@ if [ -f traeger-konfig/fremdmodule.txt ]; then
         J="$CACHE/fremd/$a-$v.jar"; U="$Q/${g//.//}/$a/$v/$a-$v.jar"
         if [ ! -f "$J" ]; then
             mkdir -p "$CACHE/fremd"
-            curl -fsS -o "$J.tmp" "$U" || fehler "$gav nicht ladbar ($U)"
-            [ "$(curl -fsS "$U.sha1" | cut -c1-40)" = "$(sha1sum "$J.tmp" | cut -c1-40)" ] \
-                || { rm -f "$J.tmp"; fehler "sha1 von $gav passt nicht"; }
-            mv "$J.tmp" "$J"
+            curl -fsS -o "$J.tmp.$$" "$U" || fehler "$gav nicht ladbar ($U)"
+            [ "$(curl -fsS "$U.sha1" | cut -c1-40)" = "$(sha1sum "$J.tmp.$$" | cut -c1-40)" ] \
+                || { rm -f "$J.tmp.$$"; fehler "sha1 von $gav passt nicht"; }
+            mv "$J.tmp.$$" "$J"
         fi
         cp "$J" "$A/registry/"
         sha="$(sha256sum "$J" | cut -c1-64)"
@@ -143,8 +143,8 @@ cp traeger-konfig/application.yml "$A/config/application.yml"
 docker rm -f "$DB" >/dev/null 2>&1 || true
 docker run -d --name "$DB" -p "127.0.0.1:$DB_PORT:5432" --tmpfs /var/lib/postgresql \
     -e POSTGRES_DB=traeger -e POSTGRES_USER=traeger -e POSTGRES_PASSWORD=traeger postgres:18.3-alpine >/dev/null
-for _ in $(seq 60); do docker exec "$DB" pg_isready -q -U traeger -d traeger 2>/dev/null && break; sleep 1; done
-docker exec "$DB" pg_isready -q -U traeger -d traeger || fehler "Postgres startet nicht"
+for _ in $(seq 60); do docker exec "$DB" pg_isready -q -h 127.0.0.1 -U traeger -d traeger 2>/dev/null && break; sleep 1; done
+docker exec "$DB" pg_isready -q -h 127.0.0.1 -U traeger -d traeger || fehler "Postgres startet nicht"
 
 # ── 4. Hülle starten, auf health warten, Testbenutzer anlegen ────────────────────────────
 sag "starte Hülle $V auf http://localhost:$PORT (Profil $PROFIL) ..."
