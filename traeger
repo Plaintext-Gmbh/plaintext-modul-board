@@ -118,7 +118,8 @@ for f in $FREMD; do
     printf '  - name: %s\n    version: %s\n' "$a" "$v" >> "$A/module/auswahl.yaml"
     sag "Fremdmodul $a $v"
 done
-for m in $(sed -n 's|.*<module>\([^<]*\)</module>.*|\1|p' pom.xml); do
+# Einzelmodul-Repo (packaging jar, kein <module>): das Repo selbst ist das Modul
+for m in $(sed -n 's|.*<module>\([^<]*\)</module>.*|\1|p' pom.xml | grep . || echo .); do
     # Karte 1616/1617: Verzeichnis heisst plaintext-z-<x>, das Artefakt plaintext-modul-<x> —
     # die artifactId aus dem Modul-POM lesen, nicht den Verzeichnisnamen nehmen.
     a="$(sed -n '/<\/parent>/,$p' "$m/pom.xml" | sed -n 's|.*<artifactId>\([^<]*\)</artifactId>.*|\1|p' | head -1)"
