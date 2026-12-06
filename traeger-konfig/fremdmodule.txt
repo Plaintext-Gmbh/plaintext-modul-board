@@ -1,0 +1,18 @@
+# Karte 2724: board rendert Markdown mit flexmark (nicht in der Hülle), Laufzeit-Abhängigkeiten laut mvn dependency:list.
+bib com.vladsch.flexmark:flexmark:0.64.8
+bib com.vladsch.flexmark:flexmark-util-ast:0.64.8
+bib org.jetbrains:annotations:24.0.1
+bib com.vladsch.flexmark:flexmark-util-builder:0.64.8
+bib com.vladsch.flexmark:flexmark-util-collection:0.64.8
+bib com.vladsch.flexmark:flexmark-util-data:0.64.8
+bib com.vladsch.flexmark:flexmark-util-dependency:0.64.8
+bib com.vladsch.flexmark:flexmark-util-format:0.64.8
+bib com.vladsch.flexmark:flexmark-util-html:0.64.8
+bib com.vladsch.flexmark:flexmark-util-misc:0.64.8
+bib com.vladsch.flexmark:flexmark-util-sequence:0.64.8
+bib com.vladsch.flexmark:flexmark-util-visitor:0.64.8
+bib com.vladsch.flexmark:flexmark-ext-tables:0.64.8
+bib com.vladsch.flexmark:flexmark-util:0.64.8
+bib com.vladsch.flexmark:flexmark-util-options:0.64.8
+bib com.vladsch.flexmark:flexmark-ext-gfm-tasklist:0.64.8
+
