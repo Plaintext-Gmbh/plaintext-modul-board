@@ -1,0 +1,169 @@
+#!/usr/bin/env bash
+# traeger — Träger-App: startet die frisch gebauten Module dieses Repos lokal in der v2-Hülle (Karte 1610).
+#
+#   mvn package && ./traeger        ->  http://localhost:18080, Testbenutzer siehe traeger-konfig/seed.sql
+#
+# Ablauf: Hülle in der Version des Parents holen (einmal je Version, Cache), Wegwerf-Postgres per Docker
+# (nur 127.0.0.1, tmpfs), Module aus <modul>/target/ als lokale file:-Registry UNSIGNIERT einhängen
+# (Entwicklungsmodus des Laders: nur mit PLAINTEXT_MODULE_UNSIGNIERT=entwicklung, ohne Profil prod, nur file:),
+# Hülle auf 127.0.0.1 starten, Testbenutzer anlegen. Ctrl+C beendet alles, die Datenbank ist danach weg.
+# Änderung am Modul: mvn package, Ctrl+C, ./traeger.
+#
+# UMGEBUNG (alles optional)
+#   TRAEGER_PORT      HTTP-Port der Hülle            (18080)
+#   TRAEGER_DB_PORT   Port der Wegwerf-Postgres       (15432)
+#   TRAEGER_NAME      Präfix des Docker-Containers    (traeger-<verzeichnis>)
+#   TRAEGER_CACHE     Ablage von app.jar/lader.jar    (~/.cache/plaintext-traeger)
+#   TRAEGER_PROFIL    Spring-Profil                   (dev; prod wird vom Lader abgewiesen)
+#   TRAEGER_ROOT      root-Version der Hülle          (Parent-Version; dev-push: die von PROD)
+set -euo pipefail
+cd "$(dirname "$0")"
+
+REPOSILITE=https://maven.plaintext.ch/releases
+# Karte 2724: TRAEGER_ROOT = Hülle wie auf PROD (setzt dev-push), sonst die Version des Parents.
+V="${TRAEGER_ROOT:-$(sed -n '/<parent>/,/<\/parent>/s/.*<version>\([^<]*\)<\/version>.*/\1/p' pom.xml)}"
+PORT="${TRAEGER_PORT:-18080}"
+DB_PORT="${TRAEGER_DB_PORT:-15432}"
+NAME="${TRAEGER_NAME:-traeger-$(basename "$PWD")}"
+CACHE="${TRAEGER_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/plaintext-traeger}/$V"
+PROFIL="${TRAEGER_PROFIL:-dev}"
+
+sag() { echo "traeger: $*"; }
+fehler() { echo "traeger: FEHLER: $*" >&2; exit 1; }
+belegt() { (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; }
+
+[[ "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fehler "Parent-Version '$V' aus pom.xml nicht lesbar"
+for p in "$PORT" "$DB_PORT"; do belegt "$p" && fehler "Port $p ist belegt (TRAEGER_PORT / TRAEGER_DB_PORT)"; done
+command -v docker >/dev/null && command -v java >/dev/null && command -v curl >/dev/null || fehler "docker, java und curl nötig"
+
+# ── 1. Hülle (app.jar) und Lader in der Version des Parents ──────────────────────────────
+# Das Exec-Jar der Hülle wird nicht veröffentlicht (146 MB je Release). Es wird darum einmal je Version aus dem
+# öffentlichen Tag v2-<version> gebaut: nur das Modul plaintext-root-webapp, alle übrigen root-Module kommen
+# als Release aus Reposilite (wie v2/release.sh: Tag-Stand mit gesetzter Version).
+mkdir -p "$CACHE"
+if [ ! -f "$CACHE/app.jar" ]; then
+    command -v mvn >/dev/null || fehler "mvn nötig (einmal je Hüllen-Version)"
+    case "$V" in 2.*) TAG="v2-$V" ;; *) TAG="$V" ;; esac   # root-Tags ab 3.x ohne Praefix v2- (Karte 2378)
+    sag "baue die Hülle $V einmal aus dem Tag $TAG (etwa 1 Minute) ..."
+    B="$(mktemp -d)"
+    git -c advice.detachedHead=false clone -q --depth 1 --branch "$TAG" --filter=blob:none --sparse \
+        https://github.com/Plaintext-Gmbh/plaintext-root-v2.git "$B/src"
+    git -C "$B/src" sparse-checkout set plaintext-root-webapp
+    sed -i "s|<version>[0-9.]*-SNAPSHOT</version>|<version>$V</version>|" "$B/src/plaintext-root-webapp/pom.xml"
+    printf '%s\n' '<settings><profiles><profile><id>reposilite</id><repositories><repository><id>plaintext-nas</id>' \
+        "<url>$REPOSILITE</url></repository></repositories></profile></profiles>" \
+        '<activeProfiles><activeProfile>reposilite</activeProfile></activeProfiles></settings>' > "$B/settings.xml"
+    mvn -B -q -gs "$B/settings.xml" -Dmaven.build.cache.enabled=false -DskipTests \
+        -f "$B/src/plaintext-root-webapp/pom.xml" package > "$B/bau.log" 2>&1 \
+        || { tail -20 "$B/bau.log" >&2; fehler "Bau der Hülle $V gescheitert (Log $B/bau.log)"; }
+    mv "$B/src/plaintext-root-webapp/target/plaintext-root-webapp-$V-exec.jar" "$CACHE/app.jar"
+    rm -rf "$B"
+fi
+if [ ! -f "$CACHE/lader.jar" ]; then
+    L="$REPOSILITE/ch/plaintext/v2/plaintext-root-lader/$V/plaintext-root-lader-$V.jar"
+    curl -fsS -o "$CACHE/lader.jar.tmp" "$L" || fehler "Lader $V nicht in Reposilite ($L)"
+    [ "$(curl -fsS "$L.sha1" | cut -c1-40)" = "$(sha1sum "$CACHE/lader.jar.tmp" | cut -c1-40)" ] \
+        || { rm -f "$CACHE/lader.jar.tmp"; fehler "sha1 des Laders passt nicht"; }
+    mv "$CACHE/lader.jar.tmp" "$CACHE/lader.jar"
+fi
+
+# ── 2. Arbeitsverzeichnis: Registry aus target/, Auswahl, Instanz-Konfig ─────────────────
+A="$(mktemp -d)"
+DB="$NAME-db"
+JAVA_PID=""
+aufraeumen() {
+    if [ -n "$JAVA_PID" ]; then kill "$JAVA_PID" 2>/dev/null || true; wait "$JAVA_PID" 2>/dev/null || true; fi
+    docker rm -f "$DB" >/dev/null 2>&1 || true
+    rm -rf "$A"
+    sag "beendet, Datenbank $DB entfernt"
+}
+trap aufraeumen EXIT
+trap 'exit 130' INT TERM
+mkdir -p "$A/registry" "$A/module" "$A/config"
+echo "plaintext-modul-index 1" > "$A/registry/index.txt"
+echo "auswahl:" > "$A/module/auswahl.yaml"
+
+# Fremdmodule (traeger-konfig/fremdmodule.txt): Jars einmal je Version in den Cache, sha1 gegen die Quelle geprueft.
+# ponytail: jedes Modul braucht alle APIs und bekommt alle Bibliotheken der Liste; genau genug fuer die lokale Probe.
+BRAUCHT=""; BIBS=""; FREMD=""
+if [ -f traeger-konfig/fremdmodule.txt ]; then
+    while read -r art gav; do
+        case "$art" in ''|'#'*) continue ;; esac
+        IFS=: read -r g a v <<< "$gav"
+        case "$g" in ch.plaintext) Q="$REPOSILITE" ;; *) Q=https://repo1.maven.org/maven2 ;; esac
+        J="$CACHE/fremd/$a-$v.jar"; U="$Q/${g//.//}/$a/$v/$a-$v.jar"
+        if [ ! -f "$J" ]; then
+            mkdir -p "$CACHE/fremd"
+            curl -fsS -o "$J.tmp" "$U" || fehler "$gav nicht ladbar ($U)"
+            [ "$(curl -fsS "$U.sha1" | cut -c1-40)" = "$(sha1sum "$J.tmp" | cut -c1-40)" ] \
+                || { rm -f "$J.tmp"; fehler "sha1 von $gav passt nicht"; }
+            mv "$J.tmp" "$J"
+        fi
+        cp "$J" "$A/registry/"
+        sha="$(sha256sum "$J" | cut -c1-64)"
+        case "$art" in
+            api) echo "api $a $v root-min=$V sha256=$sha datei=$a-$v.jar signatur=UNSIGNIERT" >> "$A/registry/index.txt"
+                 BRAUCHT="$BRAUCHT${BRAUCHT:+,}$a:$v" ;;
+            bib) echo "bib $g:$a $v datei=$a-$v.jar" >> "$A/registry/index.txt"
+                 BIBS="$BIBS${BIBS:+,}$g:$a:$v@$sha" ;;
+            modul) FREMD="$FREMD $a:$v:$sha" ;;
+            *) fehler "fremdmodule.txt: Art '$art' unbekannt (modul|api|bib)" ;;
+        esac
+    done < traeger-konfig/fremdmodule.txt
+fi
+ZUSATZ="${BRAUCHT:+ braucht=$BRAUCHT}${BIBS:+ bibliotheken=$BIBS}"
+for f in $FREMD; do
+    IFS=: read -r a v sha <<< "$f"
+    echo "modul $a $v root-min=$V sha256=$sha$ZUSATZ datei=$a-$v.jar signatur=UNSIGNIERT" >> "$A/registry/index.txt"
+    printf '  - name: %s\n    version: %s\n' "$a" "$v" >> "$A/module/auswahl.yaml"
+    sag "Fremdmodul $a $v"
+done
+for m in $(sed -n 's|.*<module>\([^<]*\)</module>.*|\1|p' pom.xml); do
+    # Karte 1616/1617: Verzeichnis heisst plaintext-z-<x>, das Artefakt plaintext-modul-<x> —
+    # die artifactId aus dem Modul-POM lesen, nicht den Verzeichnisnamen nehmen.
+    a="$(sed -n '/<\/parent>/,$p' "$m/pom.xml" | sed -n 's|.*<artifactId>\([^<]*\)</artifactId>.*|\1|p' | head -1)"
+    [ -n "$a" ] || a="$(sed -n 's|.*<artifactId>\([^<]*\)</artifactId>.*|\1|p' "$m/pom.xml" | head -1)"
+    [ -n "$a" ] || fehler "artifactId in $m/pom.xml nicht lesbar"
+    jar="$(ls "$m"/target/"$a"-*.jar 2>/dev/null | grep -Ev -- '-(sources|javadoc|tests)\.jar$' | head -1 || true)"
+    [ -n "$jar" ] || fehler "$m/target/$a-*.jar fehlt: zuerst mvn package"
+    [ -z "$(find "$m/src/main" -newer "$jar" -type f | head -1)" ] || sag "WARNUNG: $m/src ist neuer als $jar (mvn package vergessen?)"
+    ver="$(basename "$jar" .jar)"; ver="${ver#"$a"-}"
+    # Karte 2724: ab Hülle 3.105 heisst «-SNAPSHOT» SNAPSHOT-Kanal aus Reposilite; das lokal gebaute Jar läuft als -lokal
+    case "$ver" in *-SNAPSHOT) ver="${ver%-SNAPSHOT}-lokal" ;; esac
+    cp "$jar" "$A/registry/"
+    echo "modul $a $ver root-min=$V sha256=$(sha256sum "$jar" | cut -c1-64)$ZUSATZ datei=$(basename "$jar") signatur=UNSIGNIERT" \
+        >> "$A/registry/index.txt"
+    printf '  - name: %s\n    version: %s\n' "$a" "$ver" >> "$A/module/auswahl.yaml"
+    sag "Modul $a $ver ($jar)"
+done
+echo "registry traeger file:$A/registry/index.txt" > "$A/config/module-quellen.txt"
+cp traeger-konfig/application.yml "$A/config/application.yml"
+
+# ── 3. Wegwerf-Postgres (nur 127.0.0.1, Daten im tmpfs) ─────────────────────────────────
+docker rm -f "$DB" >/dev/null 2>&1 || true
+docker run -d --name "$DB" -p "127.0.0.1:$DB_PORT:5432" --tmpfs /var/lib/postgresql \
+    -e POSTGRES_DB=traeger -e POSTGRES_USER=traeger -e POSTGRES_PASSWORD=traeger postgres:18.3-alpine >/dev/null
+for _ in $(seq 60); do docker exec "$DB" pg_isready -q -U traeger -d traeger 2>/dev/null && break; sleep 1; done
+docker exec "$DB" pg_isready -q -U traeger -d traeger || fehler "Postgres startet nicht"
+
+# ── 4. Hülle starten, auf health warten, Testbenutzer anlegen ────────────────────────────
+sag "starte Hülle $V auf http://localhost:$PORT (Profil $PROFIL) ..."
+env SPRING_PROFILES_ACTIVE="$PROFIL" SERVER_PORT="$PORT" SERVER_ADDRESS=127.0.0.1 PLAINTEXT_BASEURL="http://localhost:$PORT" \
+    SPRING_DATASOURCE_URL="jdbc:postgresql://127.0.0.1:$DB_PORT/traeger" \
+    SPRING_DATASOURCE_USERNAME=traeger SPRING_DATASOURCE_PASSWORD=traeger \
+    PLAINTEXT_MODULE_VERZEICHNIS="$A/module" PLAINTEXT_KONFIG_VERZEICHNIS="$A/config" \
+    PLAINTEXT_MODULE_UNSIGNIERT=entwicklung PLAINTEXT_COOKIE_SECURE=false PLAINTEXT_VAULT_ENABLED=false \
+    java -XX:MaxRAMPercentage=50 -cp "$CACHE/app.jar:$CACHE/lader.jar" ch.plaintext.lader.ModulLader &
+JAVA_PID=$!
+for _ in $(seq "${TRAEGER_WARTEN:-400}"); do   # Karte 2724: 3.1xx-Hülle unter Last braucht mehr als 3 min
+    kill -0 "$JAVA_PID" 2>/dev/null || fehler "Hülle beendet sich (Log oben)"
+    curl -fsS "http://127.0.0.1:$PORT/actuator/health" 2>/dev/null | grep -q '"UP"' && break
+    sleep 2
+done
+curl -fsS "http://127.0.0.1:$PORT/actuator/health" | grep -q '"UP"' || fehler "health nicht UP"
+ergebnis="$(sed -n 's/^ergebnis=//p' "$A/module/status.txt" 2>/dev/null || true)"
+[ "$ergebnis" = "OK" ] || fehler "Module nicht geladen ($ergebnis): $(sed -n 's/^grund=//p' "$A/module/status.txt" 2>/dev/null)"
+docker exec -i "$DB" psql -q -v ON_ERROR_STOP=1 -U traeger -d traeger < traeger-konfig/seed.sql >/dev/null
+sag "BEREIT: http://localhost:$PORT  Module: $(sed -n 's/^geladen=//p' "$A/module/status.txt")"
+sag "        Testbenutzer: siehe traeger-konfig/seed.sql. Beenden mit Ctrl+C."
+wait "$JAVA_PID"

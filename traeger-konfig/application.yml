@@ -1,0 +1,13 @@
+# Karte 1610: schlanke demo-artige Instanz-Konfiguration fuer ./traeger (lokal, nur 127.0.0.1).
+# Ueberlagert die application.yml der Huelle wie config/application.yml auf demo. Keine Geheimnisse.
+spring:
+  application:
+    name: plaintext-traeger
+logging:
+  level:
+    root: INFO
+plaintext:
+  # Seite «Laufzeit-Module» (Admin > Laufzeit-Module) wie auf demo: zeigt, was der Lader geladen hat.
+  module:
+    auswahl: true
+  # Keine plaintext.menu.module-roles: jedes Modul ist fuer alle angemeldeten Benutzer frei (demo vergibt Rollen).
