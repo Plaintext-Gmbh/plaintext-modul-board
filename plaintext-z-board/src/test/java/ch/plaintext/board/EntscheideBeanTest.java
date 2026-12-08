@@ -58,11 +58,11 @@ class EntscheideBeanTest {
 
     @Test
     void laden_fuelltEintraegeMitEmpfehlungAlsVorgabe() {
-        when(frageService.offeneFragen(1L, "m1")).thenReturn(List.of(frageEins, frageZwei, unlesbar));
+        when(frageService.offeneFragenAlleBoards("m1")).thenReturn(List.of(frageEins, frageZwei, unlesbar));
 
         bean.laden();
 
-        assertThat(bean.getBoardTitel()).isEqualTo("Backlog");
+        assertThat(bean.getBoardTitel()).isEqualTo("Entscheide");
         assertThat(bean.getEintraege()).hasSize(3);
         EntscheideBean.Eintrag e = bean.getEintraege().get(0);
         assertThat(e.getKarteId()).isEqualTo(10L);
@@ -77,7 +77,7 @@ class EntscheideBeanTest {
 
     @Test
     void laden_fokusKarteKommtZuerst() {
-        when(frageService.offeneFragen(1L, "m1")).thenReturn(List.of(frageEins, frageZwei));
+        when(frageService.offeneFragenAlleBoards("m1")).thenReturn(List.of(frageEins, frageZwei));
         bean.setKarte(11L);
 
         bean.laden();
@@ -98,7 +98,7 @@ class EntscheideBeanTest {
 
     @Test
     void senden_delegiertUndLaedtNeu() {
-        when(frageService.offeneFragen(1L, "m1")).thenReturn(List.of(frageEins));
+        when(frageService.offeneFragenAlleBoards("m1")).thenReturn(List.of(frageEins));
         bean.laden();
         EntscheideBean.Eintrag e = bean.getEintraege().get(0);
         e.setOption(1);
@@ -107,12 +107,12 @@ class EntscheideBeanTest {
         bean.senden(e);
 
         verify(frageService).entscheiden(10L, 1, "A ist schneller", "m1");
-        verify(frageService, org.mockito.Mockito.times(2)).offeneFragen(1L, "m1");
+        verify(frageService, org.mockito.Mockito.times(2)).offeneFragenAlleBoards("m1");
     }
 
     @Test
     void senden_ohneWahl_tutNichts() {
-        when(frageService.offeneFragen(1L, "m1")).thenReturn(List.of(unlesbar));
+        when(frageService.offeneFragenAlleBoards("m1")).thenReturn(List.of(unlesbar));
         bean.laden();
         EntscheideBean.Eintrag e = bean.getEintraege().get(0);
         assertThat(e.getOption()).isEqualTo(0);

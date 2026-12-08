@@ -105,6 +105,25 @@ class BoardBeanTest {
     }
 
     @Test
+    void zweiBoards_ohneParameter_nimmtDasAelteste() {
+        // Karte 2824: seit der Migration gibt es Backlog (id 1) + System (id 2) — ohne ?board=
+        // gilt das aelteste, nicht «Kein Board vorhanden».
+        BoardJson system = new BoardJson();
+        system.id = 2;
+        system.title = "System";
+        when(service.boards("m1")).thenReturn(List.of(system, board1()));
+        bean.laden();
+        assertThat(bean.getBoardTitel()).isEqualTo("Backlog");
+    }
+
+    private static BoardJson board1() {
+        BoardJson b = new BoardJson();
+        b.id = 1;
+        b.title = "Backlog";
+        return b;
+    }
+
+    @Test
     void filterText_filtertTitelUndBeschreibung() {
         bean.setFilterText("gamma");
         bean.laden();

@@ -68,11 +68,14 @@ public class BoardFrageService {
 
     /** Eine geparste Rückfrage: Agent, Zeit, Fragetext, Optionen (1-basiert), empfohlene Option. */
     public record Frage(String agent, LocalDateTime zeit, String frage, List<String> optionen,
-                        int empfehlung) {
+                        int empfehlung) implements java.io.Serializable {
+        private static final long serialVersionUID = 1L;
     }
 
     /** Eine Karte mit offener Entscheidung fuer die Seite «Entscheide»; frage null, wenn unlesbar. */
-    public record OffeneFrage(long karteId, String karteTitel, String stapelTitel, Frage frage) {
+    public record OffeneFrage(long karteId, String karteTitel, String stapelTitel, Frage frage)
+            implements java.io.Serializable {
+        private static final long serialVersionUID = 1L;
     }
 
     // ── Frage stellen (MCP board_frage_stellen) ────────────
@@ -150,13 +153,24 @@ public class BoardFrageService {
                 .toList();
     }
 
-    /** Die offenen Entscheide des Boards fuer die Seite «Entscheide». */
+    /** Die offenen Entscheide eines Boards fuer die Seite «Entscheide». */
     @Transactional(readOnly = true)
     public List<OffeneFrage> offeneFragen(long boardId, String mandat) {
         return offeneKarten(boardId, mandat).stream()
                 .map(k -> new OffeneFrage(k.getId(), k.getTitle(),
                         k.getStack() == null ? "" : k.getStack().getTitle(),
                         letzteFrage(k.getDescription()).orElse(null)))
+                .toList();
+    }
+
+    /**
+     * Die offenen Entscheide ALLER Boards des Mandats (seit der Migration 08.12.2026 gibt es neben
+     * dem Backlog das System-Board — Rückfragen koennen an Karten beider haengen).
+     */
+    @Transactional(readOnly = true)
+    public List<OffeneFrage> offeneFragenAlleBoards(String mandat) {
+        return deckService.boards(mandat).stream()
+                .flatMap(b -> offeneFragen(b.id, mandat).stream())
                 .toList();
     }
 
