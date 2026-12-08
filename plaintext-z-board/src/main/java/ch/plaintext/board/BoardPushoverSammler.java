@@ -4,7 +4,6 @@
 package ch.plaintext.board;
 
 import ch.plaintext.PlaintextCron;
-import ch.plaintext.board.BoardDeckJson.BoardJson;
 import ch.plaintext.board.BoardFrageService.OffeneFrage;
 import ch.plaintext.settings.ISettingsService;
 import lombok.RequiredArgsConstructor;
@@ -59,7 +58,6 @@ public class BoardPushoverSammler implements PlaintextCron {
     static final String LINK_DEFAULT = "https://app.plaintext.ch/entscheide.html";
 
     private final BoardFrageService frageService;
-    private final BoardDeckService deckService;
     private final BoardPushoverSender sender;
 
     /** Optional: ohne das Settings-Modul (Modul-Tests) schweigt der Sammler. */
@@ -122,11 +120,9 @@ public class BoardPushoverSammler implements PlaintextCron {
         if (letzte != null && letzte.plusMinutes(intervall).isAfter(jetzt.toLocalDateTime())) {
             return;
         }
-        List<BoardJson> boards = deckService.boards(mandant);
-        if (boards.isEmpty()) {
-            return;
-        }
-        List<OffeneFrage> offene = frageService.offeneFragen(boards.get(0).id, mandant);
+        // Alle Boards des Mandats (seit 08.12.2026: Backlog + System) — Rückfragen koennen
+        // an Karten beider haengen; boards.get(0) waere ohne Sortiergarantie ein Wuerfel.
+        List<OffeneFrage> offene = frageService.offeneFragenAlleBoards(mandant);
         if (offene.isEmpty()) {
             return;
         }

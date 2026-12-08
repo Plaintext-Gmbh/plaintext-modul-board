@@ -4,7 +4,6 @@
 package ch.plaintext.board;
 
 import ch.plaintext.PlaintextSecurity;
-import ch.plaintext.board.BoardDeckJson.BoardJson;
 import ch.plaintext.board.BoardFrageService.Frage;
 import ch.plaintext.board.BoardFrageService.OffeneFrage;
 import jakarta.faces.model.SelectItem;
@@ -52,19 +51,17 @@ public class EntscheideBean implements Serializable {
     public EntscheideBean() {
     }
 
-    /** Laedt Board und offene Entscheide; die Fokus-Karte (?karte=) kommt zuerst. */
+    /** Laedt alle offenen Entscheide des Mandats (alle Boards); die Fokus-Karte (?karte=) zuerst. */
     public void laden() {
         String mandat = security.getMandat();
-        List<BoardJson> boards = deckService.boards(mandat);
-        if (boards.isEmpty()) {
+        if (deckService.boards(mandat).isEmpty()) {
             boardTitel = null;
             eintraege = List.of();
             return;
         }
-        BoardJson b = boards.get(0);
-        boardTitel = b.title;
+        boardTitel = "Entscheide";
         List<Eintrag> liste = new ArrayList<>();
-        for (OffeneFrage o : frageService.offeneFragen(b.id, mandat)) {
+        for (OffeneFrage o : frageService.offeneFragenAlleBoards(mandat)) {
             liste.add(new Eintrag(o));
         }
         if (karte != null) {

@@ -138,6 +138,30 @@ class BoardFrageServiceTest extends BaseIntegrationTest {
     }
 
     @Test
+    void offeneFragenAlleBoards_sammeltUeberBoards() {
+        // Zweites Board (seit der Migration 08.12.2026: Backlog + System) mit eigener Frage.
+        Board b2 = new Board();
+        b2.setTitle("System");
+        b2.setMandat("TEST");
+        b2 = boardRepository.save(b2);
+        BoardStack s2 = new BoardStack();
+        s2.setBoard(b2);
+        s2.setTitle("Betrieb");
+        s2.setSortIndex(0);
+        s2 = stackRepository.save(s2);
+        long k1 = karte("Frage Backlog");
+        long k2 = deckService.createCard(b2.getId(), s2.getId(), "Frage System", null, 0, null, "TEST").id;
+        frageService.frageStellen(k1, "Frage eins?", List.of("a", "b"), 1, "kimi-0261", "TEST");
+        frageService.frageStellen(k2, "Frage zwei?", List.of("a", "b"), 1, "kimi-0261", "TEST");
+
+        List<OffeneFrage> alle = frageService.offeneFragenAlleBoards("TEST");
+
+        assertEquals(2, alle.size());
+        assertTrue(alle.stream().anyMatch(o -> o.karteId() == k1));
+        assertTrue(alle.stream().anyMatch(o -> o.karteId() == k2));
+    }
+
+    @Test
     void frageStellen_validierung() {
         long cid = karte("Frage-Karte");
         assertThrows(IllegalArgumentException.class,

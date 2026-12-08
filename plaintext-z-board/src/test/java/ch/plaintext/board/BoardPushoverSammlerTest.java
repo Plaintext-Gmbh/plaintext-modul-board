@@ -3,7 +3,6 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 package ch.plaintext.board;
 
-import ch.plaintext.board.BoardDeckJson.BoardJson;
 import ch.plaintext.board.BoardFrageService.Frage;
 import ch.plaintext.board.BoardFrageService.OffeneFrage;
 import ch.plaintext.settings.ISettingsService;
@@ -45,7 +44,6 @@ class BoardPushoverSammlerTest {
     private static final ZoneId ZONE = BoardFrageService.ZONE;
 
     @Mock private BoardFrageService frageService;
-    @Mock private BoardDeckService deckService;
     @Mock private BoardPushoverSender sender;
 
     private MapSettings settings;
@@ -143,12 +141,8 @@ class BoardPushoverSammlerTest {
     @BeforeEach
     void setUp() {
         settings = new MapSettings();
-        sammler = new BoardPushoverSammler(frageService, deckService, sender);
+        sammler = new BoardPushoverSammler(frageService, sender);
         ReflectionTestUtils.setField(sammler, "settings", settings);
-        BoardJson board = new BoardJson();
-        board.id = 1;
-        board.title = "Backlog";
-        lenient().when(deckService.boards("m1")).thenReturn(List.of(board));
     }
 
     /** Stellt die Uhr des Sammlers auf das Datum/die Zeit in Zurich. */
@@ -169,7 +163,7 @@ class BoardPushoverSammlerTest {
     @Test
     void zweiNeueFragen_eineSammelnachricht() {
         uhrAuf(8, 10, 30);
-        when(frageService.offeneFragen(1L, "m1")).thenReturn(List.of(
+        when(frageService.offeneFragenAlleBoards("m1")).thenReturn(List.of(
                 offeneFrage(10, LocalDateTime.of(2026, 12, 8, 10, 1)),
                 offeneFrage(11, LocalDateTime.of(2026, 12, 8, 10, 2))));
         when(sender.senden(anyString(), anyString(), anyString())).thenReturn(true);
@@ -188,7 +182,7 @@ class BoardPushoverSammlerTest {
         settings.werte.put(BoardPushoverSammler.SETTING_LETZTE,
                 LocalDateTime.of(2026, 12, 8, 10, 15).toString());
         // wird nie erreicht: das Intervall stoppt den Lauf vorher
-        lenient().when(frageService.offeneFragen(1L, "m1")).thenReturn(List.of(
+        lenient().when(frageService.offeneFragenAlleBoards("m1")).thenReturn(List.of(
                 offeneFrage(10, LocalDateTime.of(2026, 12, 8, 10, 20))));
 
         sammler.run("m1");
@@ -200,7 +194,7 @@ class BoardPushoverSammlerTest {
     void ruhezeitStumm_auchMitNeuenFragen() {
         uhrAuf(8, 23, 15);
         // wird nie erreicht: die Ruhezeit stoppt den Lauf vorher
-        lenient().when(frageService.offeneFragen(1L, "m1")).thenReturn(List.of(
+        lenient().when(frageService.offeneFragenAlleBoards("m1")).thenReturn(List.of(
                 offeneFrage(10, LocalDateTime.of(2026, 12, 8, 23, 10))));
 
         sammler.run("m1");
@@ -214,7 +208,7 @@ class BoardPushoverSammlerTest {
         // letzte Nachricht gestern 21:45, zwei Fragen ueber Nacht hereingekommen
         settings.werte.put(BoardPushoverSammler.SETTING_LETZTE,
                 LocalDateTime.of(2026, 12, 7, 21, 45).toString());
-        when(frageService.offeneFragen(1L, "m1")).thenReturn(List.of(
+        when(frageService.offeneFragenAlleBoards("m1")).thenReturn(List.of(
                 offeneFrage(10, LocalDateTime.of(2026, 12, 7, 23, 10)),
                 offeneFrage(11, LocalDateTime.of(2026, 12, 8, 2, 40))));
         when(sender.senden(anyString(), anyString(), anyString())).thenReturn(true);
@@ -232,7 +226,7 @@ class BoardPushoverSammlerTest {
     @Test
     void keinDoppelversandNachNeustart() {
         uhrAuf(8, 7, 0);
-        when(frageService.offeneFragen(1L, "m1")).thenReturn(List.of(
+        when(frageService.offeneFragenAlleBoards("m1")).thenReturn(List.of(
                 offeneFrage(10, LocalDateTime.of(2026, 12, 7, 23, 10))));
         when(sender.senden(anyString(), anyString(), anyString())).thenReturn(true);
 
@@ -240,7 +234,7 @@ class BoardPushoverSammlerTest {
         verify(sender).senden(anyString(), anyString(), anyString());
 
         // «Neustart»: neue Sammler-Instanz, gleiche Einstellungen — nichts Neues, Intervall laeuft.
-        BoardPushoverSammler nachNeustart = new BoardPushoverSammler(frageService, deckService, sender);
+        BoardPushoverSammler nachNeustart = new BoardPushoverSammler(frageService, sender);
         ReflectionTestUtils.setField(nachNeustart, "settings", settings);
         uhrAuf(nachNeustart, 8, 7, 1);
         nachNeustart.run("m1");
@@ -254,7 +248,7 @@ class BoardPushoverSammlerTest {
         settings.werte.put(BoardPushoverSammler.SETTING_LETZTE,
                 LocalDateTime.of(2026, 12, 8, 10, 0).toString());
         // offene Frage von 09:00 — aelter als die letzte Nachricht, nichts Neues
-        when(frageService.offeneFragen(1L, "m1")).thenReturn(List.of(
+        when(frageService.offeneFragenAlleBoards("m1")).thenReturn(List.of(
                 offeneFrage(10, LocalDateTime.of(2026, 12, 8, 9, 0))));
 
         sammler.run("m1");
@@ -267,7 +261,7 @@ class BoardPushoverSammlerTest {
         uhrAuf(8, 10, 30);
         settings.werte.put(BoardPushoverSammler.SETTING_AKTIV, "false");
         // wird nie erreicht: der Schalter stoppt den Lauf vorher
-        lenient().when(frageService.offeneFragen(1L, "m1")).thenReturn(List.of(
+        lenient().when(frageService.offeneFragenAlleBoards("m1")).thenReturn(List.of(
                 offeneFrage(10, LocalDateTime.of(2026, 12, 8, 10, 0))));
 
         sammler.run("m1");
@@ -281,7 +275,7 @@ class BoardPushoverSammlerTest {
         settings.werte.put(BoardPushoverSammler.SETTING_INTERVALL, "5");
         settings.werte.put(BoardPushoverSammler.SETTING_LETZTE,
                 LocalDateTime.of(2026, 12, 8, 10, 20).toString());
-        when(frageService.offeneFragen(1L, "m1")).thenReturn(List.of(
+        when(frageService.offeneFragenAlleBoards("m1")).thenReturn(List.of(
                 offeneFrage(10, LocalDateTime.of(2026, 12, 8, 10, 25))));
         when(sender.senden(anyString(), anyString(), anyString())).thenReturn(true);
 
@@ -293,7 +287,7 @@ class BoardPushoverSammlerTest {
     @Test
     void sendefehler_merktSichNichts_versuchtErneut() {
         uhrAuf(8, 10, 30);
-        when(frageService.offeneFragen(1L, "m1")).thenReturn(List.of(
+        when(frageService.offeneFragenAlleBoards("m1")).thenReturn(List.of(
                 offeneFrage(10, LocalDateTime.of(2026, 12, 8, 10, 0))));
         when(sender.senden(anyString(), anyString(), anyString())).thenReturn(false);
 

@@ -120,13 +120,16 @@ public class BoardBean implements Serializable {
         String mandat = security.getMandat();
         if (boardId == null) {
             List<BoardJson> boards = service.boards(mandat);
-            if (boards.size() != 1) {
+            if (boards.isEmpty()) {
                 boardTitel = null;
                 stapel = List.of();
                 labels = List.of();
                 return;
             }
-            boardId = boards.get(0).id;
+            // Karte 2824: seit der Migration (08.12.2026) hat das Mandat zwei Boards (Backlog +
+            // System) — ohne ?board= gilt das aelteste (das Backlog), statt «Kein Board
+            // vorhanden» zu zeigen. Die Board-Wahl per ?board=<id> bleibt.
+            boardId = boards.stream().mapToLong(b -> b.id).min().orElseThrow();
         }
         BoardJson b = service.board(boardId, mandat);
         boardTitel = b.title;
