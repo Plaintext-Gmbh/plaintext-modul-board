@@ -193,6 +193,39 @@ public class BoardDeckService {
         return CardJson.of(karte);
     }
 
+    /**
+     * Titel und/oder Faelligkeit einer Karte aendern — ohne Board-/Stapel-Kontext (MCP
+     * {@code board_update_card}, Karte 2824). {@code null} laesst das Feld unveraendert;
+     * eine leere Faelligkeit loescht sie.
+     */
+    @Transactional
+    public CardJson updateCard(long cardId, String title, String duedate, String mandat) {
+        BoardCard karte = cardById(cardId, mandat);
+        if (title != null) {
+            karte.setTitle(title);
+        }
+        if (duedate != null) {
+            karte.setDueDate(parseDueDate(duedate));
+        }
+        return CardJson.of(karte);
+    }
+
+    /** Faelligkeit setzen oder loeschen (Kartendialog, Karte 2824); leer/null loescht. */
+    @Transactional
+    public CardJson setDueDate(long cardId, String duedate, String mandat) {
+        BoardCard karte = cardById(cardId, mandat);
+        karte.setDueDate(parseDueDate(duedate));
+        return CardJson.of(karte);
+    }
+
+    /** Entfernt ein Label von der Karte, gesucht per Titel (MCP {@code board_remove_label}, Karte 2824). */
+    @Transactional
+    public CardJson removeLabelByTitel(long cardId, String titel, String mandat) {
+        BoardCard karte = cardById(cardId, mandat);
+        karte.getLabels().removeIf(l -> l.getTitle() != null && l.getTitle().equalsIgnoreCase(titel));
+        return CardJson.of(karte);
+    }
+
     @Transactional
     public void deleteCard(long boardId, long stackId, long cardId, String mandat) {
         BoardCard karte = karteAufBoard(boardId, cardId, mandat);
@@ -284,10 +317,24 @@ public class BoardDeckService {
         karten.forEach(k -> k.commentsCount = commentRepository.countByCardId(k.id));
     }
 
+    /**
+     * Faelligkeit aus ISO-Instant ({@code 2026-12-10T00:00:00Z}) oder Datum ({@code 2026-12-10},
+     * dann 00:00 Europe/Zurich — Karte 2824, Eingabe im Kartendialog). Leer loescht (null).
+     */
     private Date parseDueDate(String duedate) {
         if (duedate == null || duedate.isBlank()) {
             return null;
         }
-        return Date.from(Instant.parse(duedate));
+        try {
+            return Date.from(Instant.parse(duedate));
+        } catch (java.time.format.DateTimeParseException e) {
+            try {
+                return Date.from(java.time.LocalDate.parse(duedate.trim())
+                        .atStartOfDay(BoardFrageService.ZONE).toInstant());
+            } catch (java.time.format.DateTimeParseException e2) {
+                throw new IllegalArgumentException(
+                        "Faelligkeit ungueltig (ISO-Instant oder JJJJ-MM-TT): " + duedate);
+            }
+        }
     }
 }

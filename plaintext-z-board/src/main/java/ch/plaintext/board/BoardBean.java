@@ -43,6 +43,8 @@ public class BoardBean implements Serializable {
     @Autowired
     private transient BoardMarkdownService markdown;
     @Autowired
+    private transient BoardFrageService frageService;
+    @Autowired
     private transient PlaintextSecurity security;
 
     /** Board-Auswahl per ?board=<id> — ohne Parameter das einzige Board des Mandats. */
@@ -87,6 +89,25 @@ public class BoardBean implements Serializable {
 
     @Getter @Setter
     private String neuerKommentar;
+
+    /** Faelligkeit der Karte als JJJJ-MM-TT (Eingabefeld im Dialog, Karte 2824); leer = keine. */
+    @Getter @Setter
+    private String detailDueDatum = "";
+
+    /** Ids der an der geoefneten Karte gesetzten Labels (Karte 2824). */
+    @Getter
+    private java.util.Set<Long> detailLabelIds = java.util.Set.of();
+
+    /** Offene Rückfrage der geoefneten Karte — nur wenn das Label «Entscheid offen» gesetzt ist. */
+    @Getter
+    private BoardFrageService.Frage detailFrage;
+
+    /** Gewaehlte Antwort-Option im Dialog (1-basiert), Vorgabe Empfehlung. */
+    @Getter @Setter
+    private int antwortOption;
+
+    @Getter @Setter
+    private String antwortDetail;
 
     private long detailStackId;
 
@@ -182,6 +203,17 @@ public class BoardBean implements Serializable {
         detailHtml = markdown.render(karte.description);
         detailKommentare = service.comments(karteId, mandat);
         neuerKommentar = null;
+        detailDueDatum = karte.duedate == null ? ""
+                : java.time.Instant.parse(karte.duedate).atZone(BoardFrageService.ZONE)
+                        .toLocalDate().toString();
+        detailLabelIds = karte.labels.stream().map(l -> l.id)
+                .collect(java.util.stream.Collectors.toSet());
+        // Antwort-Block nur bei offener Rückfrage (Label), sonst stuende er an jeder alten Frage.
+        detailFrage = frageService.istOffen(karte)
+                ? BoardFrageService.letzteFrage(karte.description).orElse(null)
+                : null;
+        antwortOption = detailFrage == null ? 0 : detailFrage.empfehlung();
+        antwortDetail = null;
     }
 
     /** Neumodus: der zu fuellende Stapel (Kartendetail als Anlage-Dialog genutzt). */
@@ -197,6 +229,11 @@ public class BoardBean implements Serializable {
         detailKommentare = List.of();
         detailStackId = stackId;
         neuerKommentar = null;
+        detailDueDatum = "";
+        detailLabelIds = java.util.Set.of();
+        detailFrage = null;
+        antwortOption = 0;
+        antwortDetail = null;
     }
 
     public void detailSpeichern() {
@@ -212,9 +249,50 @@ public class BoardBean implements Serializable {
         } else {
             service.updateCard(boardId, detailStackId, detailKarteId, detailTitel, detailBeschreibung,
                     null, null, mandat);
+            service.setDueDate(detailKarteId,
+                    detailDueDatum == null || detailDueDatum.isBlank() ? null : detailDueDatum.trim(),
+                    mandat);
             detailHtml = markdown.render(detailBeschreibung);
         }
         laden();
+    }
+
+    /** Label an der geoefneten Karte setzen/entfernen (Dialog, Karte 2824). */
+    public void labelUmschalten(long labelId) {
+        if (detailKarteId == null) {
+            return;
+        }
+        String mandat = security.getMandat();
+        if (detailLabelIds.contains(labelId)) {
+            service.removeLabel(boardId, detailStackId, detailKarteId, labelId, mandat);
+        } else {
+            service.assignLabel(boardId, detailStackId, detailKarteId, labelId, mandat);
+        }
+        detailLabelIds = service.card(detailKarteId, mandat).labels.stream().map(l -> l.id)
+                .collect(java.util.stream.Collectors.toSet());
+        laden();
+    }
+
+    /** Antwort auf die offene Rückfrage aus dem Dialog (Karte 2824): wie die Seite «Entscheide». */
+    public void entscheidSenden() {
+        if (detailKarteId == null || detailFrage == null || antwortOption < 1) {
+            return;
+        }
+        frageService.entscheiden(detailKarteId, antwortOption, antwortDetail, security.getMandat());
+        detailOeffnen(detailKarteId);
+        laden();
+    }
+
+    /** Nummerierte Antwort-Optionen der offenen Rückfrage als Radio-Items («1. Text»). */
+    public java.util.List<jakarta.faces.model.SelectItem> getAntwortOptionenAlsItems() {
+        java.util.List<jakarta.faces.model.SelectItem> items = new java.util.ArrayList<>();
+        if (detailFrage != null) {
+            for (int i = 0; i < detailFrage.optionen().size(); i++) {
+                items.add(new jakarta.faces.model.SelectItem(i + 1,
+                        (i + 1) + ". " + detailFrage.optionen().get(i)));
+            }
+        }
+        return items;
     }
 
     public void kommentarSpeichern() {

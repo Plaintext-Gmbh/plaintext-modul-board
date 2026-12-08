@@ -9,6 +9,7 @@ import ch.plaintext.board.BoardDeckJson.CardJson;
 import ch.plaintext.board.BoardDeckJson.CommentJson;
 import ch.plaintext.board.BoardDeckJson.StackJson;
 import ch.plaintext.board.BoardDeckService;
+import ch.plaintext.board.BoardFrageService;
 import ch.plaintext.mcp.McpLiterale;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -35,6 +36,7 @@ import java.util.function.Supplier;
 public class BoardMcpTools {
 
     private final BoardDeckService service;
+    private final BoardFrageService frageService;
     private final PlaintextSecurity security;
 
     // ── Tools ──────────────────────────────────────────────
@@ -169,6 +171,72 @@ public class BoardMcpTools {
             }
             return service.setLabel(cardId, titel.trim(), McpLiterale.ohneNullLiteral(farbe),
                     security.getMandat());
+        });
+    }
+
+    // ── Entscheidungs-Fluss (Karte 2824) ───────────────────
+
+    @McpTool(name = "board_frage_stellen",
+            description = "Stellt Daniel eine Entscheidungsfrage an einer Karte: haengt einen Abschnitt "
+            + "'## Rückfrage (<agent>, <zeit>)' mit der Frage, nummerierten Optionen und der empfohlenen "
+            + "Option an die Beschreibung und setzt das Label 'Entscheid offen'. Daniel antwortet auf der "
+            + "Seite entscheide.html (Handy oder Webapp); die Antwort landet als Abschnitt "
+            + "'## Entscheid Daniel' in der Karte, das Label wechselt auf 'Entscheid gefallen'. "
+            + "Benachrichtigung laeuft gesammelt ueber den Pushover-Sammler — dieses Werkzeug sendet "
+            + "selbst nichts. Warten auf die Antwort: warte-und-melde --entscheid <karte>.")
+    @PreAuthorize("hasAuthority('SCOPE_WRITE')")
+    public CardJson frageStellen(
+            @McpToolParam(description = "Karten-Id") Long cardId,
+            @McpToolParam(description = "Die Frage an Daniel (Markdown, kurz und konkret)") String frage,
+            @McpToolParam(description = "Antwort-Optionen in der Reihenfolge der Nummerierung, 2 bis 9; "
+                    + "der Aufrufer empfiehlt eine davon") List<String> optionen,
+            @McpToolParam(description = "Nummer der empfohlenen Option (1 = erste Option)") Integer empfehlung,
+            @McpToolParam(description = "Name des fragenden Agenten, z.B. 'kimi-0261' — erscheint im "
+                    + "Abschnitt und im Verlauf") String agent) {
+        log.info("MCP: board_frage_stellen cardId={} agent={} mandat={}", cardId, agent, security.getMandat());
+        return demaskiert("board_frage_stellen", () -> {
+            pflicht(cardId, "cardId");
+            return frageService.frageStellen(cardId, frage, optionen, empfehlung, agent, security.getMandat());
+        });
+    }
+
+    @McpTool(name = "board_update_card",
+            description = "Aendert Titel und/oder Faelligkeit einer Karte. Mindestens eines der beiden "
+            + "Felder angeben; nicht angegebene Felder bleiben unveraendert. Beschreibung aendern: "
+            + "board_append_description.")
+    @PreAuthorize("hasAuthority('SCOPE_WRITE')")
+    public CardJson updateCard(
+            @McpToolParam(description = "Karten-Id") Long cardId,
+            @McpToolParam(required = false, description = "Neuer Titel, optional") String titel,
+            @McpToolParam(required = false,
+                    description = "Faelligkeit als ISO-Instant (2026-12-10T00:00:00Z) oder Datum "
+                    + "(2026-12-10); leerer Text loescht die Faelligkeit") String faelligkeit) {
+        log.info("MCP: board_update_card cardId={} mandat={}", cardId, security.getMandat());
+        return demaskiert("board_update_card", () -> {
+            pflicht(cardId, "cardId");
+            String f = McpLiterale.ohneNullLiteral(faelligkeit);
+            if ((titel == null || titel.isBlank()) && f == null) {
+                throw new IllegalArgumentException("titel oder faelligkeit angeben");
+            }
+            return service.updateCard(cardId, titel == null || titel.isBlank() ? null : titel.trim(),
+                    f, security.getMandat());
+        });
+    }
+
+    @McpTool(name = "board_remove_label",
+            description = "Entfernt ein Label von einer Karte (gesucht per Titel, Gross-/Kleinschreibung "
+            + "egal). Andere Labels bleiben. Liefert die Karte mit den verbleibenden Labels.")
+    @PreAuthorize("hasAuthority('SCOPE_WRITE')")
+    public CardJson removeLabel(
+            @McpToolParam(description = "Karten-Id") Long cardId,
+            @McpToolParam(description = "Label-Titel, z.B. 'Entscheid gefallen'") String titel) {
+        log.info("MCP: board_remove_label cardId={} titel={} mandat={}", cardId, titel, security.getMandat());
+        return demaskiert("board_remove_label", () -> {
+            pflicht(cardId, "cardId");
+            if (titel == null || titel.isBlank()) {
+                throw new IllegalArgumentException("titel darf nicht leer sein");
+            }
+            return service.removeLabelByTitel(cardId, titel.trim(), security.getMandat());
         });
     }
 
