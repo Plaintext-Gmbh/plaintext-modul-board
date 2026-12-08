@@ -1,0 +1,190 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
+package ch.plaintext.board;
+
+import ch.plaintext.board.BoardDeckJson.CardJson;
+import ch.plaintext.board.BoardFrageService.Frage;
+import ch.plaintext.board.BoardFrageService.OffeneFrage;
+import ch.plaintext.boot.BaseIntegrationTest;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * Karte 2824: der Entscheidungs-Fluss gegen die echte Datenbank — Rückfrage als Abschnitt plus
+ * Label «Entscheid offen», Antwort als Abschnitt «Entscheid Daniel» plus Labelwechsel, dazu der
+ * Parser des Abschnitts-Formats (die Seite «Entscheide» und der Pushover-Sammler lesen ihn).
+ */
+class BoardFrageServiceTest extends BaseIntegrationTest {
+
+    @Autowired
+    BoardFrageService frageService;
+    @Autowired
+    BoardDeckService deckService;
+    @Autowired
+    BoardRepository boardRepository;
+    @Autowired
+    BoardStackRepository stackRepository;
+    @Autowired
+    BoardCardRepository cardRepository;
+    @Autowired
+    BoardCommentRepository commentRepository;
+    @Autowired
+    BoardLabelRepository labelRepository;
+
+    long boardId;
+    long stapelId;
+
+    @BeforeEach
+    void setup() {
+        commentRepository.deleteAll();
+        cardRepository.deleteAll();
+        stackRepository.deleteAll();
+        labelRepository.deleteAll();
+        boardRepository.deleteAll();
+
+        Board b = new Board();
+        b.setTitle("Plaintext-Backlog");
+        b.setMandat("TEST");
+        b = boardRepository.save(b);
+        boardId = b.getId();
+        BoardStack s = new BoardStack();
+        s.setBoard(b);
+        s.setTitle("inprogress");
+        s.setSortIndex(0);
+        stapelId = stackRepository.save(s).getId();
+    }
+
+    private long karte(String titel) {
+        return deckService.createCard(boardId, stapelId, titel, "Beschreibung", 0, null, "TEST").id;
+    }
+
+    @Test
+    void frageStellen_abschnittUndLabel() {
+        long cid = karte("Frage-Karte");
+
+        frageService.frageStellen(cid, "Weg A oder B?", List.of("Weg A", "Weg B"), 2, "kimi-0261", "TEST");
+
+        CardJson karte = deckService.card(cid, "TEST");
+        assertTrue(karte.description.contains("## Rückfrage (kimi-0261, "), karte.description);
+        assertTrue(karte.description.contains("Weg A oder B?"), karte.description);
+        assertTrue(karte.description.contains("1. Weg A"), karte.description);
+        assertTrue(karte.description.contains("2. Weg B"), karte.description);
+        assertTrue(karte.description.contains("Empfehlung: 2"), karte.description);
+        assertTrue(karte.labels.stream().anyMatch(l -> BoardFrageService.LABEL_OFFEN.equals(l.title)
+                && BoardFrageService.FARBE_OFFEN.equals(l.color)), karte.labels.toString());
+
+        // Parser liest, was der Dienst schrieb
+        Frage f = BoardFrageService.letzteFrage(karte.description).orElseThrow();
+        assertEquals("kimi-0261", f.agent());
+        assertEquals("Weg A oder B?", f.frage());
+        assertEquals(List.of("Weg A", "Weg B"), f.optionen());
+        assertEquals(2, f.empfehlung());
+    }
+
+    @Test
+    void entscheiden_abschnittLabelwechselUndListe() {
+        long cid = karte("Frage-Karte");
+        frageService.frageStellen(cid, "Weg A oder B?", List.of("Weg A", "Weg B"), 1, "kimi-0261", "TEST");
+        assertEquals(1, frageService.offeneKarten(boardId, "TEST").size());
+
+        frageService.entscheiden(cid, 2, "B ist sicherer", "TEST");
+
+        CardJson karte = deckService.card(cid, "TEST");
+        assertTrue(karte.description.contains("## Entscheid Daniel ("), karte.description);
+        assertTrue(karte.description.contains("Option 2: Weg B"), karte.description);
+        assertTrue(karte.description.contains("B ist sicherer"), karte.description);
+        assertFalse(karte.labels.stream().anyMatch(l -> BoardFrageService.LABEL_OFFEN.equals(l.title)),
+                "Label offen muss weg sein");
+        assertTrue(karte.labels.stream().anyMatch(l -> BoardFrageService.LABEL_GEFALLEN.equals(l.title)
+                && BoardFrageService.FARBE_GEFALLEN.equals(l.color)), karte.labels.toString());
+        assertEquals(0, frageService.offeneKarten(boardId, "TEST").size());
+    }
+
+    @Test
+    void entscheiden_ohneDetail_keinLeererAbsatz() {
+        long cid = karte("Frage-Karte");
+        frageService.frageStellen(cid, "Ja oder Nein?", List.of("Ja", "Nein"), 1, "kimi-0261", "TEST");
+
+        frageService.entscheiden(cid, 1, "  ", "TEST");
+
+        CardJson karte = deckService.card(cid, "TEST");
+        assertTrue(karte.description.strip().endsWith("Option 1: Ja"), karte.description);
+    }
+
+    @Test
+    void offeneFragen_nurKartenMitLabel() {
+        long mitFrage = karte("mit Frage");
+        karte("ohne Frage");
+        frageService.frageStellen(mitFrage, "Frage?", List.of("a", "b"), 1, "kimi-0261", "TEST");
+
+        List<OffeneFrage> offene = frageService.offeneFragen(boardId, "TEST");
+
+        assertEquals(1, offene.size());
+        assertEquals(mitFrage, offene.get(0).karteId());
+        assertEquals("mit Frage", offene.get(0).karteTitel());
+        assertEquals("inprogress", offene.get(0).stapelTitel());
+        assertEquals("Frage?", offene.get(0).frage().frage());
+    }
+
+    @Test
+    void frageStellen_validierung() {
+        long cid = karte("Frage-Karte");
+        assertThrows(IllegalArgumentException.class,
+                () -> frageService.frageStellen(cid, " ", List.of("a", "b"), 1, "kimi-0261", "TEST"));
+        assertThrows(IllegalArgumentException.class,
+                () -> frageService.frageStellen(cid, "Frage", List.of("nur eine"), 1, "kimi-0261", "TEST"));
+        assertThrows(IllegalArgumentException.class,
+                () -> frageService.frageStellen(cid, "Frage", List.of("a", "b"), 3, "kimi-0261", "TEST"));
+        assertThrows(IllegalArgumentException.class,
+                () -> frageService.frageStellen(cid, "Frage", List.of("a", "b"), 1, " ", "TEST"));
+    }
+
+    @Test
+    void entscheiden_validierung() {
+        long cid = karte("ohne Frage");
+        assertThrows(IllegalArgumentException.class, () -> frageService.entscheiden(cid, 1, null, "TEST"));
+
+        long cid2 = karte("mit Frage");
+        frageService.frageStellen(cid2, "Frage?", List.of("a", "b"), 1, "kimi-0261", "TEST");
+        assertThrows(IllegalArgumentException.class, () -> frageService.entscheiden(cid2, 3, null, "TEST"));
+        assertThrows(IllegalArgumentException.class, () -> frageService.entscheiden(cid2, 0, null, "TEST"));
+    }
+
+    @Test
+    void letzteFrage_nimmtDieJuengsteRueckfrage() {
+        String alt = BoardFrageService.frageAbschnitt("clau-0269",
+                LocalDateTime.of(2026, 12, 7, 23, 0), "Alte Frage?", List.of("x", "y"), 1);
+        String beschluss = "## Entscheid Daniel (07.12.2026 23:30)\n\nOption 1: x";
+        String neu = BoardFrageService.frageAbschnitt("kimi-0261",
+                LocalDateTime.of(2026, 12, 8, 8, 15), "Neue Frage?", List.of("a", "b", "c"), 3);
+
+        Optional<Frage> f = BoardFrageService.letzteFrage(alt + "\n\n" + beschluss + "\n\n" + neu);
+
+        assertTrue(f.isPresent());
+        assertEquals("kimi-0261", f.get().agent());
+        assertEquals("Neue Frage?", f.get().frage());
+        assertEquals(3, f.get().optionen().size());
+        assertEquals(3, f.get().empfehlung());
+        assertEquals(LocalDateTime.of(2026, 12, 8, 8, 15), f.get().zeit());
+    }
+
+    @Test
+    void letzteFrage_unlesbaresFormat_istLeer() {
+        assertTrue(BoardFrageService.letzteFrage(null).isEmpty());
+        assertTrue(BoardFrageService.letzteFrage("").isEmpty());
+        assertTrue(BoardFrageService.letzteFrage("irgend ein Text ohne Rueckfrage").isEmpty());
+        assertTrue(BoardFrageService.letzteFrage("## Rückfrage (kimi, 08.12.2026 10:00)\n\nNur eine Option\n\n1. a")
+                .isEmpty());
+    }
+}

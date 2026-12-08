@@ -123,6 +123,53 @@
                                 <h:outputText value="#{boardBean.detailHtml}" escape="false"/>
                             </h:panelGroup>
                         </h:panelGroup>
+                        <!-- Offene Rückfrage (Karte 2824): dieselbe Antwort wie auf der Seite
+                             «Entscheide» — nummerierte Optionen (Empfehlung vorgewaehlt),
+                             optionales Detail, «Entscheid senden». -->
+                        <h:panelGroup layout="block" styleClass="pt-board-detail-feld pt-entscheid"
+                                      rendered="#{boardBean.detailFrage != null}">
+                            <h:outputText value="#{i18n.t('Rückfrage')}"
+                                          styleClass="pt-board-filter-label"/>
+                            <h:outputText value="#{boardBean.detailFrage.frage()}"
+                                          styleClass="pt-entscheid-frage"/>
+                            <h:outputText value="#{i18n.t('Empfehlung')}: #{boardBean.detailFrage.empfehlung()}"
+                                          rendered="#{boardBean.detailFrage.empfehlung() > 0}"
+                                          styleClass="pt-entscheid-empfehlung"/>
+                            <p:selectOneRadio value="#{boardBean.antwortOption}"
+                                              styleClass="pt-entscheid-optionen">
+                                <f:selectItems value="#{boardBean.antwortOptionenAlsItems}"/>
+                            </p:selectOneRadio>
+                            <p:inputTextarea value="#{boardBean.antwortDetail}" rows="2"
+                                             autoResize="true" styleClass="pt-entscheid-detail"
+                                             placeholder="#{i18n.t('Detail (optional)')}"/>
+                            <p:commandButton value="#{i18n.t('Entscheid senden')}" icon="pi pi-check"
+                                             action="#{boardBean.entscheidSenden()}"
+                                             process="karteDetail" update=":bf:karteDetail :bf:spalten"
+                                             styleClass="pt-entscheid-senden"/>
+                        </h:panelGroup>
+                        <!-- Faelligkeit und Labels (Karte 2824): natives Datumsfeld (iPhone-Tastatur)
+                             und Label-Schalter direkt im Dialog. -->
+                        <h:panelGroup layout="block" styleClass="pt-board-detail-feld"
+                                      rendered="#{boardBean.detailKarteId != null}">
+                            <h:outputText value="#{i18n.t('Fälligkeit')}"
+                                          styleClass="pt-board-filter-label"/>
+                            <input type="date" a:value="#{boardBean.detailDueDatum}"
+                                   class="pt-board-datum-input"/>
+                        </h:panelGroup>
+                        <h:panelGroup layout="block" styleClass="pt-board-detail-feld"
+                                      rendered="#{boardBean.detailKarteId != null and not empty boardBean.labels}">
+                            <h:outputText value="#{i18n.t('Labels')}"
+                                          styleClass="pt-board-filter-label"/>
+                            <h:panelGroup layout="block" styleClass="pt-board-label-wahl">
+                                <ui:repeat value="#{boardBean.labels}" var="label">
+                                    <p:commandButton value="#{label.title}"
+                                                     action="#{boardBean.labelUmschalten(label.id)}"
+                                                     process="@this" update=":bf:karteDetail :bf:spalten"
+                                                     styleClass="pt-board-label-schalter#{boardBean.detailLabelIds.contains(label.id) ? ' pt-board-label-an' : ''}"
+                                                     style="border-color: ##{label.color};"/>
+                                </ui:repeat>
+                            </h:panelGroup>
+                        </h:panelGroup>
                         <h:panelGroup layout="block" styleClass="pt-board-detail-feld"
                                       rendered="#{boardBean.detailKarteId != null}">
                             <h:outputText value="#{i18n.t('Kommentare')}"

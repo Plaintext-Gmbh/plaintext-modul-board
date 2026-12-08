@@ -1,0 +1,73 @@
+<ui:composition xmlns:h="http://java.sun.com/jsf/html"
+                xmlns:ui="http://java.sun.com/jsf/facelets"
+                xmlns:p="http://primefaces.org/ui"
+                xmlns:f="http://xmlns.jcp.org/jsf/core"
+                xmlns="http://www.w3.org/1999/xhtml"
+                template="/includes/template.xhtml">
+    <!-- Karte 2824 (Entscheid Daniel 07.12.2026, B1): Seite «Entscheide», mobil-erst — Daniel
+         beantwortet hier die Rückfragen der Agenten mit einem Tipp auf eine nummerierte Option
+         (Empfehlung vorgewaehlt), optionalem Detail und «Entscheid senden». Der Pushover-Link
+         traegt ?karte=<id> und stellt diese Karte nach oben. Dieselbe Antwort gibt es als Block
+         im Kartendialog (board.xhtml). -->
+
+    <f:metadata>
+        <f:viewParam name="karte" value="#{entscheideBean.karte}"/>
+        <f:viewAction action="#{entscheideBean.laden}"/>
+    </f:metadata>
+
+    <ui:define name="title">#{i18n.t('Entscheide')}</ui:define>
+
+    <ui:define name="content">
+        <h:form id="ef">
+            <!-- Spring-Security-CSRF fuer JSF: ohne dieses Feld wird jeder Ajax-POST
+                 mit 403 abgewiesen (JsfAjaxAwareAccessDeniedHandler). Muster: board.xhtml. -->
+            <input type="hidden" name="_csrf" value="#{_csrf.token}"/>
+            <h:outputStylesheet library="board" name="board.css"/>
+
+            <h:panelGroup layout="block" rendered="#{entscheideBean.boardTitel == null}"
+                          styleClass="pt-board-leer">
+                <h:outputText value="#{i18n.t('Kein Board vorhanden.')}"/>
+            </h:panelGroup>
+
+            <h:panelGroup layout="block" id="liste" styleClass="pt-entscheide"
+                          rendered="#{entscheideBean.boardTitel != null}">
+                <h:panelGroup layout="block" rendered="#{empty entscheideBean.eintraege}"
+                              styleClass="pt-entscheide-leer">
+                    <h:outputText value="#{i18n.t('Keine offenen Entscheide.')}"/>
+                </h:panelGroup>
+
+                <ui:repeat value="#{entscheideBean.eintraege}" var="e">
+                    <h:panelGroup layout="block" styleClass="pt-entscheid">
+                        <h:panelGroup layout="block" styleClass="pt-entscheid-kopf">
+                            <h:outputText value="#{e.karteTitel}" styleClass="pt-entscheid-titel"/>
+                            <h:outputText value="#{e.stapelTitel} · #{e.agent} · #{e.zeitText}"
+                                          rendered="#{e.hatFrage}" styleClass="pt-entscheid-meta"/>
+                        </h:panelGroup>
+
+                        <h:panelGroup layout="block" rendered="#{not e.hatFrage}"
+                                      styleClass="pt-entscheid-unlesbar">
+                            <h:outputText value="#{i18n.t('Rückfrage nicht lesbar — bitte direkt in der Karte beantworten.')}"/>
+                        </h:panelGroup>
+
+                        <h:panelGroup layout="block" rendered="#{e.hatFrage}">
+                            <h:outputText value="#{e.frageText}" styleClass="pt-entscheid-frage"/>
+                            <h:outputText value="#{i18n.t('Empfehlung')}: #{e.empfehlung}"
+                                          rendered="#{e.empfehlung > 0}"
+                                          styleClass="pt-entscheid-empfehlung"/>
+                            <p:selectOneRadio value="#{e.option}" styleClass="pt-entscheid-optionen">
+                                <f:selectItems value="#{e.optionenAlsItems}"/>
+                            </p:selectOneRadio>
+                            <p:inputTextarea value="#{e.detail}" rows="2" autoResize="true"
+                                             styleClass="pt-entscheid-detail"
+                                             placeholder="#{i18n.t('Detail (optional)')}"/>
+                            <p:commandButton value="#{i18n.t('Entscheid senden')}" icon="pi pi-check"
+                                             action="#{entscheideBean.senden(e)}"
+                                             process="@form" update=":ef:liste"
+                                             styleClass="pt-entscheid-senden"/>
+                        </h:panelGroup>
+                    </h:panelGroup>
+                </ui:repeat>
+            </h:panelGroup>
+        </h:form>
+    </ui:define>
+</ui:composition>

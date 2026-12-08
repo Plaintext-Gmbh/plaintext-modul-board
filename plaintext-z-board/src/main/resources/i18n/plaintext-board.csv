@@ -42,3 +42,30 @@ Board;it;Bacheca
 Karte;en;Card
 Karte;fr;Carte
 Karte;it;Scheda
+Entscheide;en;Decisions
+Entscheide;fr;Décisions
+Entscheide;it;Decisioni
+Keine offenen Entscheide.;en;No open decisions.
+Keine offenen Entscheide.;fr;Aucune décision en attente.
+Keine offenen Entscheide.;it;Nessuna decisione aperta.
+Rückfrage nicht lesbar — bitte direkt in der Karte beantworten.;en;Question not readable — please answer in the card directly.
+Rückfrage nicht lesbar — bitte direkt in der Karte beantworten.;fr;Question illisible — veuillez répondre directement dans la carte.
+Rückfrage nicht lesbar — bitte direkt in der Karte beantworten.;it;Domanda non leggibile — rispondere direttamente nella scheda.
+Empfehlung;en;Recommendation
+Empfehlung;fr;Recommandation
+Empfehlung;it;Raccomandazione
+Detail (optional);en;Detail (optional)
+Detail (optional);fr;Détail (facultatif)
+Detail (optional);it;Dettaglio (facoltativo)
+Entscheid senden;en;Submit decision
+Entscheid senden;fr;Envoyer la décision
+Entscheid senden;it;Invia la decisione
+Rückfrage;en;Question
+Rückfrage;fr;Question
+Rückfrage;it;Domanda
+Fälligkeit;en;Due date
+Fälligkeit;fr;Échéance
+Fälligkeit;it;Scadenza
+Labels;en;Labels
+Labels;fr;Labels
+Labels;it;Etichette

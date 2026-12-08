@@ -8,6 +8,7 @@ import ch.plaintext.board.BoardDeckJson.BoardJson;
 import ch.plaintext.board.BoardDeckJson.CardJson;
 import ch.plaintext.board.BoardDeckJson.CommentJson;
 import ch.plaintext.board.BoardDeckService;
+import ch.plaintext.board.BoardFrageService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -35,6 +36,7 @@ import static org.mockito.Mockito.when;
 class BoardMcpToolsTest {
 
     @Mock private BoardDeckService service;
+    @Mock private BoardFrageService frageService;
     @Mock private PlaintextSecurity security;
 
     @InjectMocks private BoardMcpTools tools;
@@ -215,5 +217,80 @@ class BoardMcpToolsTest {
         assertThatThrownBy(() -> tools.setLabel(null, "kimi", null))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("cardId");
+    }
+
+    // ---- board_frage_stellen (Karte 2824) ----
+
+    @Test
+    void frageStellen_delegiertAnFrageService() {
+        CardJson karte = new CardJson();
+        karte.id = 10;
+        when(frageService.frageStellen(eq(10L), eq("Weg A oder B?"), eq(List.of("A", "B")), eq(2),
+                eq("kimi-0261"), eq("m1"))).thenReturn(karte);
+
+        CardJson res = tools.frageStellen(10L, "Weg A oder B?", List.of("A", "B"), 2, "kimi-0261");
+
+        assertThat(res.id).isEqualTo(10L);
+        verify(frageService).frageStellen(10L, "Weg A oder B?", List.of("A", "B"), 2, "kimi-0261", "m1");
+    }
+
+    @Test
+    void frageStellen_ohneCardId_fehler() {
+        assertThatThrownBy(() -> tools.frageStellen(null, "Frage", List.of("A", "B"), 1, "kimi-0261"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("cardId");
+    }
+
+    // ---- board_update_card (Karte 2824) ----
+
+    @Test
+    void updateCard_nurTitel() {
+        CardJson karte = new CardJson();
+        karte.id = 10;
+        when(service.updateCard(10L, "Neuer Titel", null, "m1")).thenReturn(karte);
+
+        CardJson res = tools.updateCard(10L, " Neuer Titel ", null);
+
+        assertThat(res.id).isEqualTo(10L);
+        verify(service).updateCard(10L, "Neuer Titel", null, "m1");
+    }
+
+    @Test
+    void updateCard_nurFaelligkeit() {
+        CardJson karte = new CardJson();
+        karte.id = 10;
+        when(service.updateCard(10L, null, "2026-12-24", "m1")).thenReturn(karte);
+
+        tools.updateCard(10L, null, "2026-12-24");
+
+        verify(service).updateCard(10L, null, "2026-12-24", "m1");
+    }
+
+    @Test
+    void updateCard_ohneFelder_fehler() {
+        assertThatThrownBy(() -> tools.updateCard(10L, null, null))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("titel oder faelligkeit");
+    }
+
+    // ---- board_remove_label (Karte 2824) ----
+
+    @Test
+    void removeLabel_delegiertAnService() {
+        CardJson karte = new CardJson();
+        karte.id = 10;
+        when(service.removeLabelByTitel(10L, "Entscheid gefallen", "m1")).thenReturn(karte);
+
+        CardJson res = tools.removeLabel(10L, " Entscheid gefallen ");
+
+        assertThat(res.id).isEqualTo(10L);
+        verify(service).removeLabelByTitel(10L, "Entscheid gefallen", "m1");
+    }
+
+    @Test
+    void removeLabel_leererTitel_fehler() {
+        assertThatThrownBy(() -> tools.removeLabel(10L, " "))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("titel");
     }
 }

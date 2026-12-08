@@ -37,6 +37,7 @@ class BoardBeanTest {
     @Mock private BoardDeckService service;
     @Mock private BoardLabelRepository labelRepository;
     @Mock private BoardMarkdownService markdown;
+    @Mock private BoardFrageService frageService;
     @Mock private PlaintextSecurity security;
 
     @InjectMocks private BoardBean bean;
@@ -66,6 +67,7 @@ class BoardBeanTest {
         lenient().when(service.cards(eq(1L), anyLong(), eq("m1")))
                 .thenAnswer(inv -> inv.getArgument(1).equals(1L) ? vorrat.cards : inprogress.cards);
         lenient().when(labelRepository.findByBoardId(1L)).thenReturn(List.of());
+        lenient().when(frageService.istOffen(any())).thenReturn(false);
     }
 
     private static StackJson stapel(long id, String titel, Integer wip, CardJson... karten) {
@@ -184,5 +186,91 @@ class BoardBeanTest {
         bean.setDetailTitel("  ");
         bean.detailSpeichern();
         verify(service, never()).createCard(anyLong(), anyString(), any(), any(), any(), anyString());
+    }
+
+    // ---- Karte 2824: Faelligkeit, Labels und Entscheid-Block im Dialog ----
+
+    @Test
+    void detailSpeichern_bestehendeKarte_speichertAuchFaelligkeit() {
+        when(service.card(20L, "m1")).thenReturn(inprogress.cards.get(0));
+        when(service.comments(20L, "m1")).thenReturn(List.of());
+        bean.laden();
+        bean.detailOeffnen(20L);
+        bean.setDetailDueDatum("2026-12-24");
+        bean.detailSpeichern();
+        verify(service).setDueDate(20L, "2026-12-24", "m1");
+    }
+
+    @Test
+    void detailOeffnen_ohneFaelligkeit_leeresDatum() {
+        when(service.card(20L, "m1")).thenReturn(inprogress.cards.get(0));
+        when(service.comments(20L, "m1")).thenReturn(List.of());
+        bean.laden();
+        bean.detailOeffnen(20L);
+        assertThat(bean.getDetailDueDatum()).isEmpty();
+        assertThat(bean.getDetailLabelIds()).containsExactly(5L);
+    }
+
+    @Test
+    void labelUmschalten_setztUndEntfernt() {
+        when(service.card(20L, "m1")).thenReturn(inprogress.cards.get(0));
+        when(service.comments(20L, "m1")).thenReturn(List.of());
+        bean.laden();
+        bean.detailOeffnen(20L);
+        // Label 5 haengt an der Karte (siehe setUp) -> Umschalten entfernt es.
+        bean.labelUmschalten(5L);
+        verify(service).removeLabel(1L, 2L, 20L, 5L, "m1");
+        // Label 7 haengt nicht an der Karte -> Umschalten setzt es.
+        bean.labelUmschalten(7L);
+        verify(service).assignLabel(1L, 2L, 20L, 7L, "m1");
+    }
+
+    @Test
+    void detailOeffnen_mitOffenerRueckfrage_befuelltAntwortBlock() {
+        CardJson karte = inprogress.cards.get(0);
+        LabelJson offen = new LabelJson();
+        offen.id = 9;
+        offen.title = BoardFrageService.LABEL_OFFEN;
+        karte.labels.add(offen);
+        karte.description = BoardFrageService.frageAbschnitt("kimi-0261",
+                java.time.LocalDateTime.of(2026, 12, 8, 19, 45), "Weg A oder B?",
+                List.of("Weg A", "Weg B"), 2);
+        when(service.card(20L, "m1")).thenReturn(karte);
+        when(service.comments(20L, "m1")).thenReturn(List.of());
+        when(frageService.istOffen(karte)).thenReturn(true);
+        bean.laden();
+        bean.detailOeffnen(20L);
+        assertThat(bean.getDetailFrage()).isNotNull();
+        assertThat(bean.getDetailFrage().optionen()).containsExactly("Weg A", "Weg B");
+        assertThat(bean.getAntwortOption()).isEqualTo(2);
+        assertThat(bean.getAntwortOptionenAlsItems()).hasSize(2);
+    }
+
+    @Test
+    void entscheidSenden_delegiertUndLaedtNeu() {
+        CardJson karte = inprogress.cards.get(0);
+        karte.description = BoardFrageService.frageAbschnitt("kimi-0261",
+                java.time.LocalDateTime.of(2026, 12, 8, 19, 45), "Weg A oder B?",
+                List.of("Weg A", "Weg B"), 1);
+        when(service.card(20L, "m1")).thenReturn(karte);
+        when(service.comments(20L, "m1")).thenReturn(List.of());
+        when(frageService.istOffen(karte)).thenReturn(true);
+        bean.laden();
+        bean.detailOeffnen(20L);
+        bean.setAntwortOption(2);
+        bean.setAntwortDetail(" mit Begruendung ");
+        bean.entscheidSenden();
+        verify(frageService).entscheiden(20L, 2, " mit Begruendung ", "m1");
+    }
+
+    @Test
+    void entscheidSenden_ohneFrage_tutNichts() {
+        when(service.card(20L, "m1")).thenReturn(inprogress.cards.get(0));
+        when(service.comments(20L, "m1")).thenReturn(List.of());
+        bean.laden();
+        bean.detailOeffnen(20L);
+        bean.entscheidSenden();
+        verify(frageService, never()).entscheiden(anyLong(), org.mockito.ArgumentMatchers.anyInt(),
+                any(), anyString());
     }
 }

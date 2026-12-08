@@ -33,6 +33,31 @@ Offen, MPL-2.0.
 3. **Zugriff für Skripte/Agenten:** API-Token (ADMIN-Scope) als
    `Authorization: Bearer <token>`, wie die anderen MCP-/REST-Werkzeuge der App.
 
+## Entscheidungs-Fluss (Karte 2824, ab 1.1.0)
+
+Agenten stellen Daniel Entscheidungsfragen an einer Karte; Daniel antwortet auf dem Handy
+oder in der Webapp mit einem Tipp:
+
+- **MCP** `board_frage_stellen(cardId, frage, optionen, empfehlung, agent)` hängt einen Abschnitt
+  `## Rückfrage (<agent>, <zeit>)` mit nummerierten Optionen und Empfehlung an die Karte und
+  setzt das Label `Entscheid offen`. `board_update_card` (Titel, Fälligkeit) und
+  `board_remove_label` ergänzen die Werkzeuge.
+- **Seite «Entscheide»** (`entscheide.html`, mobil-erst, auch im Menü): je offener Karte Frage,
+  nummerierte Optionen als Tippflächen (Empfehlung vorgewählt), optionales Detail,
+  «Entscheid senden» → Abschnitt `## Entscheid Daniel (<zeit>)` mit `Option n: <Text>` in der
+  Karte, Label wechselt auf `Entscheid gefallen`. Derselbe Block steckt im Kartendialog; dort
+  sind neu auch Labels und Fälligkeit editierbar.
+- **Pushover-Sammler** (PlaintextCron, Takt jede Minute): sendet gesammelt höchstens alle
+  `board.pushover.intervall_min` Minuten (Vorgabe 30) eine Nachricht «n offene Entscheide» mit
+  Link, nachts nicht (Ruhezeit `board.pushover.ruhe_von`–`ruhe_bis`, Vorgabe 22:00–07:00) —
+  aufgelaufene kommen als eine Nachricht um 07:00. Schalter `board.pushover.aktiv`,
+  Link `board.pushover.link`; der Zeitpunkt der letzten Nachricht steht in
+  `board.pushover.letzte_nachricht` (kein Doppelversand nach Neustart). Alles Einstellungen der
+  App (`set_setting`), Zeitzone Europe/Zurich.
+- **Pushover-Zugang** aus dem Secret-Backend der App (Root → Secrets):
+  `board.pushover.app-token` und `board.pushover.user-key` (per `set_secret` setzen; die Werte
+  liegen im Vault und sind dieselben wie beim Werkzeug build-pushover). Sie werden nie geloggt.
+
 ## Entwicklung
 
 ```bash
