@@ -11,8 +11,8 @@ erzeugen keine Dubletten.
 Aufruf:
     python3 deck-migration.py export --backlog ~/.backlog --ziel export.json
     python3 deck-migration.py import --ziel export.json --app-url https://app... \
-        --app-token $TOKEN [--board-titel "Plaintext-Backlog"]
-    python3 deck-migration.py diff --ziel export.json --app-url https://app... --app-token $TOKEN
+        [--board-titel "Plaintext-Backlog"]          # Token aus $APP_TOKEN
+    python3 deck-migration.py diff --ziel export.json --app-url https://app... [--board-titel ...]
 
 Nur Standardbibliothek — laeuft auf zorin01/zorin02 ohne Installation.
 """
@@ -218,6 +218,7 @@ def karten_signatur(karte, kommentare):
     h.update(str(karte.get("titel") or karte.get("title") or "").encode())
     h.update(str(karte.get("beschreibung") if "beschreibung" in karte else karte.get("description") or "").encode())
     h.update(str(karte.get("order", 0)).encode())
+    h.update(str(karte.get("stapelTitel") or "").encode())
     # set(): die App haelt Labels als Menge — Deck haengt Dubletten manchmal mehrfach an
     # (Befund Karte 1778: «Zu überprüfen» 3x), der Import dedupliziert zu Recht.
     labels = sorted({(l.get("titel") or l.get("title") or "") for l in karte.get("labels") or []})
@@ -230,6 +231,7 @@ def karten_signatur(karte, kommentare):
         for c in kommentare or [])
     for paar in paare:
         h.update(paar.encode())
+    return h.hexdigest()
 
 
 def app_zustand(app_url, app_token, board_id):
@@ -241,12 +243,13 @@ def app_zustand(app_url, app_token, board_id):
         for k in s.get("cards") or []:
             status, kommentare = http_json("GET", app_url + f"/api/deck/v1/cards/{k['id']}/comments",
                                            token=app_token)
-            zustand[k["id"]] = karten_signatur(k, kommentare if status == 200 else [])
+            zustand[k["id"]] = karten_signatur(dict(k, stapelTitel=s.get("title")),
+                                               kommentare if status == 200 else [])
     return zustand
 
 
-def app_diff(app_url, app_token, export):
-    titel = export.get("titel") or "Plaintext-Backlog"
+def app_diff(app_url, app_token, export, board_titel=None):
+    titel = board_titel or export.get("titel") or "Plaintext-Backlog"
     board_id = app_find_board(app_url, app_token, titel)
     if board_id is None:
         sys.exit(f"Board '{titel}' in der App nicht gefunden")
@@ -257,7 +260,7 @@ def app_diff(app_url, app_token, export):
     for k in export["karten"]:
         export_sign[k["id"]] = karten_signatur(
             {"titel": k["titel"], "beschreibung": k["beschreibung"], "order": k["order"],
-             "labels": k["labels"]},
+             "labels": k["labels"], "stapelTitel": k["stapelTitel"]},
             [{"nachricht": c["nachricht"], "zeit": c.get("zeit")} for c in k["kommentare"]])
 
     fehlend = [cid for cid in export_sign if cid not in ist]
@@ -266,11 +269,13 @@ def app_diff(app_url, app_token, export):
     print(f"Diff gegen App-Board {board_id} ('{titel}'):")
     print(f"  Export: {len(export_sign)} Karten, App: {len(ist)} Karten")
     print(f"  fehlend in App: {len(fehlend)}  zusaetzlich in App: {len(extra)}  Inhalt anders: {len(anders)}")
+    for cid in extra[:20]:
+        print(f"    zusaetzlich: {cid}")
     for cid in fehlend[:20]:
         print(f"    fehlend: {cid}")
     for cid in anders[:20]:
         print(f"    anders:  {cid} (export {export_sign[cid]} != app {ist[cid]})")
-    return not fehlend and not anders
+    return not fehlend and not extra and not anders
 
 
 # ── main ─────────────────────────────────────────────────────
@@ -288,15 +293,18 @@ def main():
     p_import = sub.add_parser("import", help="Export in die App importieren")
     p_import.add_argument("--ziel", required=True, help="Export-JSON")
     p_import.add_argument("--app-url", required=True)
-    p_import.add_argument("--app-token", required=True)
+    p_import.add_argument("--app-token", default=os.environ.get("APP_TOKEN"), help="Standard: $APP_TOKEN")
     p_import.add_argument("--board-titel", default=None)
 
     p_diff = sub.add_parser("diff", help="App-Stand gegen Export pruefen")
     p_diff.add_argument("--ziel", required=True, help="Export-JSON")
     p_diff.add_argument("--app-url", required=True)
-    p_diff.add_argument("--app-token", required=True)
+    p_diff.add_argument("--app-token", default=os.environ.get("APP_TOKEN"), help="Standard: $APP_TOKEN")
+    p_diff.add_argument("--board-titel", default=None)
 
     args = parser.parse_args()
+    if args.befehl in ("import", "diff") and not args.app_token:
+        sys.exit("App-Token fehlt: APP_TOKEN setzen (nie auf der Kommandozeile)")
     if args.befehl == "export":
         export = deck_export(args.backlog, args.board)
         with open(args.ziel, "w", encoding="utf-8") as f:
@@ -310,7 +318,7 @@ def main():
     elif args.befehl == "diff":
         with open(args.ziel, encoding="utf-8") as f:
             export = json.load(f)
-        sys.exit(0 if app_diff(args.app_url.rstrip("/"), args.app_token, export) else 1)
+        sys.exit(0 if app_diff(args.app_url.rstrip("/"), args.app_token, export, args.board_titel) else 1)
 
 
 if __name__ == "__main__":
