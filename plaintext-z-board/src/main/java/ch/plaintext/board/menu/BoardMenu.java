@@ -6,12 +6,15 @@ package ch.plaintext.board.menu;
 import ch.plaintext.boot.menu.MenuAnnotation;
 
 /**
- * Kanban-Board als eigener Menuepunkt; die @MenuAnnotation traegt zugleich die
- * Zugriffsregel fuer board.xhtml (PageGuardZuordnungTest).
+ * Kanban-Board (board.xhtml) als Untermenue «Kanban» unter «Board» (Karte 2837); die
+ * @MenuAnnotation traegt zugleich die Zugriffsregel fuer board.xhtml (PageGuardZuordnungTest).
+ * Der Eintrag heisst nicht «Board», weil ein Blatt mit dem Titel seines Parent-Containers im
+ * MenuModelBuilder verworfen wuerde (deduplicateByTitle) — Entscheid Daniel 10.12.2026.
  */
 @MenuAnnotation(
-        title = "Board",
+        title = "Kanban",
         link = "board.html",
+        parent = "Board",
         order = 10,
         icon = "pi pi-th-large",
         roles = {"USER", "ADMIN", "ROOT"}

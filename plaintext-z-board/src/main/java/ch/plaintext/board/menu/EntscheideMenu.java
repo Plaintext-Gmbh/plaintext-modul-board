@@ -6,12 +6,14 @@ package ch.plaintext.board.menu;
 import ch.plaintext.boot.menu.MenuAnnotation;
 
 /**
- * Seite «Entscheide» (Karte 2824) als eigener Menuepunkt; die @MenuAnnotation traegt zugleich die
- * Zugriffsregel fuer entscheide.xhtml (PageGuardZuordnungTest) — gleiche Rollen wie das Board.
+ * Seite «Entscheide» (Karte 2824) als Untermenue unter «Board» (Karte 2837); die
+ * @MenuAnnotation traegt zugleich die Zugriffsregel fuer entscheide.xhtml
+ * (PageGuardZuordnungTest) — gleiche Rollen wie das Kanban-Board.
  */
 @MenuAnnotation(
         title = "Entscheide",
         link = "entscheide.html",
+        parent = "Board",
         order = 11,
         icon = "pi pi-check-square",
         roles = {"USER", "ADMIN", "ROOT"}
