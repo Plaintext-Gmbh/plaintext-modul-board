@@ -7,9 +7,9 @@
     <!-- Modul-Repo nach Karte 1599 (Vorlage plaintext-modul-zeiterfassung). Karte 2193: Board/Kanban
          ersetzt das Nextcloud-Deck (Plaintext-Backlog). Parent = root-v2. -->
     <parent>
-        <groupId>ch.plaintext.v2</groupId>
+        <groupId>ch.plaintext</groupId>
         <artifactId>plaintext-root-parent</artifactId>
-        <version>3.32.0</version>
+        <version>3.152.0</version>
         <relativePath/>
     </parent>
 
@@ -32,13 +32,13 @@
 
     <properties>
         <!-- PFLICHT, gleich der Parent-Version: der root-Parent setzt sie sonst auf project.version. -->
-        <plaintext-root.version>3.32.0</plaintext-root.version>
+        <plaintext-root.version>3.152.0</plaintext-root.version>
     </properties>
 
     <!-- Karte 1604: die geteilten Architektur-Tests laufen in jedem Modul dieses Repos. -->
     <dependencies>
         <dependency>
-            <groupId>ch.plaintext.v2</groupId>
+            <groupId>ch.plaintext</groupId>
             <artifactId>plaintext-root-archtests</artifactId>
             <version>${plaintext-root.version}</version>
             <scope>test</scope>
@@ -120,7 +120,7 @@
                         <argLine>@{argLine} -XX:+EnableDynamicAgentLoading -Xshare:off</argLine>
                         <!-- Karte 1604: root-archtests gegen dieses Repo laufen lassen. -->
                         <dependenciesToScan>
-                            <dependency>ch.plaintext.v2:plaintext-root-archtests</dependency>
+                            <dependency>ch.plaintext:plaintext-root-archtests</dependency>
                         </dependenciesToScan>
                         <systemPropertyVariables>
                             <!-- Modul-Repo: Untergrenzen 1. -->
