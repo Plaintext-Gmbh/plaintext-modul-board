@@ -20,13 +20,13 @@
          Boards-Tabellen; MCP-Starter fuer die Werkzeuge der Agenten. -->
     <dependencies>
         <dependency>
-            <groupId>ch.plaintext.v2</groupId>
+            <groupId>ch.plaintext</groupId>
             <artifactId>plaintext-root-webapp</artifactId>
             <version>${plaintext-root.version}</version>
             <scope>provided</scope>
         </dependency>
         <dependency>
-            <groupId>ch.plaintext.v2</groupId>
+            <groupId>ch.plaintext</groupId>
             <artifactId>plaintext-admin-apitoken</artifactId>
             <version>${plaintext-root.version}</version>
             <scope>provided</scope>
