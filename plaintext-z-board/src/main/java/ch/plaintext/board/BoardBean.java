@@ -95,6 +95,17 @@ public class BoardBean implements Serializable {
     @Getter
     private List<CommentJson> detailKommentare = List.of();
 
+    /** Karte 2840: Beschreibung an Ort bearbeiten — false = gerendert, true = Markdown-Rohtext. */
+    @Getter
+    private boolean detailRoh;
+
+    /** Karte 2840: Beschreibung beim Oeffnen — Grundlage der Konfliktpruefung beim Speichern. */
+    private String detailBasis;
+
+    /** Karte 2840: Verlauf (Entscheide, Rückfragen, Aufträge, Kommentare) als Zeitleiste. */
+    @Getter
+    private List<BoardVerlauf.Eintrag> detailVerlauf = List.of();
+
     @Getter @Setter
     private String neuerKommentar;
 
@@ -233,8 +244,11 @@ public class BoardBean implements Serializable {
         detailStackId = karte.stackId;
         detailTitel = karte.title;
         detailBeschreibung = karte.description;
+        detailBasis = karte.description;
+        detailRoh = false;
         detailHtml = markdown.render(karte.description);
         detailKommentare = service.comments(karteId, mandat);
+        detailVerlauf = BoardVerlauf.aus(karte.description, detailKommentare);
         neuerKommentar = null;
         detailDueDatum = karte.duedate == null ? ""
                 : java.time.Instant.parse(karte.duedate).atZone(BoardFrageService.ZONE)
@@ -258,8 +272,11 @@ public class BoardBean implements Serializable {
         detailKarteId = null;
         detailTitel = "";
         detailBeschreibung = "";
+        detailBasis = "";
+        detailRoh = true;
         detailHtml = "";
         detailKommentare = List.of();
+        detailVerlauf = List.of();
         detailStackId = stackId;
         neuerKommentar = null;
         detailDueDatum = "";
@@ -280,14 +297,64 @@ public class BoardBean implements Serializable {
                             : detailBeschreibung.trim(),
                     null, null, mandat);
         } else {
-            service.updateCard(boardId, detailStackId, detailKarteId, detailTitel, detailBeschreibung,
-                    null, null, mandat);
+            String aktuell = service.card(detailKarteId, mandat).description;
+            String neu = zusammenfuehren(detailBasis, detailBeschreibung, aktuell);
+            if (neu == null) {
+                ch.plaintext.boot.plugins.jsf.FacesMessages.error(
+                        "Die Beschreibung wurde inzwischen anderswo geändert. Text kopieren, Karte neu öffnen und erneut einfügen.");
+                FacesContext ctx = FacesContext.getCurrentInstance();
+                if (ctx != null) {
+                    ctx.validationFailed(); // Dialog bleibt offen, der Text geht nicht verloren
+                }
+                return;
+            }
+            if (!Objects.equals(aktuell, detailBasis) && !Objects.equals(detailBeschreibung, detailBasis)) {
+                ch.plaintext.boot.plugins.jsf.FacesMessages.info(
+                        "Inzwischen angehängte Abschnitte wurden übernommen.");
+            }
+            service.updateCard(boardId, detailStackId, detailKarteId, detailTitel, neu, null, null, mandat);
             service.setDueDate(detailKarteId,
                     detailDueDatum == null || detailDueDatum.isBlank() ? null : detailDueDatum.trim(),
                     mandat);
-            detailHtml = markdown.render(detailBeschreibung);
+            detailBeschreibung = neu;
+            detailBasis = neu;
+            detailRoh = false;
+            detailHtml = markdown.render(neu);
+            detailVerlauf = BoardVerlauf.aus(neu, detailKommentare);
         }
         laden();
+    }
+
+    /**
+     * Karte 2840, Konfliktregel beim Speichern der Beschreibung: {@code basis} = Stand beim Oeffnen,
+     * {@code bearbeitet} = Text im Formular, {@code aktuell} = Stand in der Datenbank.
+     * Unveraendert → aktuell (ein Agenten-Anhang bleibt). Datenbank unveraendert → bearbeitet.
+     * Datenbank nur hinten ergaenzt (Agenten haengen nur an) → bearbeitet + Anhang.
+     * Sonst {@code null}: echter Konflikt, nichts speichern.
+     */
+    static String zusammenfuehren(String basis, String bearbeitet, String aktuell) {
+        String b = basis == null ? "" : basis;
+        String a = aktuell == null ? "" : aktuell;
+        String e = bearbeitet == null ? "" : bearbeitet;
+        if (e.equals(b) || e.equals(a)) {
+            return a;
+        }
+        if (a.equals(b)) {
+            return e;
+        }
+        if (a.startsWith(b)) {
+            String anhang = a.substring(b.length());
+            return e.endsWith("\n") || anhang.startsWith("\n") ? e + anhang : e + "\n" + anhang;
+        }
+        return null;
+    }
+
+    /** Karte 2840: zwischen gerenderter Ansicht und Markdown-Rohtext umschalten (an Ort, kein Dialog). */
+    public void rohUmschalten() {
+        detailRoh = !detailRoh;
+        if (!detailRoh) {
+            detailHtml = markdown.render(detailBeschreibung);
+        }
     }
 
     /** Label an der geoefneten Karte setzen/entfernen (Dialog, Karte 2824). */
@@ -336,6 +403,7 @@ public class BoardBean implements Serializable {
                 security.getUser(), security.getMandat());
         neuerKommentar = null;
         detailKommentare = service.comments(detailKarteId, security.getMandat());
+        detailVerlauf = BoardVerlauf.aus(detailBasis, detailKommentare);
     }
 
     public void detailLoeschen() {

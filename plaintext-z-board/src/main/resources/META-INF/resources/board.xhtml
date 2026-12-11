@@ -125,19 +125,44 @@
                             <h:outputText value="#{i18n.t('Titel')}" styleClass="pt-board-filter-label"/>
                             <p:inputText value="#{boardBean.detailTitel}" styleClass="pt-board-detail-titel"/>
                         </h:panelGroup>
+                        <p:messages id="detailMeldung" closable="true"/>
+                        <!-- Karte 2840: Beschreibung an Ort — gerendert (mit {drawio:<id>}-Bildern) oder
+                             als Markdown-Rohtext; Umschalten ohne eigenen Dialog, gespeichert wird mit
+                             «Speichern» (Konfliktregel in BoardBean#zusammenfuehren). -->
                         <h:panelGroup layout="block" styleClass="pt-board-detail-feld">
-                            <h:outputText value="#{i18n.t('Beschreibung')}"
-                                          styleClass="pt-board-filter-label"/>
-                            <p:inputTextarea value="#{boardBean.detailBeschreibung}" rows="7"
-                                             styleClass="pt-board-detail-text"
+                            <h:panelGroup layout="block" styleClass="pt-board-beschreibung-kopf">
+                                <h:outputText value="#{i18n.t('Beschreibung')}"
+                                              styleClass="pt-board-filter-label"/>
+                                <p:commandButton value="#{boardBean.detailRoh ? i18n.t('Ansicht') : i18n.t('Bearbeiten')}"
+                                                 icon="#{boardBean.detailRoh ? 'pi pi-eye' : 'pi pi-pencil'}"
+                                                 action="#{boardBean.rohUmschalten()}"
+                                                 process="@this beschreibungRoh" update="karteDetail"
+                                                 styleClass="ui-button-outlined ui-button-sm"/>
+                            </h:panelGroup>
+                            <p:inputTextarea id="beschreibungRoh" value="#{boardBean.detailBeschreibung}" rows="14"
+                                             autoResize="true" styleClass="pt-board-detail-text"
+                                             rendered="#{boardBean.detailRoh}"
                                              placeholder="#{i18n.t('Markdown wird unterstützt')}"/>
-                        </h:panelGroup>
-                        <h:panelGroup layout="block" styleClass="pt-board-detail-feld">
-                            <h:outputText value="#{i18n.t('Vorschau')}"
-                                          styleClass="pt-board-filter-label"/>
-                            <h:panelGroup layout="block" id="vorschau" styleClass="pt-board-vorschau">
+                            <h:panelGroup layout="block" id="vorschau" styleClass="pt-board-vorschau"
+                                          rendered="#{not boardBean.detailRoh}">
                                 <h:outputText value="#{boardBean.detailHtml}" escape="false"/>
                             </h:panelGroup>
+                        </h:panelGroup>
+                        <!-- Karte 2840: Verlauf aus Abschnittsueberschriften und Kommentaren. -->
+                        <h:panelGroup layout="block" styleClass="pt-board-detail-feld"
+                                      rendered="#{not empty boardBean.detailVerlauf}">
+                            <h:outputText value="#{i18n.t('Verlauf')}" styleClass="pt-board-filter-label"/>
+                            <ol class="pt-board-verlauf">
+                                <ui:repeat value="#{boardBean.detailVerlauf}" var="v">
+                                    <li class="pt-board-verlauf-#{v.art() == 'Rückfrage' ? 'Rueckfrage' : v.art()}">
+                                        <span class="pt-board-verlauf-zeit">#{v.zeitText()}</span>
+                                        <span class="pt-board-verlauf-art">#{v.art()}</span>
+                                        <span class="pt-board-verlauf-titel">#{v.titel()}</span>
+                                        <h:outputText value="#{v.wer()}" styleClass="pt-board-verlauf-wer"
+                                                      rendered="#{not empty v.wer()}"/>
+                                    </li>
+                                </ui:repeat>
+                            </ol>
                         </h:panelGroup>
                         <!-- Offene Rückfrage (Karte 2824): dieselbe Antwort wie auf der Seite
                              «Entscheide» — nummerierte Optionen (Empfehlung vorgewaehlt),
