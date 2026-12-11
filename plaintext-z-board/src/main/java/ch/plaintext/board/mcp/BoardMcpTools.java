@@ -42,8 +42,8 @@ public class BoardMcpTools {
     // ── Tools ──────────────────────────────────────────────
 
     @McpTool(name = "board_list_boards",
-            description = "Listet die Kanban-Boards des eigenen Mandats: id und Titel. Beim Plaintext-Backlog "
-            + "ist es genau eines (das migrierte Nextcloud-Deck-Board).")
+            description = "Listet die Kanban-Boards des eigenen Mandats: id und Titel. Ein Mandat kann mehrere "
+            + "Boards haben (Plaintext-Backlog: Backlog und System); ein anderes Mandat braucht einen Token jenes Mandats.")
     @PreAuthorize("hasAuthority('SCOPE_READ')")
     public List<BoardJson> listBoards() {
         log.info("MCP: board_list_boards mandat={}", security.getMandat());

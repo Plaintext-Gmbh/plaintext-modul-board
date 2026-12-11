@@ -30,9 +30,25 @@
                 <h:outputText value="#{i18n.t('Kein Board vorhanden.')}"/>
             </h:panelGroup>
 
+            <!-- Karte 2841: Board im aktiven Mandat anlegen (mit Standard-Stapeln und -Labels) -->
+            <h:panelGroup layout="block" styleClass="pt-board-filter">
+                <p:inputText id="neuesBoard" value="#{boardBean.neuesBoardTitel}"
+                             placeholder="#{i18n.t('Titel des neuen Boards')}"/>
+                <p:commandButton id="boardAnlegen" value="#{i18n.t('Board anlegen')}" icon="pi pi-plus"
+                                 action="#{boardBean.boardAnlegen}" process="@this neuesBoard"
+                                 update="@form"/>
+            </h:panelGroup>
+
             <h:panelGroup layout="block" rendered="#{boardBean.boardTitel != null}">
                 <!-- Filterleiste -->
                 <h:panelGroup layout="block" styleClass="pt-board-filter">
+                    <!-- Karte 2841: Auswahl, wenn das Mandat mehrere Boards hat -->
+                    <p:selectOneMenu id="boardAuswahl" value="#{boardBean.boardId}"
+                                     rendered="#{boardBean.boards.size() gt 1}">
+                        <f:selectItems value="#{boardBean.boards}" var="b"
+                                       itemLabel="#{b.title}" itemValue="#{b.id}"/>
+                        <p:ajax process="@this" update="@form" listener="#{boardBean.boardWechseln}"/>
+                    </p:selectOneMenu>
                     <h:outputText value="#{i18n.t('Filter')}" styleClass="pt-board-filter-label"/>
                     <p:inputText id="filterText" value="#{boardBean.filterText}"
                                  placeholder="#{i18n.t('Suche in Titel und Beschreibung')}" styleClass="pt-board-filter-text">

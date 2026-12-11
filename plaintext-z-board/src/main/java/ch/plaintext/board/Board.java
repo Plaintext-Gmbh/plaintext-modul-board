@@ -9,8 +9,8 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 
 /**
- * Ein Kanban-Board eines Mandanten (Karte 2193). Beim Plaintext-Backlog gibt es genau eines;
- * das Modell traegt trotzdem das Board, weil die Deck-API pfadweise daran haengt.
+ * Ein Kanban-Board eines Mandanten (Karte 2193). Ein Mandat kann mehrere haben (Karte 2841:
+ * Auswahl und «Board anlegen» im UI); die Deck-API haengt pfadweise daran.
  */
 @Data
 @EqualsAndHashCode(callSuper = true)

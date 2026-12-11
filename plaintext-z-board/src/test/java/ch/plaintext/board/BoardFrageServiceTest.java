@@ -211,4 +211,19 @@ class BoardFrageServiceTest extends BaseIntegrationTest {
         assertTrue(BoardFrageService.letzteFrage("## Rückfrage (kimi, 08.12.2026 10:00)\n\nNur eine Option\n\n1. a")
                 .isEmpty());
     }
+
+    @Test
+    void boardMitVorgaben_stapelUndLabelsImMandat() {
+        // Karte 2841: «Board anlegen» im UI — eigenes Mandat, Standard-Stapel und -Labels
+        long neu = deckService.createBoardMitVorgaben("Zweitmandat-Board", "ANDERES").id;
+        assertEquals(List.of("vorrat", "backup", "todo", "inprogress", "done"),
+                deckService.stacks(neu, "ANDERES").stream().map(st -> st.title).toList());
+        assertEquals(List.copyOf(BoardDeckService.STANDARD_LABELS.keySet()),
+                deckService.board(neu, "ANDERES").labels.stream().map(l -> l.title).toList());
+        assertEquals(List.of("Zweitmandat-Board"),
+                deckService.boards("ANDERES").stream().map(bd -> bd.title).toList());
+        // Abschottung: im Mandat TEST nicht sichtbar
+        assertFalse(deckService.boards("TEST").stream().anyMatch(bd -> bd.id == neu));
+        assertThrows(RuntimeException.class, () -> deckService.board(neu, "TEST"));
+    }
 }

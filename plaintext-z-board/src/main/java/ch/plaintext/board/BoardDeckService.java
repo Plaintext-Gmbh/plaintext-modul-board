@@ -102,7 +102,32 @@ public class BoardDeckService {
     public BoardDeckJson.BoardJson createBoard(String title, String mandat) {
         Board b = new Board();
         b.setTitle(title);
+        b.setMandat(mandat); // ausdruecklich, nicht erst per @PrePersist aus dem Security-Kontext
         return boardJsonMitLabels(boardRepository.save(b));
+    }
+
+    /** Vorgaben fuer ein im UI angelegtes Board (Karte 2841): Stapel wie im Plaintext-Backlog. */
+    static final List<String> STANDARD_STAPEL = List.of("vorrat", "backup", "todo", "inprogress", "done");
+
+    /** Generische Labels wie im System-Board (Titel -> Deck-Hex ohne '#'), Reihenfolge bleibt. */
+    static final java.util.Map<String, String> STANDARD_LABELS = new java.util.LinkedHashMap<>();
+
+    static {
+        STANDARD_LABELS.put("Entscheid offen", "d32f2f");
+        STANDARD_LABELS.put("Entscheid gefallen", "2e7d32");
+        STANDARD_LABELS.put("Blockiert", "f57c00");
+        STANDARD_LABELS.put("Analyse", "1565c0");
+        STANDARD_LABELS.put("Zu überprüfen", "00838f");
+        STANDARD_LABELS.put("Retro", "6a1b9a");
+    }
+
+    /** Board im Mandat der Sitzung anlegen, mit Standard-Stapeln und -Labels (Karte 2841). */
+    @Transactional
+    public BoardDeckJson.BoardJson createBoardMitVorgaben(String title, String mandat) {
+        BoardDeckJson.BoardJson b = createBoard(title, mandat);
+        STANDARD_STAPEL.forEach(t -> createStack(b.id, t, mandat));
+        STANDARD_LABELS.forEach((t, c) -> createLabel(b.id, t, c, mandat));
+        return board(b.id, mandat);
     }
 
     @Transactional
