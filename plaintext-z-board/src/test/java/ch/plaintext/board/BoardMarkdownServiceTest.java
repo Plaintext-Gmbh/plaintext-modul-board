@@ -45,4 +45,28 @@ class BoardMarkdownServiceTest {
         assertThat(html).doesNotContain("<script").doesNotContain("onerror").doesNotContain("javascript:");
         assertThat(html).contains("<strong>hi</strong>");
     }
+
+    // ---- Karte 2840: {drawio:<id>} als Bild des drawio-Moduls ----
+
+    @Test
+    void drawioPlatzhalterWirdBildMitBearbeitenLink() {
+        String html = service.render("## Kontext\n\nvorher {drawio:42} nachher");
+        assertThat(html).contains("<img src=\"drawio/api/diagramme/42/bild\"")
+                .contains("href=\"drawio-editor.html?id=42&amp;zurueck=%2Fboard.html\"")
+                .contains("vorher ").contains(" nachher").doesNotContain("{drawio:");
+    }
+
+    @Test
+    void drawioImCodeBleibtText() {
+        String html = service.render("`{drawio:7}`\n\n```\n{drawio:8}\n```");
+        assertThat(html).doesNotContain("<img").contains("{drawio:7}").contains("{drawio:8}");
+    }
+
+    @Test
+    void drawioNurMitZiffernUndOhneSkript() {
+        String html = service.render("{drawio:1\"onerror=alert(1)} {drawio:x} <script>{drawio:3}</script> {drawio:5}{drawio:6}");
+        assertThat(html).doesNotContainPattern("<[^>]*onerror").doesNotContain("<script")
+                .contains("diagramme/5/bild").contains("diagramme/6/bild")
+                .doesNotContain("diagramme/1/").doesNotContain("diagramme/3/");
+    }
 }

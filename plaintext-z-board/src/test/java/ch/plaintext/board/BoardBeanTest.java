@@ -336,4 +336,64 @@ class BoardBeanTest {
         bean.boardAnlegen();
         verify(service, never()).createBoardMitVorgaben(anyString(), anyString());
     }
+
+    // ---- Karte 2840: Beschreibung an Ort, Konfliktregel ----
+
+    @Test
+    void zusammenfuehren_regeln() {
+        assertThat(BoardBean.zusammenfuehren("A", "A", "A\n## neu")).isEqualTo("A\n## neu");
+        assertThat(BoardBean.zusammenfuehren("A", "B", "A")).isEqualTo("B");
+        assertThat(BoardBean.zusammenfuehren("A\n", "B\n", "A\n## Agent")).isEqualTo("B\n## Agent");
+        assertThat(BoardBean.zusammenfuehren("A", "B", "A\n## Agent")).isEqualTo("B\n## Agent");
+        assertThat(BoardBean.zusammenfuehren("A", "B", "C")).isNull();
+        assertThat(BoardBean.zusammenfuehren(null, "B", null)).isEqualTo("B");
+    }
+
+    @Test
+    void detailSpeichern_agentHatAngehaengt_anhangBleibt() {
+        CardJson k = inprogress.cards.get(0);
+        k.description = "Alt";
+        when(service.card(20L, "m1")).thenReturn(k);
+        when(service.comments(20L, "m1")).thenReturn(List.of());
+        bean.laden();
+        bean.detailOeffnen(20L);
+        bean.rohUmschalten();
+        bean.setDetailBeschreibung("Neu");
+        CardJson spaeter = new CardJson();
+        spaeter.description = "Alt\n## Beleg (clau-0290, 11.12.2026 23:00)";
+        when(service.card(20L, "m1")).thenReturn(spaeter);
+        bean.detailSpeichern();
+        verify(service).updateCard(1L, 2L, 20L, "Gamma mit Label",
+                "Neu\n## Beleg (clau-0290, 11.12.2026 23:00)", null, null, "m1");
+        assertThat(bean.isDetailRoh()).isFalse();
+        assertThat(bean.getDetailVerlauf()).hasSize(1);
+    }
+
+    @Test
+    void detailSpeichern_echterKonflikt_speichertNicht() {
+        CardJson k = inprogress.cards.get(0);
+        k.description = "Alt";
+        when(service.card(20L, "m1")).thenReturn(k);
+        when(service.comments(20L, "m1")).thenReturn(List.of());
+        bean.laden();
+        bean.detailOeffnen(20L);
+        bean.setDetailBeschreibung("Neu");
+        CardJson spaeter = new CardJson();
+        spaeter.description = "Ganz anders";
+        when(service.card(20L, "m1")).thenReturn(spaeter);
+        bean.detailSpeichern();
+        verify(service, never()).updateCard(anyLong(), anyLong(), anyLong(), any(), any(), any(), any(), anyString());
+        assertThat(bean.getDetailBeschreibung()).isEqualTo("Neu");
+    }
+
+    @Test
+    void neueKarte_startetImRohtext_bestehendeGerendert() {
+        bean.neuOeffnen(1L);
+        assertThat(bean.isDetailRoh()).isTrue();
+        when(service.card(20L, "m1")).thenReturn(inprogress.cards.get(0));
+        when(service.comments(20L, "m1")).thenReturn(List.of());
+        bean.laden();
+        bean.detailOeffnen(20L);
+        assertThat(bean.isDetailRoh()).isFalse();
+    }
 }
