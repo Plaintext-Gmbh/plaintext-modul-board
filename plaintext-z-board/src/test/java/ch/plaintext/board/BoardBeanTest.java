@@ -292,4 +292,48 @@ class BoardBeanTest {
         verify(frageService, never()).entscheiden(anyLong(), org.mockito.ArgumentMatchers.anyInt(),
                 any(), anyString());
     }
+
+    @Test
+    void mandatswechsel_fremdeBoardIdFaelltAufsBoardDesMandats() {
+        // Karte 2841: Session-Bean behaelt boardId 1 aus Mandat m1; nach dem Wechsel auf m2 darf
+        // laden() nicht Board 1 anfragen (BoardZugriff wuerfe), sondern nimmt das Board von m2.
+        bean.laden();
+        bean.setFilterLabelId(5L);
+        BoardJson fremd = new BoardJson();
+        fremd.id = 9;
+        fremd.title = "Verein";
+        when(security.getMandat()).thenReturn("m2");
+        when(service.boards("m2")).thenReturn(List.of(fremd));
+        when(service.board(9L, "m2")).thenReturn(fremd);
+        when(service.stacks(9L, "m2")).thenReturn(List.of());
+        bean.laden();
+        assertThat(bean.getBoardId()).isEqualTo(9L);
+        assertThat(bean.getBoardTitel()).isEqualTo("Verein");
+        assertThat(bean.getFilterLabelId()).isNull();
+        verify(service, never()).board(1L, "m2");
+    }
+
+    @Test
+    void boardAnlegen_zeigtDasNeueBoard() {
+        BoardJson neu = new BoardJson();
+        neu.id = 3;
+        neu.title = "Neu";
+        when(service.boards("m1")).thenReturn(List.of());
+        bean.laden();
+        when(service.createBoardMitVorgaben("Neu", "m1")).thenReturn(neu);
+        when(service.boards("m1")).thenReturn(List.of(neu));
+        when(service.board(3L, "m1")).thenReturn(neu);
+        when(service.stacks(3L, "m1")).thenReturn(List.of());
+        bean.setNeuesBoardTitel("  Neu ");
+        bean.boardAnlegen();
+        assertThat(bean.getBoardTitel()).isEqualTo("Neu");
+        assertThat(bean.getNeuesBoardTitel()).isNull();
+    }
+
+    @Test
+    void boardAnlegen_ohneTitel_tutNichts() {
+        bean.setNeuesBoardTitel(" ");
+        bean.boardAnlegen();
+        verify(service, never()).createBoardMitVorgaben(anyString(), anyString());
+    }
 }

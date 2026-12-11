@@ -47,12 +47,20 @@ public class BoardBean implements Serializable {
     @Autowired
     private transient PlaintextSecurity security;
 
-    /** Board-Auswahl per ?board=<id> — ohne Parameter das einzige Board des Mandats. */
+    /** Board-Auswahl per ?board=<id> oder Auswahlliste — ohne beides das aelteste Board des Mandats. */
     @Getter @Setter
     private Long boardId;
 
     @Getter
     private String boardTitel;
+
+    /** Boards des aktiven Mandats fuer die Auswahl in der Kopfzeile (Karte 2841). */
+    @Getter
+    private List<BoardJson> boards = List.of();
+
+    /** Titel fuer «Board anlegen» (Karte 2841). */
+    @Getter @Setter
+    private String neuesBoardTitel;
 
     @Getter
     private List<StackJson> stapel = List.of();
@@ -118,17 +126,22 @@ public class BoardBean implements Serializable {
 
     public void laden() {
         String mandat = security.getMandat();
-        if (boardId == null) {
-            List<BoardJson> boards = service.boards(mandat);
-            if (boards.isEmpty()) {
-                boardTitel = null;
-                stapel = List.of();
-                labels = List.of();
-                return;
+        boards = service.boards(mandat);
+        if (boards.isEmpty()) {
+            boardId = null;
+            boardTitel = null;
+            stapel = List.of();
+            labels = List.of();
+            return;
+        }
+        if (boardId == null || boards.stream().noneMatch(b -> b.id == boardId)) {
+            // Karte 2824: ohne ?board= gilt das aelteste Board (das Backlog). Karte 2841: die Bean
+            // lebt in der Session — nach einem Mandatswechsel gehoert die alte boardId einem
+            // fremden Mandat (BoardZugriff wuerde werfen), also ebenfalls aufs aelteste zurueck.
+            if (boardId != null) {
+                filterLabelId = null; // Labels gehoerten zum alten Board
+                detailKarteId = null;
             }
-            // Karte 2824: seit der Migration (08.12.2026) hat das Mandat zwei Boards (Backlog +
-            // System) — ohne ?board= gilt das aelteste (das Backlog), statt «Kein Board
-            // vorhanden» zu zeigen. Die Board-Wahl per ?board=<id> bleibt.
             boardId = boards.stream().mapToLong(b -> b.id).min().orElseThrow();
         }
         BoardJson b = service.board(boardId, mandat);
@@ -174,6 +187,23 @@ public class BoardBean implements Serializable {
     }
 
     // ── Aktionen ───────────────────────────────────────────
+
+    /** Board-Auswahl in der Kopfzeile (Karte 2841): Label-Filter gilt nur fuer das alte Board. */
+    public void boardWechseln() {
+        filterLabelId = null;
+        detailKarteId = null;
+        laden();
+    }
+
+    /** Legt im aktiven Mandat ein Board mit Standard-Stapeln und -Labels an und zeigt es (Karte 2841). */
+    public void boardAnlegen() {
+        if (neuesBoardTitel == null || neuesBoardTitel.isBlank()) {
+            return;
+        }
+        boardId = service.createBoardMitVorgaben(neuesBoardTitel.trim(), security.getMandat()).id;
+        neuesBoardTitel = null;
+        boardWechseln();
+    }
 
     /** Drag and Drop (board.js) und Verschieben-Buttons im Kartendetail. */
     public void verschieben(long karteId, long zielStackId) {
