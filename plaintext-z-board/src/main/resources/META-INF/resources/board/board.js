@@ -1,64 +1,166 @@
 /*
- * Drag and Drop des Kanban-Boards (board.xhtml, Karte 2193 Phase 4). Reines HTML5-DnD:
+ * Drag and Drop des Kanban-Boards (board.xhtml, Karte 2193 Phase 4). HTML5-DnD:
  * Karten tragen data-pt-karte, Spalten data-pt-stack; der Drop ruft den p:remoteCommand
- * «verschieben» mit karte/ziel auf. Anbindung ueber Klassen/Attribute statt fester IDs,
+ * «verschieben» mit karte/ziel/vor auf. Anbindung ueber Klassen/Attribute statt fester IDs,
  * damit mehrere Spalten und zwei Boards auf einer Seite nebeneinander laufen.
- * Mobil (Touch) feuert kein DnD — dort laeuft das Verschieben ueber die Buttons im Kartendetail.
+ * Karte 2859: «vor» = Karte, vor die die gezogene kommt (leer = ans Ende) — so priorisiert Ziehen
+ * auch innerhalb der Spalte. Touch feuert kein DnD: dort hebt ein langer Druck die Karte an.
  */
 (function () {
     'use strict';
 
+    function naechste(el, sel) {
+        return el && el.closest ? el.closest(sel) : null;
+    }
+
+    /** Erste Karte der Spalte, deren Mitte unter y liegt (ohne die gezogene) — null = ans Ende. */
+    function vorKarte(spalte, y, gezogen) {
+        var karten = spalte.querySelectorAll('.pt-board-karte');
+        for (var i = 0; i < karten.length; i++) {
+            if (karten[i] === gezogen) {
+                continue;
+            }
+            var r = karten[i].getBoundingClientRect();
+            if (y < r.top + r.height / 2) {
+                return karten[i];
+            }
+        }
+        return null;
+    }
+
+    function markieren(spalte, vor) {
+        raeumen();
+        spalte.classList.add('pt-board-ziel');
+        if (vor) {
+            vor.classList.add('pt-board-davor');
+        }
+    }
+
+    function senden(karteId, spalte, vor) {
+        raeumen();
+        if (karteId && typeof window.verschieben === 'function') {
+            // remoteCommand wandelt ein {k: v}-Objekt selbst in Params um
+            window.verschieben({
+                karte: karteId,
+                ziel: spalte.getAttribute('data-pt-stack'),
+                vor: vor ? vor.getAttribute('data-pt-karte') : ''
+            });
+        }
+    }
+
+    var gezogen = null;
+
     document.addEventListener('dragstart', function (e) {
-        var karte = e.target && e.target.closest ? e.target.closest('.pt-board-karte') : null;
+        var karte = naechste(e.target, '.pt-board-karte');
         if (!karte || !e.dataTransfer) {
             return;
         }
         e.dataTransfer.setData('text/plain', karte.getAttribute('data-pt-karte'));
         e.dataTransfer.effectAllowed = 'move';
         karte.classList.add('pt-board-zieht');
+        gezogen = karte;
     });
 
     document.addEventListener('dragend', function (e) {
-        var karte = e.target && e.target.closest ? e.target.closest('.pt-board-karte') : null;
+        var karte = naechste(e.target, '.pt-board-karte');
         if (karte) {
             karte.classList.remove('pt-board-zieht');
         }
+        gezogen = null;
         raeumen();
     });
 
     document.addEventListener('dragover', function (e) {
-        var spalte = e.target && e.target.closest ? e.target.closest('.pt-board-spalte') : null;
+        var spalte = naechste(e.target, '.pt-board-spalte');
         if (!spalte || !e.dataTransfer) {
             return;
         }
         // Ohne preventDefault feuert kein drop (HTML5-Regel).
         e.preventDefault();
         e.dataTransfer.dropEffect = 'move';
-        if (!spalte.classList.contains('pt-board-ziel')) {
-            raeumen();
-            spalte.classList.add('pt-board-ziel');
-        }
+        markieren(spalte, vorKarte(spalte, e.clientY, gezogen));
     });
 
     document.addEventListener('drop', function (e) {
-        var spalte = e.target && e.target.closest ? e.target.closest('.pt-board-spalte') : null;
+        var spalte = naechste(e.target, '.pt-board-spalte');
         if (!spalte || !e.dataTransfer) {
             return;
         }
         e.preventDefault();
-        var karte = e.dataTransfer.getData('text/plain');
-        var ziel = spalte.getAttribute('data-pt-stack');
-        raeumen();
-        if (karte && ziel && typeof window.verschieben === 'function') {
-            // remoteCommand wandelt ein {k: v}-Objekt selbst in Params um
-            window.verschieben({karte: karte, ziel: ziel});
-        }
+        senden(e.dataTransfer.getData('text/plain'), spalte, vorKarte(spalte, e.clientY, gezogen));
     });
 
+    // ── Touch: langer Druck (500 ms ohne Bewegung) hebt die Karte an, Loslassen legt sie ab ──
+    var druck = null;
+
+    function druckEnde() {
+        if (druck) {
+            clearTimeout(druck.timer);
+            druck.karte.classList.remove('pt-board-touch');
+        }
+        druck = null;
+        raeumen();
+    }
+
+    document.addEventListener('touchstart', function (e) {
+        var karte = naechste(e.target, '.pt-board-karte');
+        if (!karte || e.touches.length !== 1) {
+            return;
+        }
+        var t = e.touches[0];
+        druck = {karte: karte, x: t.clientX, y: t.clientY, aktiv: false};
+        druck.timer = setTimeout(function () {
+            if (druck) {
+                druck.aktiv = true;
+                karte.classList.add('pt-board-touch');
+                if (navigator.vibrate) {
+                    navigator.vibrate(20);
+                }
+            }
+        }, 500);
+    }, {passive: true});
+
+    document.addEventListener('touchmove', function (e) {
+        if (!druck) {
+            return;
+        }
+        var t = e.touches[0];
+        if (!druck.aktiv) {
+            // Bewegung vor Ablauf = Scrollen, kein Anheben
+            if (Math.abs(t.clientX - druck.x) > 10 || Math.abs(t.clientY - druck.y) > 10) {
+                druckEnde();
+            }
+            return;
+        }
+        e.preventDefault();
+        var spalte = naechste(document.elementFromPoint(t.clientX, t.clientY), '.pt-board-spalte');
+        if (spalte) {
+            markieren(spalte, vorKarte(spalte, t.clientY, druck.karte));
+        }
+    }, {passive: false});
+
+    document.addEventListener('touchend', function (e) {
+        if (!druck) {
+            return;
+        }
+        if (druck.aktiv) {
+            e.preventDefault(); // kein Klick danach (wuerde das Kartendetail oeffnen)
+            var t = e.changedTouches[0];
+            var spalte = naechste(document.elementFromPoint(t.clientX, t.clientY), '.pt-board-spalte');
+            if (spalte) {
+                senden(druck.karte.getAttribute('data-pt-karte'), spalte,
+                    vorKarte(spalte, t.clientY, druck.karte));
+            }
+        }
+        druckEnde();
+    }, {passive: false});
+
+    document.addEventListener('touchcancel', druckEnde);
+
     function raeumen() {
-        var markiert = document.querySelectorAll('.pt-board-spalte.pt-board-ziel');
+        var markiert = document.querySelectorAll('.pt-board-ziel, .pt-board-davor');
         for (var i = 0; i < markiert.length; i++) {
-            markiert[i].classList.remove('pt-board-ziel');
+            markiert[i].classList.remove('pt-board-ziel', 'pt-board-davor');
         }
     }
 })();

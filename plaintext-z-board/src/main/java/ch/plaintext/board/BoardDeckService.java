@@ -152,7 +152,21 @@ public class BoardDeckService {
         karte.setDescription(description == null ? "" : description);
         karte.setSortIndex(order == null ? 999 : order);
         karte.setDueDate(parseDueDate(duedate));
-        return CardJson.of(cardRepository.save(karte));
+        BoardCard gespeichert = cardRepository.save(karte);
+        gespeichert.setTitle(mitNummer(title, gespeichert.getId()));
+        return CardJson.of(gespeichert);
+    }
+
+    /**
+     * Karte 2859: jede neue Karte traegt ihre Nummer hinten im Titel («…-<id>», wie deck new).
+     * Steht die Nummer schon als eigene Zahl drin, bleibt der Titel; endet er auf «-», kommt nur die Zahl dazu.
+     */
+    static String mitNummer(String titel, long id) {
+        String t = titel == null ? "" : titel;
+        if (java.util.regex.Pattern.compile("(?<!\\d)" + id + "(?!\\d)").matcher(t).find()) {
+            return t;
+        }
+        return t.endsWith("-") ? t + id : t + "-" + id;
     }
 
     /** Eine Karte direkt im Stapel anlegen — der Stapel bestimmt das Board (MCP-Einstieg). */
@@ -267,6 +281,30 @@ public class BoardDeckService {
         }
         karte.setStack(ziel);
         karte.setSortIndex(order);
+    }
+
+    /**
+     * Karte 2859, Priorisieren per Ziehen: legt die Karte im Zielstapel VOR die Karte {@code vorKarteId}
+     * (null = ans Ende) und nummeriert den Stapel neu (0, 1, 2 …) — die Reihenfolge bleibt gespeichert,
+     * auch wenn die Ansicht gefiltert war (Bezug ist die Nachbarkarte, nicht ein Index).
+     */
+    @Transactional
+    public void einreihen(long cardId, long zielStackId, Long vorKarteId, String mandat) {
+        BoardCard karte = cardById(cardId, mandat);
+        moveCard(cardId, zielStackId, 0, mandat);
+        List<BoardCard> reihe = new java.util.ArrayList<>(cardRepository.findByStackIdOrderBySortIndex(zielStackId));
+        reihe.removeIf(k -> k.getId().equals(karte.getId()));
+        int pos = reihe.size();
+        for (int i = 0; vorKarteId != null && i < reihe.size(); i++) {
+            if (reihe.get(i).getId().equals(vorKarteId)) {
+                pos = i;
+                break;
+            }
+        }
+        reihe.add(pos, karte);
+        for (int i = 0; i < reihe.size(); i++) {
+            reihe.get(i).setSortIndex(i);
+        }
     }
 
     @Transactional

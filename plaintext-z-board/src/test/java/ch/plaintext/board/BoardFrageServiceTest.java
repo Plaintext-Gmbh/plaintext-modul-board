@@ -132,7 +132,7 @@ class BoardFrageServiceTest extends BaseIntegrationTest {
 
         assertEquals(1, offene.size());
         assertEquals(mitFrage, offene.get(0).karteId());
-        assertEquals("mit Frage", offene.get(0).karteTitel());
+        assertEquals("mit Frage-" + mitFrage, offene.get(0).karteTitel()); // Karte 2859: Nummer im Titel
         assertEquals("inprogress", offene.get(0).stapelTitel());
         assertEquals("Frage?", offene.get(0).frage().frage());
     }

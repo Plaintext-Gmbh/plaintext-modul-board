@@ -78,6 +78,14 @@ public class BoardBean implements Serializable {
     @Getter @Setter
     private Long filterLabelId;
 
+    /** Karte 2859: nur Karten mit Diagramm ({drawio:<id>}). */
+    @Getter @Setter
+    private boolean filterBild;
+
+    /** Karte 2859, nur Handy: offene Spalte; null = Spaltenuebersicht mit Fuellstand (am PC ohne Wirkung, CSS). */
+    @Getter
+    private Long mobilStackId;
+
     // ── Kartendetail ───────────────────────────────────────
 
     @Getter
@@ -177,6 +185,9 @@ public class BoardBean implements Serializable {
     }
 
     private boolean passtFilter(CardJson karte) {
+        if (filterBild && bildIds(karte.description).isEmpty()) {
+            return false;
+        }
         if (filterLabelId != null
                 && karte.labels.stream().noneMatch(l -> Objects.equals(l.id, filterLabelId))) {
             return false;
@@ -191,6 +202,40 @@ public class BoardBean implements Serializable {
         return true;
     }
 
+    /** Diagramm-Ids einer Beschreibung in Reihenfolge, ohne Doppel (Karte 2859: Filter und Knopf «Bild»). */
+    static List<String> bildIds(String beschreibung) {
+        if (beschreibung == null) {
+            return List.of();
+        }
+        return BoardMarkdownService.DRAWIO.matcher(beschreibung).results()
+                .map(m -> m.group(1)).distinct().toList();
+    }
+
+    /** Diagramme der geoeffneten Karte fuer den Knopf «Bild». */
+    public List<String> getDetailBildIds() {
+        return bildIds(detailBeschreibung);
+    }
+
+    /** Filter geaendert: auf dem Handy zur Uebersicht, die dann die Treffer je Spalte zeigt (Karte 2859). */
+    public void filtern() {
+        mobilStackId = null;
+        laden();
+    }
+
+    /** Handy: Spalte aus der Uebersicht oeffnen (Karte 2859). */
+    public void mobilOeffnen(long stackId) {
+        mobilStackId = stackId;
+    }
+
+    public void mobilZurueck() {
+        mobilStackId = null;
+    }
+
+    /** Groesste Kartenzahl einer Spalte — Massstab fuer die Fuellstandsbalken der Handy-Uebersicht. */
+    public int getMaxAnzahl() {
+        return stapel.stream().mapToInt(s -> s.cards.size()).max().orElse(0);
+    }
+
     /** WIP-Pruefung auf dem UNgefilterten Bestand: Ueberschreitung darf der Filter nicht verstecken. */
     public boolean wipUeberschritten(StackJson stapel) {
         return stapel.wipLimit != null
@@ -203,6 +248,7 @@ public class BoardBean implements Serializable {
     public void boardWechseln() {
         filterLabelId = null;
         detailKarteId = null;
+        mobilStackId = null;
         laden();
     }
 
@@ -227,14 +273,20 @@ public class BoardBean implements Serializable {
         laden();
     }
 
-    /** Einstieg fuer den remoteCommand: Parameter heissen 'karte' und 'ziel'. */
+    /**
+     * Einstieg fuer den remoteCommand: Parameter 'karte', 'ziel' und (Karte 2859) 'vor' = Karte, vor die
+     * sie kommt; leer = ans Ende. So sortiert Ziehen auch innerhalb der Spalte (Priorisieren).
+     */
     public void verschiebenParam() {
         FacesContext ctx = FacesContext.getCurrentInstance();
         if (ctx == null) {
             return;
         }
         Map<String, String> params = ctx.getExternalContext().getRequestParameterMap();
-        verschieben(Long.parseLong(params.get("karte")), Long.parseLong(params.get("ziel")));
+        String vor = params.get("vor");
+        service.einreihen(Long.parseLong(params.get("karte")), Long.parseLong(params.get("ziel")),
+                vor == null || vor.isBlank() ? null : Long.valueOf(vor), security.getMandat());
+        laden();
     }
 
     public void detailOeffnen(long karteId) {
