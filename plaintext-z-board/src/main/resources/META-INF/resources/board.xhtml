@@ -53,22 +53,46 @@
                     <p:inputText id="filterText" value="#{boardBean.filterText}"
                                  placeholder="#{i18n.t('Suche in Titel und Beschreibung')}" styleClass="pt-board-filter-text">
                         <p:ajax event="keyup" delay="300" process="@this" update=":bf:spalten"
-                                listener="#{boardBean.laden}"/>
+                                listener="#{boardBean.filtern}"/>
                     </p:inputText>
                     <p:selectOneMenu id="filterLabel" value="#{boardBean.filterLabelId}"
                                      styleClass="pt-board-filter-label-auswahl">
                         <f:selectItem itemLabel="#{i18n.t('Alle Labels')}" itemValue=""/>
                         <f:selectItems value="#{boardBean.labels}" var="label"
                                        itemLabel="#{label.title}" itemValue="#{label.id}"/>
-                        <p:ajax process="@this" update=":bf:spalten" listener="#{boardBean.laden}"/>
+                        <p:ajax process="@this" update=":bf:spalten" listener="#{boardBean.filtern}"/>
                     </p:selectOneMenu>
+                    <!-- Karte 2859: nur Karten mit Diagramm ({drawio:<id>}) -->
+                    <p:selectBooleanCheckbox id="filterBild" value="#{boardBean.filterBild}"
+                                             itemLabel="#{i18n.t('mit Bild')}">
+                        <p:ajax process="@this" update=":bf:spalten" listener="#{boardBean.filtern}"/>
+                    </p:selectBooleanCheckbox>
                 </h:panelGroup>
 
-                <!-- Das Board: eine Spalte je Stapel, Karten sind per HTML5 dragbar -->
-                <h:panelGroup layout="block" id="spalten" styleClass="pt-board">
+                <!-- Karte 2859: auf dem Handy (schmal, board.css) zuerst die Spaltenuebersicht mit
+                     Fuellstand (bei Filter/Suche: Treffer je Spalte); Tipp oeffnet eine Spalte.
+                     Am PC sind Uebersicht und «Zurück» ausgeblendet — dort bleibt das Kanban. -->
+                <h:panelGroup layout="block" id="spalten"
+                              styleClass="#{boardBean.mobilStackId == null ? 'pt-board-m-uebersicht' : 'pt-board-m-spalte'}">
+                <h:panelGroup layout="block" styleClass="pt-board-uebersicht">
+                    <ui:repeat value="#{boardBean.stapel}" var="stapel">
+                        <p:commandLink action="#{boardBean.mobilOeffnen(stapel.id)}" process="@this"
+                                       update=":bf:spalten"
+                                       styleClass="pt-board-uebersicht-zeile#{boardBean.wipUeberschritten(stapel) ? ' pt-board-wip' : ''}">
+                            <span class="pt-board-uebersicht-titel">#{stapel.title}</span>
+                            <span class="pt-board-anzahl">#{stapel.cards.size()}<h:outputText value=" / #{stapel.wipLimit}" rendered="#{stapel.wipLimit != null}"/></span>
+                            <span class="pt-board-balken"><span style="width: #{boardBean.maxAnzahl == 0 ? 0 : stapel.cards.size() * 100 / boardBean.maxAnzahl}%"></span></span>
+                        </p:commandLink>
+                    </ui:repeat>
+                </h:panelGroup>
+                <p:commandButton value="#{i18n.t('Alle Spalten')}" icon="pi pi-arrow-left"
+                                 action="#{boardBean.mobilZurueck}" process="@this" update=":bf:spalten"
+                                 styleClass="ui-button-outlined pt-board-zurueck"/>
+                <!-- Das Board: eine Spalte je Stapel, Karten sind per HTML5 dragbar (am Handy: langer Druck) -->
+                <h:panelGroup layout="block" styleClass="pt-board">
                     <ui:repeat value="#{boardBean.stapel}" var="stapel">
                         <h:panelGroup layout="block"
-                                      styleClass="pt-board-spalte#{boardBean.wipUeberschritten(stapel) ? ' pt-board-wip' : ''}"
+                                      styleClass="pt-board-spalte#{boardBean.wipUeberschritten(stapel) ? ' pt-board-wip' : ''}#{stapel.id == boardBean.mobilStackId ? ' pt-board-m-offen' : ''}"
                                       a:data-pt-stack="#{stapel.id}">
                             <h:panelGroup layout="block" styleClass="pt-board-spaltenkopf">
                                 <h:outputText value="#{stapel.title}" styleClass="pt-board-spaltentitel"/>
@@ -109,6 +133,7 @@
                         </h:panelGroup>
                     </ui:repeat>
                 </h:panelGroup>
+                </h:panelGroup>
 
                 <!-- Drag and Drop: board.js ruft diesen remoteCommand mit karte/ziel auf -->
                 <p:remoteCommand name="verschieben" actionListener="#{boardBean.verschiebenParam}"
@@ -121,6 +146,12 @@
                       styleClass="pt-board-dialog mobile-safe" header="#{boardBean.detailTitel}">
                 <h:panelGroup layout="block" id="karteDetail">
                     <h:panelGroup layout="block">
+                        <!-- Karte 2859: Knopf «Bild» nur bei Karten mit Diagramm — zeigt alle gross -->
+                        <p:commandButton value="#{i18n.t('Bild')}" icon="pi pi-image" id="bildKnopf"
+                                         rendered="#{not empty boardBean.detailBildIds}"
+                                         process="@this" update=":bf:bildInhalt"
+                                         oncomplete="PF('bildDlg').show()"
+                                         styleClass="ui-button-outlined pt-board-bild-knopf"/>
                         <h:panelGroup layout="block" styleClass="pt-board-detail-feld">
                             <h:outputText value="#{i18n.t('Titel')}" styleClass="pt-board-filter-label"/>
                             <p:inputText value="#{boardBean.detailTitel}" styleClass="pt-board-detail-titel"/>
@@ -259,6 +290,15 @@
                                              styleClass="ui-button-outlined"/>
                         </h:panelGroup>
                     </h:panelGroup>
+                </h:panelGroup>
+            </p:dialog>
+            <!-- Karte 2859: Diagramme der Karte im Vollbild, untereinander zum Blaettern -->
+            <p:dialog widgetVar="bildDlg" modal="true" closable="true" closeOnEscape="true"
+                      header="#{i18n.t('Bild')}" styleClass="pt-board-bild-dlg mobile-safe">
+                <h:panelGroup layout="block" id="bildInhalt" styleClass="pt-board-bild-inhalt">
+                    <ui:repeat value="#{boardBean.detailBildIds}" var="bildId">
+                        <img src="drawio/api/diagramme/#{bildId}/bild" alt="draw.io-Diagramm #{bildId}"/>
+                    </ui:repeat>
                 </h:panelGroup>
             </p:dialog>
             <p:confirmDialog global="true"/>

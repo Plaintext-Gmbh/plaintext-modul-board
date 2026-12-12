@@ -133,7 +133,7 @@ class BoardDeckApiTest extends BaseIntegrationTest {
                 .then().statusCode(201).extract().response();
         long cid = angelegt.jsonPath().getLong("id");
         assertEquals(400, angelegt.jsonPath().getInt("order"));
-        assertEquals("board-modul", angelegt.jsonPath().getString("title"));
+        assertEquals("board-modul-" + cid, angelegt.jsonPath().getString("title")); // Karte 2859: Nummer im Titel
 
         // Karte lesen (deck show) — Beschreibung byte-gleich
         Response gelesen = api().get("/api/deck/v1/boards/" + boardId + "/stacks/" + vorrat + "/cards/" + cid)
@@ -176,7 +176,7 @@ class BoardDeckApiTest extends BaseIntegrationTest {
                 .filter(s -> "todo".equals(s.get("title"))).findFirst().orElseThrow();
         List<Map<String, Object>> todoKarten = (List<Map<String, Object>>) todoStack.get("cards");
         assertEquals(1, todoKarten.size());
-        assertEquals("board-modul", todoKarten.get(0).get("title"));
+        assertEquals("board-modul-" + cid, todoKarten.get(0).get("title"));
 
         // Kommentar anlegen, lesen, loeschen (deck comments/comment-del)
         long commentId = api().body(Map.of("message", "Hallo"))

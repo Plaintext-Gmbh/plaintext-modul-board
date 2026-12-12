@@ -79,7 +79,8 @@ public class BoardMcpTools {
 
     @McpTool(name = "board_create_card",
             description = "Legt eine neue Karte im gegebenen Stapel an (Titel Pflicht, Beschreibung "
-            + "Markdown). Ohne Reihenfolge landet die Karte am Stapelende. Liefert die angelegte Karte.")
+            + "Markdown). Ohne Reihenfolge landet die Karte am Stapelende. Der Titel bekommt hinten «-<id>» "
+            + "(fehlt die Nummer). Liefert die angelegte Karte.")
     @PreAuthorize("hasAuthority('SCOPE_WRITE')")
     public CardJson createCard(
             @McpToolParam(description = "Stapel-Id (siehe board_list_stacks)") Long stackId,

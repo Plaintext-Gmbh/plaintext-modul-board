@@ -47,6 +47,9 @@
     border-radius: var(--border-radius, 6px);
     padding: 0.5rem;
     cursor: grab;
+    /* Karte 2859: langer Druck hebt an — ohne Kontextmenue/Textauswahl von iOS */
+    -webkit-touch-callout: none;
+    user-select: none;
 }
 
 .pt-board-karte.pt-board-zieht {
@@ -154,12 +157,100 @@
     justify-content: flex-end;
 }
 
+/* Karte 2859: Handy-Uebersicht und «Zurück» gibt es nur schmal; am PC bleibt das Kanban. */
+.pt-board-uebersicht,
+.pt-board-zurueck {
+    display: none;
+}
+
+.pt-board-uebersicht-zeile {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0.25rem 0.5rem;
+    padding: 0.75rem;
+    background: var(--surface-100, #f4f4f4);
+    border-radius: var(--border-radius, 6px);
+    text-decoration: none;
+    color: inherit;
+}
+
+.pt-board-uebersicht-titel {
+    font-weight: 600;
+}
+
+.pt-board-wip .pt-board-uebersicht-titel {
+    color: var(--red-600, #dc2626);
+}
+
+.pt-board-balken {
+    grid-column: 1 / -1;
+    height: 0.4rem;
+    background: var(--surface-300, #ddd);
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.pt-board-balken > span {
+    display: block;
+    height: 100%;
+    background: var(--primary-color, #3b82f6);
+}
+
+/* Langer Druck (board.js): Karte haengt am Finger, Seite scrollt nicht */
+.pt-board-karte.pt-board-touch {
+    opacity: 0.6;
+    outline: 2px solid var(--primary-color, #3b82f6);
+}
+
+.pt-board-karte.pt-board-davor {
+    box-shadow: 0 -3px 0 var(--primary-color, #3b82f6);
+}
+
+.pt-board-bild-knopf {
+    margin-bottom: 0.75rem;
+}
+
+.pt-board-bild-dlg {
+    width: 96vw !important;
+    max-width: 96vw;
+}
+
+.pt-board-bild-inhalt {
+    max-height: 85vh;
+    overflow: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    align-items: center;
+}
+
+.pt-board-bild-inhalt img {
+    max-width: 100%;
+    height: auto;
+}
+
 @media (max-width: 640px) {
     .pt-board-spalte {
         flex-basis: 15rem;
     }
     .pt-board-filter-text {
         width: 100%;
+    }
+    .pt-board-m-uebersicht .pt-board-uebersicht {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+    .pt-board-m-uebersicht .pt-board,
+    .pt-board-m-spalte .pt-board-spalte:not(.pt-board-m-offen) {
+        display: none;
+    }
+    .pt-board-m-spalte .pt-board-zurueck {
+        display: inline-flex;
+        margin-bottom: 0.75rem;
+    }
+    .pt-board-m-spalte .pt-board-spalte {
+        flex: 1 1 100%;
     }
 }
 

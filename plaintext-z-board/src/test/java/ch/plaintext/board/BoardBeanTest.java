@@ -150,6 +150,26 @@ class BoardBeanTest {
     }
 
     @Test
+    void filterMitBild_zeigtNurKartenMitDiagramm_undHandyGehtZurUebersicht() {
+        vorrat.cards.get(1).description = "Kontext {drawio:77}";
+        bean.mobilOeffnen(2L);
+        bean.setFilterBild(true);
+        bean.filtern();
+        assertThat(bean.getMobilStackId()).isNull(); // Treffer je Spalte in der Uebersicht
+        assertThat(bean.getStapel().get(0).cards).extracting(k -> k.id).containsExactly(11L);
+        assertThat(bean.getStapel().get(1).cards).isEmpty();
+        assertThat(bean.getMaxAnzahl()).isEqualTo(1);
+    }
+
+    @Test
+    void mobilOeffnenUndZurueck() {
+        bean.mobilOeffnen(2L);
+        assertThat(bean.getMobilStackId()).isEqualTo(2L);
+        bean.mobilZurueck();
+        assertThat(bean.getMobilStackId()).isNull();
+    }
+
+        @Test
     void verschieben_setztEndpositionUndLaedtNeu() {
         bean.laden();
         bean.verschieben(10L, 2L);
