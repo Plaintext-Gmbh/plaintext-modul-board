@@ -60,7 +60,9 @@ if [ ! -f "$CACHE/app.jar" ]; then
     rm -rf "$B"
 fi
 if [ ! -f "$CACHE/lader.jar" ]; then
-    L="$REPOSILITE/ch/plaintext/v2/plaintext-root-lader/$V/plaintext-root-lader-$V.jar"
+    # groupId ch.plaintext seit root 3.152 (Karte 2750), aeltere Versionen noch unter ch.plaintext.v2 (Karte 2870)
+    L="$REPOSILITE/ch/plaintext/plaintext-root-lader/$V/plaintext-root-lader-$V.jar"
+    curl -fsS -o /dev/null -I "$L" 2>/dev/null || L="$REPOSILITE/ch/plaintext/v2/plaintext-root-lader/$V/plaintext-root-lader-$V.jar"
     curl -fsS -o "$CACHE/lader.jar.tmp.$$" "$L" || fehler "Lader $V nicht in Reposilite ($L)"
     [ "$(curl -fsS "$L.sha1" | cut -c1-40)" = "$(sha1sum "$CACHE/lader.jar.tmp.$$" | cut -c1-40)" ] \
         || { rm -f "$CACHE/lader.jar.tmp.$$"; fehler "sha1 des Laders passt nicht"; }
