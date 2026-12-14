@@ -62,6 +62,15 @@
                                        itemLabel="#{label.title}" itemValue="#{label.id}"/>
                         <p:ajax process="@this" update=":bf:spalten" listener="#{boardBean.filtern}"/>
                     </p:selectOneMenu>
+                    <!-- Karte 2881: Gruppieren nach frei definierbarem Tag -->
+                    <p:selectOneMenu id="filterTag" value="#{boardBean.filterTagId}"
+                                     styleClass="pt-board-filter-tag-auswahl"
+                                     rendered="#{not empty boardBean.tags}">
+                        <f:selectItem itemLabel="#{i18n.t('Alle Tags')}" itemValue=""/>
+                        <f:selectItems value="#{boardBean.tags}" var="tag"
+                                       itemLabel="##{tag.title}" itemValue="#{tag.id}"/>
+                        <p:ajax process="@this" update=":bf:spalten" listener="#{boardBean.filtern}"/>
+                    </p:selectOneMenu>
                     <!-- Karte 2859: nur Karten mit Diagramm ({drawio:<id>}) -->
                     <p:selectBooleanCheckbox id="filterBild" value="#{boardBean.filterBild}"
                                              itemLabel="#{i18n.t('mit Bild')}">
@@ -111,11 +120,15 @@
                                                        oncomplete="PF('karteDlg').show()"
                                                        styleClass="pt-board-kartentitel"/>
                                         <h:panelGroup layout="block" styleClass="pt-board-meta"
-                                                      rendered="#{not empty karte.labels or karte.duedate != null}">
+                                                      rendered="#{not empty karte.labels or not empty karte.tags or karte.duedate != null}">
                                             <ui:repeat value="#{karte.labels}" var="label">
                                                 <h:outputText value="#{label.title}"
                                                               styleClass="pt-board-label"
                                                               style="border-color: ##{label.color};"/>
+                                            </ui:repeat>
+                                            <ui:repeat value="#{karte.tags}" var="tag">
+                                                <h:outputText value="##{tag.title}"
+                                                              styleClass="pt-board-tag"/>
                                             </ui:repeat>
                                             <h:outputText value="#{karte.duedate}" styleClass="pt-board-datum"
                                                           rendered="#{karte.duedate != null}"/>
@@ -240,6 +253,33 @@
                                                      styleClass="pt-board-label-schalter#{boardBean.detailLabelIds.contains(label.id) ? ' pt-board-label-an' : ''}"
                                                      style="border-color: ##{label.color};"/>
                                 </ui:repeat>
+                            </h:panelGroup>
+                        </h:panelGroup>
+                        <h:panelGroup layout="block" styleClass="pt-board-detail-feld"
+                                      rendered="#{boardBean.detailKarteId != null and not empty boardBean.tags}">
+                            <h:outputText value="#{i18n.t('Tags')}"
+                                          styleClass="pt-board-filter-label"/>
+                            <h:panelGroup layout="block" styleClass="pt-board-label-wahl">
+                                <ui:repeat value="#{boardBean.tags}" var="tag">
+                                    <p:commandButton value="##{tag.title}"
+                                                     action="#{boardBean.tagUmschalten(tag.id)}"
+                                                     process="@this" update=":bf:karteDetail :bf:spalten"
+                                                     styleClass="pt-board-tag-schalter#{boardBean.detailTagIds.contains(tag.id) ? ' pt-board-tag-an' : ''}"/>
+                                </ui:repeat>
+                            </h:panelGroup>
+                        </h:panelGroup>
+                        <h:panelGroup layout="block" styleClass="pt-board-detail-feld"
+                                      rendered="#{boardBean.detailKarteId != null}">
+                            <h:outputText value="#{i18n.t('Neues Tag')}"
+                                          styleClass="pt-board-filter-label"/>
+                            <h:panelGroup layout="block" styleClass="pt-board-tag-neu">
+                                <p:inputText value="#{boardBean.neuesTag}"
+                                             placeholder="#{i18n.t('Tag on the fly anlegen')}"
+                                             styleClass="pt-board-neu-text"/>
+                                <p:commandButton icon="pi pi-tag" action="#{boardBean.tagNeuAnlegen()}"
+                                                 process="@this :bf:karteDetail" update=":bf:karteDetail :bf:spalten"
+                                                 styleClass="ui-button-outlined"
+                                                 title="#{i18n.t('Tag anlegen und setzen')}"/>
                             </h:panelGroup>
                         </h:panelGroup>
                         <h:panelGroup layout="block" styleClass="pt-board-detail-feld"

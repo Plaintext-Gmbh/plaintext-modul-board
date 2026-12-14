@@ -41,6 +41,8 @@ public class BoardBean implements Serializable {
     @Autowired
     private transient BoardLabelRepository labelRepository;
     @Autowired
+    private transient BoardTagRepository tagRepository;
+    @Autowired
     private transient BoardMarkdownService markdown;
     @Autowired
     private transient BoardFrageService frageService;
@@ -71,12 +73,20 @@ public class BoardBean implements Serializable {
     @Getter
     private List<BoardLabel> labels = List.of();
 
+    /** Alle Tags des Boards (Karte 2881) — Auswahl fuer Filter und Kartendialog. */
+    @Getter
+    private List<BoardTag> tags = List.of();
+
     @Getter @Setter
     private String filterText = "";
 
     /** null = alle Labels. */
     @Getter @Setter
     private Long filterLabelId;
+
+    /** Karte 2881: null = alle Tags. */
+    @Getter @Setter
+    private Long filterTagId;
 
     /** Karte 2859: nur Karten mit Diagramm ({drawio:<id>}). */
     @Getter @Setter
@@ -125,6 +135,14 @@ public class BoardBean implements Serializable {
     @Getter
     private java.util.Set<Long> detailLabelIds = java.util.Set.of();
 
+    /** Ids der an der geoefneten Karte gesetzten Tags (Karte 2881). */
+    @Getter
+    private java.util.Set<Long> detailTagIds = java.util.Set.of();
+
+    /** Eingabefeld fuer ein neues Tag on the fly (Karte 2881). */
+    @Getter @Setter
+    private String neuesTag = "";
+
     /** Offene Rückfrage der geoefneten Karte — nur wenn das Label «Entscheid offen» gesetzt ist. */
     @Getter
     private BoardFrageService.Frage detailFrage;
@@ -151,6 +169,7 @@ public class BoardBean implements Serializable {
             boardTitel = null;
             stapel = List.of();
             labels = List.of();
+            tags = List.of();
             return;
         }
         if (boardId == null || boards.stream().noneMatch(b -> b.id == boardId)) {
@@ -159,6 +178,7 @@ public class BoardBean implements Serializable {
             // fremden Mandat (BoardZugriff wuerde werfen), also ebenfalls aufs aelteste zurueck.
             if (boardId != null) {
                 filterLabelId = null; // Labels gehoerten zum alten Board
+                filterTagId = null; // Tags ebenso (Karte 2881)
                 detailKarteId = null;
             }
             boardId = boards.stream().mapToLong(b -> b.id).min().orElseThrow();
@@ -166,6 +186,7 @@ public class BoardBean implements Serializable {
         BoardJson b = service.board(boardId, mandat);
         boardTitel = b.title;
         labels = labelRepository.findByBoardId(boardId);
+        tags = tagRepository.findByBoardId(boardId);
         List<StackJson> roh = service.stacks(boardId, mandat);
         anzahlUngefiltert = new HashMap<>();
         for (StackJson s : roh) {
@@ -190,6 +211,10 @@ public class BoardBean implements Serializable {
         }
         if (filterLabelId != null
                 && karte.labels.stream().noneMatch(l -> Objects.equals(l.id, filterLabelId))) {
+            return false;
+        }
+        if (filterTagId != null
+                && karte.tags.stream().noneMatch(t -> Objects.equals(t.id, filterTagId))) {
             return false;
         }
         if (filterText != null && !filterText.isBlank()) {
@@ -247,6 +272,7 @@ public class BoardBean implements Serializable {
     /** Board-Auswahl in der Kopfzeile (Karte 2841): Label-Filter gilt nur fuer das alte Board. */
     public void boardWechseln() {
         filterLabelId = null;
+        filterTagId = null;
         detailKarteId = null;
         mobilStackId = null;
         laden();
@@ -307,6 +333,9 @@ public class BoardBean implements Serializable {
                         .toLocalDate().toString();
         detailLabelIds = karte.labels.stream().map(l -> l.id)
                 .collect(java.util.stream.Collectors.toSet());
+        detailTagIds = karte.tags.stream().map(t -> t.id)
+                .collect(java.util.stream.Collectors.toSet());
+        neuesTag = null;
         // Antwort-Block nur bei offener Rückfrage (Label), sonst stuende er an jeder alten Frage.
         detailFrage = frageService.istOffen(karte)
                 ? BoardFrageService.letzteFrage(karte.description).orElse(null)
@@ -333,6 +362,8 @@ public class BoardBean implements Serializable {
         neuerKommentar = null;
         detailDueDatum = "";
         detailLabelIds = java.util.Set.of();
+        detailTagIds = java.util.Set.of();
+        neuesTag = null;
         detailFrage = null;
         antwortOption = 0;
         antwortDetail = null;
@@ -421,6 +452,31 @@ public class BoardBean implements Serializable {
             service.assignLabel(boardId, detailStackId, detailKarteId, labelId, mandat);
         }
         detailLabelIds = service.card(detailKarteId, mandat).labels.stream().map(l -> l.id)
+                .collect(java.util.stream.Collectors.toSet());
+        laden();
+    }
+
+    /** Tag an der geoefneten Karte setzen/entfernen (Dialog-Schalter, Karte 2881). */
+    public void tagUmschalten(long tagId) {
+        if (detailKarteId == null) {
+            return;
+        }
+        String mandat = security.getMandat();
+        service.tagUmschalten(boardId, detailKarteId, tagId, !detailTagIds.contains(tagId), mandat);
+        detailTagIds = service.card(detailKarteId, mandat).tags.stream().map(t -> t.id)
+                .collect(java.util.stream.Collectors.toSet());
+        laden();
+    }
+
+    /** Neues Tag on the fly anlegen und an der geoefneten Karte setzen (Dialog, Karte 2881). */
+    public void tagNeuAnlegen() {
+        if (detailKarteId == null || neuesTag == null || neuesTag.isBlank()) {
+            return;
+        }
+        String mandat = security.getMandat();
+        service.setTag(detailKarteId, neuesTag.trim(), mandat);
+        neuesTag = null;
+        detailTagIds = service.card(detailKarteId, mandat).tags.stream().map(t -> t.id)
                 .collect(java.util.stream.Collectors.toSet());
         laden();
     }

@@ -4,6 +4,7 @@
 package ch.plaintext.board.mcp;
 
 import ch.plaintext.PlaintextSecurity;
+import ch.plaintext.board.BoardDeckJson;
 import ch.plaintext.board.BoardDeckJson.BoardJson;
 import ch.plaintext.board.BoardDeckJson.CardJson;
 import ch.plaintext.board.BoardDeckJson.CommentJson;
@@ -51,16 +52,35 @@ public class BoardMcpTools {
     }
 
     @McpTool(name = "board_list_stacks",
-            description = "Listet die Stapel eines Boards mit ihren Karten (id, Titel, Reihenfolge) — das "
-            + "Grundgeruest zum Arbeiten mit dem Board. Reihenfolge der Karten = 'order' aufsteigend. "
-            + "boardId weglassen, wenn das Mandat genau ein Board hat.")
+            description = "Listet die Stapel eines Boards mit ihren Karten (id, Titel, Reihenfolge, "
+            + "Labels, Tags) — das Grundgeruest zum Arbeiten mit dem Board. Reihenfolge der Karten "
+            + "= 'order' aufsteigend. boardId weglassen, wenn das Mandat genau ein Board hat. "
+            + "tag filtert die Karten auf ein Gruppierungs-Tag (Karte 2881); weglassen = alle.")
     @PreAuthorize("hasAuthority('SCOPE_READ')")
     public List<StackJson> listStacks(
             @McpToolParam(required = false,
                     description = "Board-Id (siehe board_list_boards); null/leer = das einzige Board des "
+                    + "Mandats — Fehler, wenn es mehrere gibt") Long boardId,
+            @McpToolParam(required = false,
+                    description = "Tag-Titel, z. B. 'Rizenbach' — nur Karten mit diesem Tag "
+                    + "(Gross-/Kleinschreibung egal); null/leer = alle Karten") String tag) {
+        log.info("MCP: board_list_stacks boardId={} tag={} mandat={}", boardId, tag, security.getMandat());
+        return demaskiert("board_list_stacks",
+                () -> service.stacks(board(boardId), security.getMandat(),
+                        tag == null || tag.isBlank() ? null : tag.trim()));
+    }
+
+    @McpTool(name = "board_list_tags",
+            description = "Listet die frei definierbaren Tags des Boards (id, Titel, Karte 2881) — "
+            + "die Gruppierungs-Markierungen der Karten, getrennt von den farbigen Status-Labels. "
+            + "boardId weglassen, wenn das Mandat genau ein Board hat.")
+    @PreAuthorize("hasAuthority('SCOPE_READ')")
+    public List<BoardDeckJson.TagJson> listTags(
+            @McpToolParam(required = false,
+                    description = "Board-Id (siehe board_list_boards); null/leer = das einzige Board des "
                     + "Mandats — Fehler, wenn es mehrere gibt") Long boardId) {
-        log.info("MCP: board_list_stacks boardId={} mandat={}", boardId, security.getMandat());
-        return demaskiert("board_list_stacks", () -> service.stacks(board(boardId), security.getMandat()));
+        log.info("MCP: board_list_tags boardId={} mandat={}", boardId, security.getMandat());
+        return demaskiert("board_list_tags", () -> service.tags(board(boardId), security.getMandat()));
     }
 
     @McpTool(name = "board_get_card",
@@ -238,6 +258,45 @@ public class BoardMcpTools {
                 throw new IllegalArgumentException("titel darf nicht leer sein");
             }
             return service.removeLabelByTitel(cardId, titel.trim(), security.getMandat());
+        });
+    }
+
+    // ── Tags (Karte 2881): frei definierbar, on the fly, getrennt von den Status-Labels ──
+
+    @McpTool(name = "board_set_tag",
+            description = "Setzt ein frei definierbares Tag an eine Karte — nach Titel gesucht, auf dem "
+            + "Board angelegt, wenn es noch fehlt (on the fly, z. B. 'Rizenbach'). Tags sind von den "
+            + "farbigen Status-Labels getrennt und tragen keine Farbe. Bereits gesetzte Tags bleiben. "
+            + "Liefert die Karte mit allen Tags.")
+    @PreAuthorize("hasAuthority('SCOPE_WRITE')")
+    public CardJson setTag(
+            @McpToolParam(description = "Karten-Id") Long cardId,
+            @McpToolParam(description = "Tag-Titel, frei waehlbar") String tag) {
+        log.info("MCP: board_set_tag cardId={} tag={} mandat={}", cardId, tag, security.getMandat());
+        return demaskiert("board_set_tag", () -> {
+            pflicht(cardId, "cardId");
+            if (tag == null || tag.isBlank()) {
+                throw new IllegalArgumentException("tag darf nicht leer sein");
+            }
+            return service.setTag(cardId, tag.trim(), security.getMandat());
+        });
+    }
+
+    @McpTool(name = "board_remove_tag",
+            description = "Entfernt ein Tag von einer Karte (gesucht per Titel, Gross-/Kleinschreibung "
+            + "egal). Das Tag bleibt als Board-Tag bestehen (andere Karten koennen es tragen). "
+            + "Liefert die Karte mit den verbleibenden Tags.")
+    @PreAuthorize("hasAuthority('SCOPE_WRITE')")
+    public CardJson removeTag(
+            @McpToolParam(description = "Karten-Id") Long cardId,
+            @McpToolParam(description = "Tag-Titel, z.B. 'Rizenbach'") String tag) {
+        log.info("MCP: board_remove_tag cardId={} tag={} mandat={}", cardId, tag, security.getMandat());
+        return demaskiert("board_remove_tag", () -> {
+            pflicht(cardId, "cardId");
+            if (tag == null || tag.isBlank()) {
+                throw new IllegalArgumentException("tag darf nicht leer sein");
+            }
+            return service.removeTagByTitel(cardId, tag.trim(), security.getMandat());
         });
     }
 

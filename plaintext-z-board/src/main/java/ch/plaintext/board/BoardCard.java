@@ -51,6 +51,15 @@ public class BoardCard extends SuperModel {
     @ManyToMany(fetch = FetchType.EAGER)
     private Set<BoardLabel> labels = new LinkedHashSet<>();
 
+    /** Frei definierbare Gruppierungs-Tags (Karte 2881) — bewusst getrennt von den Labels.
+     *  Feldname {@code cardTags}, weil {@code SuperModel} die Audit-Spalte TAGS bereits als
+     *  {@code getTags()} belegt. */
+    @ManyToMany(fetch = FetchType.EAGER)
+    @jakarta.persistence.JoinTable(name = "board_card_tags",
+            joinColumns = @jakarta.persistence.JoinColumn(name = "BOARD_CARD_ID"),
+            inverseJoinColumns = @jakarta.persistence.JoinColumn(name = "TAGS_ID"))
+    private Set<BoardTag> cardTags = new LinkedHashSet<>();
+
     /** Zugewiesene Benutzer (Benutzer-Ids der App). */
     @ElementCollection(fetch = FetchType.EAGER)
     private Set<Long> assignedUserIds = new LinkedHashSet<>();
