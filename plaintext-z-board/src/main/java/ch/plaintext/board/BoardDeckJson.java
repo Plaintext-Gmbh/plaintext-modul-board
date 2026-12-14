@@ -26,6 +26,7 @@ public final class BoardDeckJson {
         public long id;
         public String title;
         public List<LabelJson> labels = new ArrayList<>();
+        public List<TagJson> tags = new ArrayList<>();
 
         public static BoardJson of(Board b) {
             BoardJson j = new BoardJson();
@@ -53,6 +54,22 @@ public final class BoardDeckJson {
         }
     }
 
+    /** Ein frei definierbares Tag ({@code tags} an der Karte, Karte 2881) — ohne Farbe. */
+    @lombok.Getter
+    public static class TagJson implements Serializable {
+
+        private static final long serialVersionUID = 1L;
+        public long id;
+        public String title;
+
+        public static TagJson of(BoardTag t) {
+            TagJson j = new TagJson();
+            j.id = t.getId();
+            j.title = t.getTitle();
+            return j;
+        }
+    }
+
     /** Eine Karte. {@code order} entspricht der Deck-Reihenfolge/Prioritaet. */
     @lombok.Getter
     public static class CardJson implements Serializable {
@@ -67,6 +84,7 @@ public final class BoardDeckJson {
         public boolean archived;
         public long commentsCount;
         public List<LabelJson> labels = new ArrayList<>();
+        public List<TagJson> tags = new ArrayList<>();
 
         public static CardJson of(BoardCard c) {
             CardJson j = new CardJson();
@@ -78,6 +96,7 @@ public final class BoardDeckJson {
             j.duedate = c.getDueDate() == null ? null : c.getDueDate().toInstant().toString();
             j.archived = c.isArchived();
             c.getLabels().forEach(l -> j.labels.add(LabelJson.of(l)));
+            c.getCardTags().forEach(t -> j.tags.add(TagJson.of(t)));
             return j;
         }
     }

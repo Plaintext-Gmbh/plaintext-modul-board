@@ -36,6 +36,7 @@ class BoardBeanTest {
 
     @Mock private BoardDeckService service;
     @Mock private BoardLabelRepository labelRepository;
+    @Mock private BoardTagRepository tagRepository;
     @Mock private BoardMarkdownService markdown;
     @Mock private BoardFrageService frageService;
     @Mock private PlaintextSecurity security;
@@ -67,6 +68,7 @@ class BoardBeanTest {
         lenient().when(service.cards(eq(1L), anyLong(), eq("m1")))
                 .thenAnswer(inv -> inv.getArgument(1).equals(1L) ? vorrat.cards : inprogress.cards);
         lenient().when(labelRepository.findByBoardId(1L)).thenReturn(List.of());
+        lenient().when(tagRepository.findByBoardId(1L)).thenReturn(List.of());
         lenient().when(frageService.istOffen(any())).thenReturn(false);
     }
 

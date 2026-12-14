@@ -35,6 +35,7 @@ public class BoardDeckService {
     private final BoardStackRepository stackRepository;
     private final BoardCardRepository cardRepository;
     private final BoardLabelRepository labelRepository;
+    private final BoardTagRepository tagRepository;
     private final BoardCommentRepository commentRepository;
     private final BoardZugriff zugriff;
 
@@ -52,10 +53,27 @@ public class BoardDeckService {
 
     @Transactional(readOnly = true)
     public List<StackJson> stacks(long boardId, String mandat) {
+        return stacks(boardId, mandat, null);
+    }
+
+    /**
+     * Karte 2881: optional nur Karten mit einem bestimmten Tag (Titel, Gross-/Kleinschreibung
+     * egal) — Gruppieren nach Tag in UI und MCP. {@code null}/leer = alle Karten.
+     */
+    @Transactional(readOnly = true)
+    public List<StackJson> stacks(long boardId, String mandat, String tag) {
         Board b = zugriff.board(boardId, mandat);
+        String gesucht = tag == null || tag.isBlank() ? null : tag.trim();
         return stackRepository.findByBoardIdOrderBySortIndex(b.getId()).stream()
                 .map(s -> {
-                    StackJson j = StackJson.of(s, cardRepository.findByStackIdOrderBySortIndex(s.getId()));
+                    List<BoardCard> karten = cardRepository.findByStackIdOrderBySortIndex(s.getId());
+                    if (gesucht != null) {
+                        karten = karten.stream()
+                                .filter(k -> k.getCardTags().stream().anyMatch(t -> t.getTitle() != null
+                                        && t.getTitle().equalsIgnoreCase(gesucht)))
+                                .toList();
+                    }
+                    StackJson j = StackJson.of(s, karten);
                     kommentarzahlFuellen(j.cards);
                     return j;
                 })
@@ -265,6 +283,63 @@ public class BoardDeckService {
         return CardJson.of(karte);
     }
 
+    // ── Tags (Karte 2881): frei definierbar, on the fly, getrennt von den Status-Labels ──
+
+    /** Alle Tags eines Boards (Filter-Auswahl, MCP {@code board_list_tags}). */
+    @Transactional(readOnly = true)
+    public List<BoardDeckJson.TagJson> tags(long boardId, String mandat) {
+        Board b = zugriff.board(boardId, mandat);
+        return tagRepository.findByBoardId(b.getId()).stream().map(BoardDeckJson.TagJson::of).toList();
+    }
+
+    /**
+     * Weist der Karte ein Tag zu — nach Titel gesucht, auf dem Karten-Board angelegt, wenn es
+     * noch fehlt (on the fly). Schreibweise egal; bereits gesetzte Tags bleiben.
+     */
+    @Transactional
+    public CardJson setTag(long cardId, String titel, String mandat) {
+        BoardCard karte = cardById(cardId, mandat);
+        String gesucht = titel.trim();
+        BoardTag tag = tagRepository.findByBoardId(karte.getBoard().getId()).stream()
+                .filter(t -> t.getTitle() != null && t.getTitle().equalsIgnoreCase(gesucht))
+                .findFirst()
+                .orElseGet(() -> {
+                    BoardTag neu = new BoardTag();
+                    neu.setBoard(karte.getBoard());
+                    neu.setTitle(gesucht);
+                    return tagRepository.save(neu);
+                });
+        boolean schon = karte.getCardTags().stream().anyMatch(t -> t.getId().equals(tag.getId()));
+        if (!schon) {
+            karte.getCardTags().add(tag);
+        }
+        return CardJson.of(karte);
+    }
+
+    /** Entfernt ein Tag von der Karte, gesucht per Titel (MCP {@code board_remove_tag}). */
+    @Transactional
+    public CardJson removeTagByTitel(long cardId, String titel, String mandat) {
+        BoardCard karte = cardById(cardId, mandat);
+        karte.getCardTags().removeIf(t -> t.getTitle() != null && t.getTitle().equalsIgnoreCase(titel));
+        return CardJson.of(karte);
+    }
+
+    /** Tag per Id an der Karte setzen/entfernen (Label-Schalter im Kartendialog, UI). */
+    @Transactional
+    public void tagUmschalten(long boardId, long cardId, long tagId, boolean setzen, String mandat) {
+        BoardCard karte = karteAufBoard(boardId, cardId, mandat);
+        if (setzen) {
+            BoardTag tag = tagRepository.findById(tagId)
+                    .orElseThrow(() -> new NoSuchElementException("Tag " + tagId + " nicht gefunden"));
+            if (!karte.getBoard().getId().equals(tag.getBoard().getId())) {
+                throw new NoSuchElementException("Tag " + tagId + " nicht auf dem Board");
+            }
+            karte.getCardTags().add(tag);
+        } else {
+            karte.getCardTags().removeIf(t -> t.getId().equals(tagId));
+        }
+    }
+
     @Transactional
     public void deleteCard(long boardId, long stackId, long cardId, String mandat) {
         BoardCard karte = karteAufBoard(boardId, cardId, mandat);
@@ -373,6 +448,7 @@ public class BoardDeckService {
     private BoardDeckJson.BoardJson boardJsonMitLabels(Board b) {
         BoardDeckJson.BoardJson j = BoardDeckJson.BoardJson.of(b);
         labelRepository.findByBoardId(b.getId()).forEach(l -> j.labels.add(LabelJson.of(l)));
+        tagRepository.findByBoardId(b.getId()).forEach(t -> j.tags.add(BoardDeckJson.TagJson.of(t)));
         return j;
     }
 

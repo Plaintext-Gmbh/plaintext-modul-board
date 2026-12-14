@@ -69,11 +69,11 @@ class BoardMcpToolsTest {
         BoardJson b = new BoardJson();
         b.id = 7;
         when(service.boards("m1")).thenReturn(List.of(b));
-        when(service.stacks(7L, "m1")).thenReturn(List.of());
+        when(service.stacks(7L, "m1", null)).thenReturn(List.of());
 
-        tools.listStacks(null);
+        tools.listStacks(null, null);
 
-        verify(service).stacks(7L, "m1");
+        verify(service).stacks(7L, "m1", null);
     }
 
     @Test
@@ -84,19 +84,28 @@ class BoardMcpToolsTest {
         b.id = 8;
         when(service.boards("m1")).thenReturn(List.of(a, b));
 
-        assertThatThrownBy(() -> tools.listStacks(null))
+        assertThatThrownBy(() -> tools.listStacks(null, null))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("boardId angeben");
     }
 
     @Test
     void listStacks_mitBoardId_nutztDieses() {
-        when(service.stacks(8L, "m1")).thenReturn(List.of());
+        when(service.stacks(8L, "m1", null)).thenReturn(List.of());
 
-        tools.listStacks(8L);
+        tools.listStacks(8L, null);
 
-        verify(service).stacks(8L, "m1");
+        verify(service).stacks(8L, "m1", null);
         verify(service, never()).boards(any());
+    }
+
+    @Test
+    void listStacks_mitTag_filtertKarten() {
+        when(service.stacks(8L, "m1", "Rizenbach")).thenReturn(List.of());
+
+        tools.listStacks(8L, " Rizenbach ");
+
+        verify(service).stacks(8L, "m1", "Rizenbach");
     }
 
     // ---- board_get_card ----
@@ -292,5 +301,64 @@ class BoardMcpToolsTest {
         assertThatThrownBy(() -> tools.removeLabel(10L, " "))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("titel");
+    }
+
+    // ---- Tags (Karte 2881) ----
+
+    @Test
+    void listTags_ohneBoardId_nutztEinzigesBoard() {
+        BoardJson b = new BoardJson();
+        b.id = 7;
+        when(service.boards("m1")).thenReturn(List.of(b));
+        when(service.tags(7L, "m1")).thenReturn(List.of());
+
+        tools.listTags(null);
+
+        verify(service).tags(7L, "m1");
+    }
+
+    @Test
+    void setTag_delegiertAnService() {
+        CardJson karte = new CardJson();
+        karte.id = 10;
+        when(service.setTag(10L, "Rizenbach", "m1")).thenReturn(karte);
+
+        CardJson res = tools.setTag(10L, " Rizenbach ");
+
+        assertThat(res.id).isEqualTo(10L);
+        verify(service).setTag(10L, "Rizenbach", "m1");
+    }
+
+    @Test
+    void setTag_ohneCardId_fehler() {
+        assertThatThrownBy(() -> tools.setTag(null, "Rizenbach"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("cardId");
+    }
+
+    @Test
+    void setTag_leererTag_fehler() {
+        assertThatThrownBy(() -> tools.setTag(10L, " "))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("tag");
+    }
+
+    @Test
+    void removeTag_delegiertAnService() {
+        CardJson karte = new CardJson();
+        karte.id = 10;
+        when(service.removeTagByTitel(10L, "Rizenbach", "m1")).thenReturn(karte);
+
+        CardJson res = tools.removeTag(10L, "Rizenbach");
+
+        assertThat(res.id).isEqualTo(10L);
+        verify(service).removeTagByTitel(10L, "Rizenbach", "m1");
+    }
+
+    @Test
+    void removeTag_leererTag_fehler() {
+        assertThatThrownBy(() -> tools.removeTag(10L, null))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("tag");
     }
 }

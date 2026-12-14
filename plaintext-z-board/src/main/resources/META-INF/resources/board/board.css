@@ -380,6 +380,38 @@
     font-weight: 700;
 }
 
+/* Karte 2881: Tags — schlichte Text-Chips ohne Farbe, bewusst unterschiedlich zu den Labels */
+.pt-board-tag {
+    display: inline-block;
+    background: var(--surface-100, #f1f3f5);
+    border-radius: 999px;
+    padding: 0 0.5rem;
+    font-size: 0.8em;
+    color: var(--text-color-secondary, #555);
+}
+
+.pt-board-tag-schalter .ui-button-text {
+    padding: 0.4rem 0.75rem;
+}
+
+.pt-board-tag-schalter.ui-button {
+    border: 1px dashed var(--surface-400, #bbb);
+    background: transparent;
+    color: var(--text-color-secondary, #555);
+}
+
+.pt-board-tag-schalter.pt-board-tag-an.ui-button {
+    border-style: solid;
+    background: var(--surface-100, #f1f3f5);
+    color: var(--text-color, #222);
+    font-weight: 700;
+}
+
+.pt-board-tag-neu {
+    display: flex;
+    gap: 0.4rem;
+}
+
 /* Karte 2840: Beschreibung an Ort, draw.io-Bilder, Verlauf als Zeitleiste */
 .pt-board-beschreibung-kopf {
     display: flex;
