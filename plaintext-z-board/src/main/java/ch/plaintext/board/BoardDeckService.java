@@ -329,8 +329,7 @@ public class BoardDeckService {
     public void tagUmschalten(long boardId, long cardId, long tagId, boolean setzen, String mandat) {
         BoardCard karte = karteAufBoard(boardId, cardId, mandat);
         if (setzen) {
-            BoardTag tag = tagRepository.findById(tagId)
-                    .orElseThrow(() -> new NoSuchElementException("Tag " + tagId + " nicht gefunden"));
+            BoardTag tag = zugriff.tag(tagId);
             if (!karte.getBoard().getId().equals(tag.getBoard().getId())) {
                 throw new NoSuchElementException("Tag " + tagId + " nicht auf dem Board");
             }

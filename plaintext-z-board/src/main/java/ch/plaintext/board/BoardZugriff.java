@@ -22,6 +22,7 @@ public class BoardZugriff {
     private final BoardStackRepository stackRepository;
     private final BoardCardRepository cardRepository;
     private final BoardLabelRepository labelRepository;
+    private final BoardTagRepository tagRepository;
     private final BoardCommentRepository commentRepository;
 
     /** Board nur sichtbar im eigenen Mandat. */
@@ -62,6 +63,12 @@ public class BoardZugriff {
     public BoardLabel label(long labelId) {
         return labelRepository.findById(labelId)
                 .orElseThrow(() -> new NoSuchElementException("Label " + labelId + " nicht gefunden"));
+    }
+
+    /** Einzelzugriff per Id nur hier (AR1): Tag, anschliessend Board-Zugehoerigkeit pruefen. */
+    public BoardTag tag(long tagId) {
+        return tagRepository.findById(tagId)
+                .orElseThrow(() -> new NoSuchElementException("Tag " + tagId + " nicht gefunden"));
     }
 
     public BoardComment comment(long commentId) {
