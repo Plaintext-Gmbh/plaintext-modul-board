@@ -64,6 +64,13 @@ public class BoardCard extends SuperModel {
     @ManyToOne
     private BoardTag thema;
 
+    /** Hauptgruppe der Landkarte (Karte 2913); sie zaehlt nur, solange die Karte in deren Spalte liegt. */
+    @ManyToOne
+    private BoardGruppe gruppe;
+
+    /** Kurzer, sprechbarer Name fuer die Landkarte (Karte 2913); null = Titel. */
+    private String kurzname;
+
     /** Zugewiesene Benutzer (Benutzer-Ids der App). */
     @ElementCollection(fetch = FetchType.EAGER)
     private Set<Long> assignedUserIds = new LinkedHashSet<>();

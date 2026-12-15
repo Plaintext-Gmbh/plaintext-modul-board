@@ -9,6 +9,8 @@ Was das Modul tut:
 - Swimlanes nach Thema: jedes Thema ist eine aufklappbare Lane über alle Spalten.
 - Spalten je Board frei: anlegen, umbenennen, ordnen, leere löschen, als Vorgabe für neue Boards des Mandats merken.
 - Prozesse je Board: Regeln sperren einen Spaltenwechsel und nennen, was fehlt. Ohne aktiven Prozess gilt keine Regel.
+- Landkarte für das Refinement per Stimme: Hauptgruppen je Spalte und kurze Namen, gepflegt nur von der KI, versioniert.
+- Briefings: Seite mit dem Verlauf der Refinements, dazu «Briefing live», bei dem das offene Board der KI folgt.
 - Entscheidungs-Fluss: Agenten stellen Rückfragen, Daniel antwortet auf «Entscheide» oder in der Karte.
 - Diagramme der Karte als Bild, ziehbar und zoombar, sobald das drawio-Modul den Betrachter liefert.
 - Dieselben Daten über die Seite, über MCP (`board_*`) und über die deck-kompatible REST-API.

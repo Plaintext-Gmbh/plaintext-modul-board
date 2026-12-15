@@ -248,7 +248,8 @@ public class BoardDeckController {
                     new SimpleGrantedAuthority("PROPERTY_MANDAT_" + v.mandat().toUpperCase(Locale.ROOT)),
                     new SimpleGrantedAuthority("PROPERTY_MYUSERID_" + v.userId()))));
             SecurityContextHolder.setContext(eigener);
-            return aufruf.ausfuehren(v.mandat());
+            // Tokens tragen das Mandat teils gross (PLAINTEXT), gespeichert ist es klein wie beim MCP-Zugang
+            return aufruf.ausfuehren(v.mandat().toLowerCase(Locale.ROOT));
         } catch (NoSuchElementException e) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", e.getMessage()));
         } catch (BoardRegelVerletzung e) {

@@ -78,6 +78,20 @@
                                        itemLabel="##{tag.title}" itemValue="#{tag.id}"/>
                         <p:ajax process="@this" update=":bf:spalten" listener="#{boardBean.filtern}"/>
                     </p:selectOneMenu>
+                    <!-- Karte 2913: Hauptgruppen der Landkarte, gepflegt nur von der KI -->
+                    <p:selectOneMenu id="filterGruppe" value="#{boardBean.filterGruppe}"
+                                     rendered="#{not empty boardBean.gruppen}">
+                        <f:selectItem itemLabel="#{i18n.t('Alle Gruppen')}" itemValue=""/>
+                        <f:selectItems value="#{boardBean.gruppen}" var="g" itemLabel="#{g}" itemValue="#{g}"/>
+                        <p:ajax process="@this" update=":bf:spalten" listener="#{boardBean.filtern}"/>
+                    </p:selectOneMenu>
+                    <p:selectBooleanCheckbox id="live" value="#{boardBean.live}" itemLabel="#{i18n.t('Briefing live')}">
+                        <p:ajax process="@this" update=":bf:spalten :bf:liveTakt" listener="#{boardBean.liveGewechselt}"/>
+                    </p:selectBooleanCheckbox>
+                    <h:panelGroup id="liveTakt">
+                        <p:poll interval="2" process="@this" listener="#{boardBean.liveLesen}" global="false"
+                                rendered="#{boardBean.live}" oncomplete="PlaintextBoard.zeigen(args)"/>
+                    </h:panelGroup>
                     <!-- Karte 2914: Swimlanes aus, nur eine oder alle aufgeklappt (Zustand je Benutzer und Board) -->
                     <p:selectOneButton id="laneModus" value="#{boardBean.laneModus}"
                                        rendered="#{boardBean.themenVorhanden}">
@@ -129,7 +143,7 @@
                             <ui:repeat value="#{lane.stapel()}" var="stapel">
                                 <h:panelGroup layout="block"
                                               styleClass="pt-board-spalte#{boardBean.wipUeberschritten(stapel) ? ' pt-board-wip' : ''}#{stapel.id == boardBean.mobilStackId ? ' pt-board-m-offen' : ''}"
-                                              a:data-pt-stack="#{stapel.id}">
+                                              a:data-pt-stack="#{stapel.id}" a:data-pt-spalte="#{stapel.title}">
                                     <h:panelGroup layout="block" styleClass="pt-board-spaltenkopf">
                                         <h:outputText value="#{stapel.title}" styleClass="pt-board-spaltentitel"/>
                                         <h:outputText value=" #{stapel.cards.size()}" styleClass="pt-board-anzahl"/>
@@ -140,14 +154,17 @@
                                     <h:panelGroup layout="block" styleClass="pt-board-karten">
                                         <ui:repeat value="#{stapel.cards}" var="karte">
                                             <h:panelGroup layout="block" styleClass="pt-board-karte"
-                                                          a:draggable="true" a:data-pt-karte="#{karte.id}">
+                                                          a:draggable="true" a:data-pt-karte="#{karte.id}"
+                                                          a:data-pt-gruppe="#{karte.gruppe}">
                                                 <p:commandLink value="#{karte.title}"
                                                                action="#{boardBean.detailOeffnen(karte.id)}"
                                                                update=":bf:karteDetail"
                                                                oncomplete="PF('karteDlg').show()"
                                                                styleClass="pt-board-kartentitel"/>
                                                 <h:panelGroup layout="block" styleClass="pt-board-meta"
-                                                              rendered="#{not empty karte.labels or not empty karte.tags or karte.duedate != null}">
+                                                              rendered="#{karte.gruppe != null or not empty karte.labels or not empty karte.tags or karte.duedate != null}">
+                                                    <h:outputText value="#{karte.gruppe}" styleClass="pt-board-gruppe"
+                                                                  rendered="#{karte.gruppe != null}"/>
                                                     <ui:repeat value="#{karte.labels}" var="label">
                                                         <h:outputText value="#{label.title}"
                                                                       styleClass="pt-board-label"

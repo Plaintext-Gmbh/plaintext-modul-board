@@ -87,6 +87,9 @@ public final class BoardDeckJson {
         public List<TagJson> tags = new ArrayList<>();
         /** Swimlane-Thema (Karte 2914), eines der Tags; null = ohne Thema. */
         public TagJson thema;
+        /** Hauptgruppe der Landkarte (Karte 2913), nur wenn sie zur jetzigen Spalte gehoert. */
+        public String gruppe;
+        public String kurzname;
 
         public static CardJson of(BoardCard c) {
             CardJson j = new CardJson();
@@ -100,6 +103,9 @@ public final class BoardDeckJson {
             c.getLabels().forEach(l -> j.labels.add(LabelJson.of(l)));
             c.getCardTags().forEach(t -> j.tags.add(TagJson.of(t)));
             j.thema = c.getThema() == null ? null : TagJson.of(c.getThema());
+            j.gruppe = c.getGruppe() != null && c.getGruppe().getStack().getId().equals(j.stackId)
+                    ? c.getGruppe().getTitle() : null;
+            j.kurzname = c.getKurzname();
             return j;
         }
     }

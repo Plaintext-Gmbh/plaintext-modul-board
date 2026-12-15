@@ -24,7 +24,8 @@ public class BoardModuleDescriptor implements ModuleDescriptor {
 
     @Override
     public List<Class<?>> entities() {
-        return List.of(Board.class, BoardStack.class, BoardLabel.class, BoardTag.class, BoardCard.class,
-                BoardComment.class, BoardProzess.class, BoardProzessRegel.class);
+        return List.of(Board.class, BoardStack.class, BoardLabel.class, BoardTag.class, BoardGruppe.class, BoardCard.class,
+                BoardComment.class, BoardProzess.class, BoardProzessRegel.class, BoardLandkarte.class,
+                BoardBriefing.class);
     }
 }

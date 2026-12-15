@@ -52,6 +52,10 @@ public class BoardBean implements Serializable {
     private transient PlaintextSecurity security;
     @Autowired
     private transient BoardProzessService prozessService;
+    @Autowired
+    private transient BoardLandkarteService landkarteService;
+    @Autowired
+    private transient BoardLiveService liveService;
     /** Ablage je Benutzer und Mandat aus root (Karte 2914: Zustand der Swimlanes); in Modul-Tests optional. */
     @Autowired(required = false)
     private transient TableStateStore ablage;
@@ -130,6 +134,18 @@ public class BoardBean implements Serializable {
     /** Karte 2859: nur Karten mit Diagramm ({drawio:<id>}). */
     @Getter @Setter
     private boolean filterBild;
+
+    /** Hauptgruppen der Landkarte (Karte 2913), nur zum Filtern und Anzeigen. */
+    @Getter
+    private List<String> gruppen = List.of();
+
+    @Getter @Setter
+    private String filterGruppe;
+
+    /** «Briefing live»: die Seite folgt dem, was die KI zeigt. */
+    @Getter @Setter
+    private boolean live;
+    private long liveNr;
 
     /** Karte 2859, nur Handy: offene Spalte; null = Spaltenuebersicht mit Fuellstand (am PC ohne Wirkung, CSS). */
     @Getter
@@ -219,6 +235,7 @@ public class BoardBean implements Serializable {
             if (boardId != null) {
                 filterLabelId = null; // Labels gehoerten zum alten Board
                 filterTagId = null; // Tags ebenso (Karte 2881)
+                filterGruppe = null;
                 detailKarteId = null;
             }
             boardId = boards.stream().mapToLong(b -> b.id).min().orElseThrow();
@@ -227,6 +244,7 @@ public class BoardBean implements Serializable {
         boardTitel = b.title;
         labels = labelRepository.findByBoardId(boardId);
         tags = tagRepository.findByBoardId(boardId);
+        gruppen = landkarteService.gruppenTitel(boardId, mandat);
         List<StackJson> roh = service.stacks(boardId, mandat);
         anzahlUngefiltert = new HashMap<>();
         for (StackJson s : roh) {
@@ -282,7 +300,8 @@ public class BoardBean implements Serializable {
         List<StackJson> spalten = auszug(stapel,
                 k -> Objects.equals(k.thema == null ? null : (Long) k.thema.id, tagId));
         String schluessel = tagId == null ? Lane.OHNE_THEMA : tagId.toString();
-        boolean offen = laneModus == LaneModus.EINE ? schluessel.equals(laneOffen) : !lanesZu.contains(schluessel);
+        boolean offen = live || (laneModus == LaneModus.EINE ? schluessel.equals(laneOffen)
+                : !lanesZu.contains(schluessel));
         return new Lane(tagId, titel, offen, anzahl(spalten), spalten);
     }
 
@@ -381,6 +400,9 @@ public class BoardBean implements Serializable {
                 && karte.tags.stream().noneMatch(t -> Objects.equals(t.id, filterTagId))) {
             return false;
         }
+        if (filterGruppe != null && !filterGruppe.isBlank() && !filterGruppe.equals(karte.gruppe)) {
+            return false;
+        }
         if (filterText != null && !filterText.isBlank()) {
             String nadel = filterText.trim().toLowerCase(Locale.ROOT);
             String heuhaufen = (karte.title + "\n" + karte.description).toLowerCase(Locale.ROOT);
@@ -436,10 +458,54 @@ public class BoardBean implements Serializable {
                 && anzahlUngefiltert.getOrDefault(stapel.id, 0) > stapel.wipLimit;
     }
 
+    // ── Briefing live (Karte 2913) ─────────────────────────
+
+    /** Ein- oder ausgeschaltet: ab jetzt zaehlt nur Neues, nicht das letzte Briefing. */
+    public void liveGewechselt() {
+        BoardLiveService.Zeige z = liveService.stand(boardId);
+        liveNr = z == null ? 0 : z.nr();
+        lanesAufbauen();
+    }
+
+    /** Takt der Seite: gibt Neues als Callback-Parameter an board.js und oeffnet auf Wunsch die Karte. */
+    public void liveLesen() {
+        BoardLiveService.Zeige z = liveService.stand(boardId);
+        if (!live || z == null || z.nr() == liveNr) {
+            return;
+        }
+        liveNr = z.nr();
+        laden();
+        // eine Beschreibung in Bearbeitung nie ueberschreiben
+        boolean oeffnen = z.oeffnen() && !detailRoh;
+        if (oeffnen) {
+            detailOeffnen(z.karte());
+        }
+        if (FacesContext.getCurrentInstance() == null) {
+            return;
+        }
+        org.primefaces.PrimeFaces.Ajax ajax = org.primefaces.PrimeFaces.current().ajax();
+        ajax.update(":bf:spalten");
+        if (oeffnen) {
+            ajax.update(":bf:karteDetail");
+        }
+        ajax.addCallbackParam("zeige", true);
+        ajax.addCallbackParam("oeffnen", oeffnen);
+        // nur gesetzte Werte: bei null schreibt PrimeFaces ungueltiges JSON («,,») und der Browser verwirft alles
+        Map<String, Object> ziel = new HashMap<>();
+        ziel.put("spalte", z.spalte());
+        ziel.put("gruppe", z.gruppe());
+        ziel.put("karte", z.karte());
+        ziel.put("element", z.element());
+        ziel.values().removeIf(Objects::isNull);
+        ziel.forEach(ajax::addCallbackParam);
+    }
+
     // ── Aktionen ───────────────────────────────────────────
 
     /** Board-Auswahl in der Kopfzeile (Karte 2841): Label-Filter gilt nur fuer das alte Board. */
     public void boardWechseln() {
+        filterGruppe = null;
+        liveNr = 0;
         filterLabelId = null;
         filterTagId = null;
         detailKarteId = null;
