@@ -24,6 +24,8 @@
             <input type="hidden" name="_csrf" value="#{_csrf.token}"/>
             <h:outputStylesheet library="board" name="board.css"/>
             <h:outputScript library="board" name="board.js" target="body"/>
+            <!-- Betrachter des drawio-Moduls (Karte 2915); fehlt das Modul (404), bleiben die Bilder wie bisher -->
+            <script src="#{request.contextPath}/nosec/drawio/betrachter.js" defer="defer"></script>
 
             <h:panelGroup layout="block" rendered="#{boardBean.boardTitel == null}"
                           styleClass="pt-board-leer">
@@ -71,6 +73,14 @@
                                        itemLabel="##{tag.title}" itemValue="#{tag.id}"/>
                         <p:ajax process="@this" update=":bf:spalten" listener="#{boardBean.filtern}"/>
                     </p:selectOneMenu>
+                    <!-- Karte 2914: Swimlanes aus, nur eine oder alle aufgeklappt (Zustand je Benutzer und Board) -->
+                    <p:selectOneButton id="laneModus" value="#{boardBean.laneModus}"
+                                       rendered="#{boardBean.themenVorhanden}">
+                        <f:selectItem itemLabel="#{i18n.t('Ohne Lanes')}" itemValue="AUS"/>
+                        <f:selectItem itemLabel="#{i18n.t('Eine offen')}" itemValue="EINE"/>
+                        <f:selectItem itemLabel="#{i18n.t('Alle offen')}" itemValue="ALLE"/>
+                        <p:ajax process="@this" update=":bf:spalten" listener="#{boardBean.laneModusGewechselt}"/>
+                    </p:selectOneButton>
                     <!-- Karte 2859: nur Karten mit Diagramm ({drawio:<id>}) -->
                     <p:selectBooleanCheckbox id="filterBild" value="#{boardBean.filterBild}"
                                              itemLabel="#{i18n.t('mit Bild')}">
@@ -98,51 +108,65 @@
                                  action="#{boardBean.mobilZurueck}" process="@this" update=":bf:spalten"
                                  styleClass="ui-button-outlined pt-board-zurueck"/>
                 <!-- Das Board: eine Spalte je Stapel, Karten sind per HTML5 dragbar (am Handy: langer Druck) -->
-                <h:panelGroup layout="block" styleClass="pt-board">
-                    <ui:repeat value="#{boardBean.stapel}" var="stapel">
-                        <h:panelGroup layout="block"
-                                      styleClass="pt-board-spalte#{boardBean.wipUeberschritten(stapel) ? ' pt-board-wip' : ''}#{stapel.id == boardBean.mobilStackId ? ' pt-board-m-offen' : ''}"
-                                      a:data-pt-stack="#{stapel.id}">
-                            <h:panelGroup layout="block" styleClass="pt-board-spaltenkopf">
-                                <h:outputText value="#{stapel.title}" styleClass="pt-board-spaltentitel"/>
-                                <h:outputText value=" #{stapel.cards.size()}" styleClass="pt-board-anzahl"/>
-                                <h:outputText value=" / #{stapel.wipLimit}"
-                                              styleClass="pt-board-wip-wert"
-                                              rendered="#{stapel.wipLimit != null}"/>
-                            </h:panelGroup>
-                            <h:panelGroup layout="block" styleClass="pt-board-karten">
-                                <ui:repeat value="#{stapel.cards}" var="karte">
-                                    <h:panelGroup layout="block" styleClass="pt-board-karte"
-                                                  a:draggable="true" a:data-pt-karte="#{karte.id}">
-                                        <p:commandLink value="#{karte.title}"
-                                                       action="#{boardBean.detailOeffnen(karte.id)}"
-                                                       update=":bf:karteDetail"
-                                                       oncomplete="PF('karteDlg').show()"
-                                                       styleClass="pt-board-kartentitel"/>
-                                        <h:panelGroup layout="block" styleClass="pt-board-meta"
-                                                      rendered="#{not empty karte.labels or not empty karte.tags or karte.duedate != null}">
-                                            <ui:repeat value="#{karte.labels}" var="label">
-                                                <h:outputText value="#{label.title}"
-                                                              styleClass="pt-board-label"
-                                                              style="border-color: ##{label.color};"/>
-                                            </ui:repeat>
-                                            <ui:repeat value="#{karte.tags}" var="tag">
-                                                <h:outputText value="##{tag.title}"
-                                                              styleClass="pt-board-tag"/>
-                                            </ui:repeat>
-                                            <h:outputText value="#{karte.duedate}" styleClass="pt-board-datum"
-                                                          rendered="#{karte.duedate != null}"/>
-                                        </h:panelGroup>
+                <!-- Karte 2914: je Thema eine Swimlane (Akkordeon), jede mit allen Spalten. Ohne Themen oder im
+                     Modus «Ohne Lanes» genau eine Lane ohne Kopf, also das Board wie bisher. -->
+                <h:panelGroup layout="block" styleClass="pt-lanes">
+                    <ui:repeat value="#{boardBean.lanes}" var="lane">
+                        <p:commandLink action="#{boardBean.laneUmschalten(lane.schluessel())}" process="@this"
+                                       update=":bf:spalten" rendered="#{lane.titel() != null}"
+                                       styleClass="pt-lane-kopf" a:aria-expanded="#{lane.offen()}">
+                            <span class="pi #{lane.offen() ? 'pi-chevron-down' : 'pi-chevron-right'}"></span>
+                            <h:outputText value="#{lane.tagId() == null ? i18n.t('Ohne Thema') : lane.titel()}"/>
+                            <span class="pt-board-anzahl">#{lane.anzahl()}</span>
+                        </p:commandLink>
+                        <h:panelGroup layout="block" styleClass="pt-board" rendered="#{lane.offen()}"
+                                      a:data-pt-lane="#{lane.schluessel()}">
+                            <ui:repeat value="#{lane.stapel()}" var="stapel">
+                                <h:panelGroup layout="block"
+                                              styleClass="pt-board-spalte#{boardBean.wipUeberschritten(stapel) ? ' pt-board-wip' : ''}#{stapel.id == boardBean.mobilStackId ? ' pt-board-m-offen' : ''}"
+                                              a:data-pt-stack="#{stapel.id}">
+                                    <h:panelGroup layout="block" styleClass="pt-board-spaltenkopf">
+                                        <h:outputText value="#{stapel.title}" styleClass="pt-board-spaltentitel"/>
+                                        <h:outputText value=" #{stapel.cards.size()}" styleClass="pt-board-anzahl"/>
+                                        <h:outputText value=" / #{stapel.wipLimit}"
+                                                      styleClass="pt-board-wip-wert"
+                                                      rendered="#{stapel.wipLimit != null}"/>
                                     </h:panelGroup>
-                                </ui:repeat>
-                            </h:panelGroup>
-                            <h:panelGroup layout="block" styleClass="pt-board-neu">
-                                <p:commandButton icon="pi pi-plus" action="#{boardBean.neuOeffnen(stapel.id)}"
-                                                 process="@this" update=":bf:karteDetail"
-                                                 oncomplete="PF('karteDlg').show()"
-                                                 styleClass="ui-button-outlined"
-                                                 title="#{i18n.t('Karte anlegen')}"/>
-                            </h:panelGroup>
+                                    <h:panelGroup layout="block" styleClass="pt-board-karten">
+                                        <ui:repeat value="#{stapel.cards}" var="karte">
+                                            <h:panelGroup layout="block" styleClass="pt-board-karte"
+                                                          a:draggable="true" a:data-pt-karte="#{karte.id}">
+                                                <p:commandLink value="#{karte.title}"
+                                                               action="#{boardBean.detailOeffnen(karte.id)}"
+                                                               update=":bf:karteDetail"
+                                                               oncomplete="PF('karteDlg').show()"
+                                                               styleClass="pt-board-kartentitel"/>
+                                                <h:panelGroup layout="block" styleClass="pt-board-meta"
+                                                              rendered="#{not empty karte.labels or not empty karte.tags or karte.duedate != null}">
+                                                    <ui:repeat value="#{karte.labels}" var="label">
+                                                        <h:outputText value="#{label.title}"
+                                                                      styleClass="pt-board-label"
+                                                                      style="border-color: ##{label.color};"/>
+                                                    </ui:repeat>
+                                                    <ui:repeat value="#{karte.tags}" var="tag">
+                                                        <h:outputText value="##{tag.title}"
+                                                                      styleClass="pt-board-tag"/>
+                                                    </ui:repeat>
+                                                    <h:outputText value="#{karte.duedate}" styleClass="pt-board-datum"
+                                                                  rendered="#{karte.duedate != null}"/>
+                                                </h:panelGroup>
+                                            </h:panelGroup>
+                                        </ui:repeat>
+                                    </h:panelGroup>
+                                    <h:panelGroup layout="block" styleClass="pt-board-neu">
+                                        <p:commandButton icon="pi pi-plus" action="#{boardBean.neuOeffnen(stapel.id, lane.schluessel())}"
+                                                         process="@this" update=":bf:karteDetail"
+                                                         oncomplete="PF('karteDlg').show()"
+                                                         styleClass="ui-button-outlined"
+                                                         title="#{i18n.t('Karte anlegen')}"/>
+                                    </h:panelGroup>
+                                </h:panelGroup>
+                            </ui:repeat>
                         </h:panelGroup>
                     </ui:repeat>
                 </h:panelGroup>
@@ -170,6 +194,11 @@
                             <p:inputText value="#{boardBean.detailTitel}" styleClass="pt-board-detail-titel"/>
                         </h:panelGroup>
                         <p:messages id="detailMeldung" closable="true"/>
+                        <!-- Karte 2914/2915: fester Platz fuer das Kontextdiagramm der Karte. Das Skript des
+                             drawio-Moduls waehlt aus den Ids die vom Typ Kontextdiagramm; gibt es keines, bleibt es leer. -->
+                        <h:panelGroup rendered="#{not empty boardBean.detailBildIds}">
+                            <div data-drawio-kontext="#{String.join(',', boardBean.detailBildIds)}" data-drawio-bearbeiten="drawio-editor.html?id={id}" class="pt-board-kontext"></div>
+                        </h:panelGroup>
                         <!-- Karte 2840: Beschreibung an Ort — gerendert (mit {drawio:<id>}-Bildern) oder
                              als Markdown-Rohtext; Umschalten ohne eigenen Dialog, gespeichert wird mit
                              «Speichern» (Konfliktregel in BoardBean#zusammenfuehren). -->
@@ -257,6 +286,19 @@
                         </h:panelGroup>
                         <h:panelGroup layout="block" styleClass="pt-board-detail-feld"
                                       rendered="#{boardBean.detailKarteId != null and not empty boardBean.tags}">
+                            <!-- Karte 2914: Thema = Swimlane der Karte, eines ihrer Tags -->
+                            <p:outputLabel for="thema" value="#{i18n.t('Thema (Swimlane)')}"
+                                           styleClass="pt-board-filter-label"/>
+                            <p:selectOneMenu id="thema" value="#{boardBean.detailThemaId}" converter="jakarta.faces.Long">
+                                <f:selectItem itemLabel="#{i18n.t('Ohne Thema')}" itemValue=""/>
+                                <f:selectItems value="#{boardBean.tags}" var="tag"
+                                               itemLabel="#{tag.title}" itemValue="#{tag.id}"/>
+                                <p:ajax process="@this" update=":bf:karteDetail :bf:spalten"
+                                        listener="#{boardBean.themaSetzen}"/>
+                            </p:selectOneMenu>
+                        </h:panelGroup>
+                        <h:panelGroup layout="block" styleClass="pt-board-detail-feld"
+                                      rendered="#{boardBean.detailKarteId != null and not empty boardBean.tags}">
                             <h:outputText value="#{i18n.t('Tags')}"
                                           styleClass="pt-board-filter-label"/>
                             <h:panelGroup layout="block" styleClass="pt-board-label-wahl">
@@ -337,7 +379,7 @@
                       header="#{i18n.t('Bild')}" styleClass="pt-board-bild-dlg mobile-safe">
                 <h:panelGroup layout="block" id="bildInhalt" styleClass="pt-board-bild-inhalt">
                     <ui:repeat value="#{boardBean.detailBildIds}" var="bildId">
-                        <img src="drawio/api/diagramme/#{bildId}/bild" alt="draw.io-Diagramm #{bildId}"/>
+                        <span data-drawio-betrachter="true"><img src="drawio/api/diagramme/#{bildId}/bild" alt="draw.io-Diagramm #{bildId}"/></span>
                     </ui:repeat>
                 </h:panelGroup>
             </p:dialog>

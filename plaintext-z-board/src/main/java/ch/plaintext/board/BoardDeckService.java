@@ -299,28 +299,79 @@ public class BoardDeckService {
     @Transactional
     public CardJson setTag(long cardId, String titel, String mandat) {
         BoardCard karte = cardById(cardId, mandat);
-        String gesucht = titel.trim();
-        BoardTag tag = tagRepository.findByBoardId(karte.getBoard().getId()).stream()
-                .filter(t -> t.getTitle() != null && t.getTitle().equalsIgnoreCase(gesucht))
+        tagSetzen(karte, tagHolen(karte.getBoard(), titel.trim()));
+        return CardJson.of(karte);
+    }
+
+    /** Tag des Boards nach Titel (Schreibweise egal), angelegt, wenn es noch fehlt. */
+    private BoardTag tagHolen(Board board, String titel) {
+        return tagRepository.findByBoardId(board.getId()).stream()
+                .filter(t -> t.getTitle() != null && t.getTitle().equalsIgnoreCase(titel))
                 .findFirst()
                 .orElseGet(() -> {
                     BoardTag neu = new BoardTag();
-                    neu.setBoard(karte.getBoard());
-                    neu.setTitle(gesucht);
+                    neu.setBoard(board);
+                    neu.setTitle(titel);
                     return tagRepository.save(neu);
                 });
-        boolean schon = karte.getCardTags().stream().anyMatch(t -> t.getId().equals(tag.getId()));
-        if (!schon) {
+    }
+
+    /** Tag an die Karte; das erste Tag einer Karte ohne Thema wird ihr Thema (Karte 2914). */
+    private static void tagSetzen(BoardCard karte, BoardTag tag) {
+        if (karte.getCardTags().stream().noneMatch(t -> t.getId().equals(tag.getId()))) {
             karte.getCardTags().add(tag);
         }
+        if (karte.getThema() == null) {
+            karte.setThema(tag);
+        }
+    }
+
+    private static void tagEntfernen(BoardCard karte, java.util.function.Predicate<BoardTag> welches) {
+        karte.getCardTags().removeIf(welches);
+        if (karte.getThema() != null && welches.test(karte.getThema())) {
+            karte.setThema(null);
+        }
+    }
+
+    /**
+     * Thema (Swimlane, Karte 2914) nach Titel setzen; das Tag entsteht bei Bedarf. Leer/null = «Ohne Thema».
+     * Die uebrigen Tags der Karte bleiben, auch das bisherige Thema.
+     */
+    @Transactional
+    public CardJson setThema(long cardId, String titel, String mandat) {
+        BoardCard karte = cardById(cardId, mandat);
+        karte.setThema(null);
+        if (titel != null && !titel.isBlank()) {
+            tagSetzen(karte, tagHolen(karte.getBoard(), titel.trim()));
+        }
         return CardJson.of(karte);
+    }
+
+    /** Wie {@link #setThema}, mit der Tag-Id (Lane der Board-Seite); null = «Ohne Thema». */
+    @Transactional
+    public CardJson setThemaId(long cardId, Long tagId, String mandat) {
+        BoardCard karte = cardById(cardId, mandat);
+        BoardTag tag = tagId == null ? null : tagAufBoard(karte, tagId);
+        karte.setThema(null);
+        if (tag != null) {
+            tagSetzen(karte, tag);
+        }
+        return CardJson.of(karte);
+    }
+
+    private BoardTag tagAufBoard(BoardCard karte, long tagId) {
+        BoardTag tag = zugriff.tag(tagId);
+        if (!karte.getBoard().getId().equals(tag.getBoard().getId())) {
+            throw new NoSuchElementException("Tag " + tagId + " nicht auf dem Board");
+        }
+        return tag;
     }
 
     /** Entfernt ein Tag von der Karte, gesucht per Titel (MCP {@code board_remove_tag}). */
     @Transactional
     public CardJson removeTagByTitel(long cardId, String titel, String mandat) {
         BoardCard karte = cardById(cardId, mandat);
-        karte.getCardTags().removeIf(t -> t.getTitle() != null && t.getTitle().equalsIgnoreCase(titel));
+        tagEntfernen(karte, t -> t.getTitle() != null && t.getTitle().equalsIgnoreCase(titel));
         return CardJson.of(karte);
     }
 
@@ -329,13 +380,9 @@ public class BoardDeckService {
     public void tagUmschalten(long boardId, long cardId, long tagId, boolean setzen, String mandat) {
         BoardCard karte = karteAufBoard(boardId, cardId, mandat);
         if (setzen) {
-            BoardTag tag = zugriff.tag(tagId);
-            if (!karte.getBoard().getId().equals(tag.getBoard().getId())) {
-                throw new NoSuchElementException("Tag " + tagId + " nicht auf dem Board");
-            }
-            karte.getCardTags().add(tag);
+            tagSetzen(karte, tagAufBoard(karte, tagId));
         } else {
-            karte.getCardTags().removeIf(t -> t.getId().equals(tagId));
+            tagEntfernen(karte, t -> t.getId().equals(tagId));
         }
     }
 

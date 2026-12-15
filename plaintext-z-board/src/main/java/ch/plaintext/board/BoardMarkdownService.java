@@ -105,7 +105,8 @@ public class BoardMarkdownService {
             davor = einfuegen(davor, new TextNode(ganz.substring(ab, m.start())));
             String id = m.group(1);
             Element bild = new Element("span").addClass("pt-board-drawio");
-            bild.appendElement("img").attr("src", "drawio/api/diagramme/" + id + "/bild")
+            // Karte 2914/2915: Betrachter des drawio-Moduls (ziehen, zoomen, Vollansicht); ohne ihn bleibt das Bild
+            bild.appendElement("span").attr("data-drawio-betrachter", "true").appendElement("img").attr("src", "drawio/api/diagramme/" + id + "/bild")
                     .attr("alt", "draw.io-Diagramm " + id).attr("loading", "lazy");
             bild.appendElement("span").addClass("pt-board-drawio-link").appendElement("a")
                     .attr("href", "drawio-editor.html?id=" + id + "&zurueck=%2Fboard.html")

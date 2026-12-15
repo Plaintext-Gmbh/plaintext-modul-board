@@ -116,4 +116,21 @@
             <scope>test</scope>
         </dependency>
     </dependencies>
+
+    <!-- Karte 2882: arc42-Doku im Jar, angezeigt von der Modulverwaltung -->
+    <build>
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+            </resource>
+            <resource>
+                <directory>${project.basedir}/../docs</directory>
+                <targetPath>META-INF/plaintext-doku/${project.artifactId}</targetPath>
+                <includes>
+                    <include>*.md</include>
+                    <include>*.svg</include>
+                </includes>
+            </resource>
+        </resources>
+    </build>
 </project>
