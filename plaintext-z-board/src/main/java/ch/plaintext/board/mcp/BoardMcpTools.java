@@ -11,6 +11,9 @@ import ch.plaintext.board.BoardDeckJson.CommentJson;
 import ch.plaintext.board.BoardDeckJson.StackJson;
 import ch.plaintext.board.BoardDeckService;
 import ch.plaintext.board.BoardFrageService;
+import ch.plaintext.board.BoardProzessService;
+import ch.plaintext.board.BoardProzessService.ProzessInfo;
+import ch.plaintext.board.BoardProzessService.RegelNeu;
 import ch.plaintext.mcp.McpLiterale;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -38,6 +41,7 @@ public class BoardMcpTools {
 
     private final BoardDeckService service;
     private final BoardFrageService frageService;
+    private final BoardProzessService prozessService;
     private final PlaintextSecurity security;
 
     // ── Tools ──────────────────────────────────────────────
@@ -121,7 +125,9 @@ public class BoardMcpTools {
 
     @McpTool(name = "board_move_card",
             description = "Verschiebt eine Karte in einen anderen Stapel (z.B. todo -> inprogress -> done) "
-            + "und/oder an eine neue Position. Ohne Reihenfolge ans Stapelende.")
+            + "und/oder an eine neue Position. Ohne Reihenfolge ans Stapelende. Ist am Board ein Prozess aktiv "
+            + "(board_list_prozesse) und fehlt etwas, ist der Wechsel gesperrt und die Meldung nennt, was fehlt: "
+            + "erst erfuellen, dann nochmals verschieben. Eine Ausnahme macht nur Daniel auf der Board-Seite.")
     @PreAuthorize("hasAuthority('SCOPE_WRITE')")
     public String moveCard(
             @McpToolParam(description = "Karten-Id") Long cardId,
@@ -314,6 +320,41 @@ public class BoardMcpTools {
                 throw new IllegalArgumentException("tag darf nicht leer sein");
             }
             return service.removeTagByTitel(cardId, tag.trim(), security.getMandat());
+        });
+    }
+
+    // ── Prozesse (Karte 2914) ──────────────────────────────
+
+    @McpTool(name = "board_list_prozesse",
+            description = "Listet die Prozesse eines Boards mit ihren Regeln (Karte 2914). Eine Regel gilt fuer jeden "
+            + "Wechsel vorwaerts in ihre Spalte oder ueber sie hinweg; nur aktive Prozesse sperren.")
+    @PreAuthorize("hasAuthority('SCOPE_READ')")
+    public List<ProzessInfo> listProzesse(
+            @McpToolParam(required = false,
+                    description = "Board-Id (siehe board_list_boards); null/leer = das einzige Board des "
+                    + "Mandats — Fehler, wenn es mehrere gibt") Long boardId) {
+        log.info("MCP: board_list_prozesse boardId={} mandat={}", boardId, security.getMandat());
+        return demaskiert("board_list_prozesse",
+                () -> prozessService.prozesse(board(boardId), security.getMandat()));
+    }
+
+    @McpTool(name = "board_create_prozess",
+            description = "Legt an einem Board einen Prozess mit Regeln fuer den Spaltenwechsel an (Karte 2914), "
+            + "ohne aktiv ausgeschaltet. Aendern, ein-/ausschalten und loeschen geht nur auf der Board-Seite. "
+            + "aktiv=true nur im Auftrag Daniels: der Prozess sperrt sofort auch Agenten.")
+    @PreAuthorize("hasAuthority('SCOPE_WRITE')")
+    public ProzessInfo createProzess(
+            @McpToolParam(description = "Board-Id (siehe board_list_boards)") Long boardId,
+            @McpToolParam(description = "Titel des Prozesses") String titel,
+            @McpToolParam(description = "Regeln: spalte (Titel oder Id der Spalte, deren Eintritt geprueft wird), "
+                    + "kriterium (ABSCHNITT, CHECKLISTE, CHECKLISTE_ABGEHAKT, BEARBEITER, LABEL, OHNE_LABEL) und wert "
+                    + "(Abschnitt oder Label; bei CHECKLISTE und CHECKLISTE_ABGEHAKT der Abschnitt, sonst zaehlt die ganze Karte)") List<RegelNeu> regeln,
+            @McpToolParam(required = false, description = "Sofort einschalten, Vorgabe false") Boolean aktiv) {
+        log.info("MCP: board_create_prozess boardId={} aktiv={} mandat={}", boardId, aktiv, security.getMandat());
+        return demaskiert("board_create_prozess", () -> {
+            pflicht(boardId, "boardId");
+            return prozessService.prozessAnlegen(boardId, titel, regeln, Boolean.TRUE.equals(aktiv),
+                    security.getMandat());
         });
     }
 

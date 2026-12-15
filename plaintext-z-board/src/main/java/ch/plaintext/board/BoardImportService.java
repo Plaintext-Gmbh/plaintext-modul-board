@@ -29,6 +29,7 @@ public class BoardImportService {
 
     private final JdbcTemplate jdbc;
     private final BoardZugriff zugriff;
+    private final BoardProzessService prozessService;
 
     /**
      * Legt eine Karte mit fester Id (und ihren Labels und Kommentaren) an oder ersetzt sie.
@@ -39,6 +40,8 @@ public class BoardImportService {
     public int importCard(long boardId, BoardDeckJson.CardImportJson karte, String mandat, String actor) {
         Board board = zugriff.board(boardId, mandat);
         BoardStack stack = zugriff.stack(boardId, karte.stackId);
+        // Karte 2914: auch der Import darf eine bestehende Karte nicht an den Regeln vorbei verschieben
+        zugriff.cardWennVorhanden(karte.id).ifPresent(k -> prozessService.pruefen(k, stack));
 
         Timestamp jetzt = Timestamp.from(Instant.now());
         Timestamp angelegt = karte.createdDate == null ? jetzt : Timestamp.from(Instant.parse(karte.createdDate));

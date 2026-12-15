@@ -512,3 +512,29 @@
     font-size: 0.85rem;
     color: var(--text-color-secondary, #666);
 }
+
+/* Karte 2914: Board einrichten (Spalten, Prozesse) */
+.pt-board-zeile {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+}
+
+.pt-board-prozess {
+    border: 1px solid var(--surface-300, #ddd);
+    border-radius: var(--border-radius, 6px);
+    padding: 0.75rem;
+    margin-bottom: 0.75rem;
+}
+
+.pt-board-sperre-dlg {
+    max-width: 96vw;
+}
+
+.pt-board-sperre-dlg textarea,
+.pt-board-sperre-dlg label {
+    display: block;
+    margin-bottom: 0.5rem;
+}

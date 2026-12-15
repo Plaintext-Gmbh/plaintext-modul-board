@@ -24,6 +24,8 @@ public class BoardZugriff {
     private final BoardLabelRepository labelRepository;
     private final BoardTagRepository tagRepository;
     private final BoardCommentRepository commentRepository;
+    private final BoardProzessRepository prozessRepository;
+    private final BoardProzessRegelRepository regelRepository;
 
     /** Board nur sichtbar im eigenen Mandat. */
     public Board board(long boardId, String mandat) {
@@ -69,6 +71,22 @@ public class BoardZugriff {
     public BoardTag tag(long tagId) {
         return tagRepository.findById(tagId)
                 .orElseThrow(() -> new NoSuchElementException("Tag " + tagId + " nicht gefunden"));
+    }
+
+    /** Prozess per Id; der Aufrufer prueft das Board im Mandat (Karte 2914). */
+    public BoardProzess prozess(long prozessId) {
+        return prozessRepository.findById(prozessId)
+                .orElseThrow(() -> new NoSuchElementException("Prozess " + prozessId + " nicht gefunden"));
+    }
+
+    public BoardProzessRegel regel(long regelId) {
+        return regelRepository.findById(regelId)
+                .orElseThrow(() -> new NoSuchElementException("Regel " + regelId + " nicht gefunden"));
+    }
+
+    /** Karte, falls es sie gibt (Import mit fester Id). */
+    public java.util.Optional<BoardCard> cardWennVorhanden(long cardId) {
+        return cardRepository.findById(cardId);
     }
 
     public BoardComment comment(long commentId) {

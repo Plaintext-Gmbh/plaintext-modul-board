@@ -50,6 +50,8 @@ public class BoardBean implements Serializable {
     private transient BoardFrageService frageService;
     @Autowired
     private transient PlaintextSecurity security;
+    @Autowired
+    private transient BoardProzessService prozessService;
     /** Ablage je Benutzer und Mandat aus root (Karte 2914: Zustand der Swimlanes); in Modul-Tests optional. */
     @Autowired(required = false)
     private transient TableStateStore ablage;
@@ -423,6 +425,11 @@ public class BoardBean implements Serializable {
         return stapel.stream().mapToInt(s -> s.cards.size()).max().orElse(0);
     }
 
+    /** Kartenzahl der Spalte ohne Filter. */
+    int anzahlGesamt(long stackId) {
+        return anzahlUngefiltert.getOrDefault(stackId, 0);
+    }
+
     /** WIP-Pruefung auf dem UNgefilterten Bestand: Ueberschreitung darf der Filter nicht verstecken. */
     public boolean wipUeberschritten(StackJson stapel) {
         return stapel.wipLimit != null
@@ -450,11 +457,64 @@ public class BoardBean implements Serializable {
         boardWechseln();
     }
 
-    /** Drag and Drop (board.js) und Verschieben-Buttons im Kartendetail. */
+    /** Vom Prozess gesperrter Wechsel (Karte 2914): was fehlt und wohin die Karte sollte. */
+    public record Sperre(long karteId, long ziel, Long vor, String lane, String spalte, List<String> gruende)
+            implements Serializable {
+    }
+
+    @Getter
+    private Sperre sperre;
+
+    @Getter @Setter
+    private String ausnahmeGrund;
+
+    /** Nur fuer die Anzeige; die Regel selbst prueft der Dienst. */
+    public boolean isDarfAusnahme() {
+        return prozessService.darfAusnahme();
+    }
+
+    private void sperren(Sperre s) {
+        sperre = s;
+        ausnahmeGrund = null;
+        if (FacesContext.getCurrentInstance() != null) {
+            org.primefaces.PrimeFaces.current().ajax().addCallbackParam("gesperrt", true);
+        }
+        laden();
+    }
+
+    /** «Trotzdem verschieben» im Sperr-Dialog. */
+    public void ausnahmeMachen() {
+        if (sperre == null) {
+            return;
+        }
+        if (ausnahmeGrund == null || ausnahmeGrund.isBlank()) {
+            ch.plaintext.boot.plugins.jsf.FacesMessages.error("Bitte eine Begründung angeben.");
+            FacesContext ctx = FacesContext.getCurrentInstance();
+            if (ctx != null) {
+                ctx.validationFailed();
+            }
+            return;
+        }
+        Sperre s = sperre;
+        service.einreihenMitAusnahme(s.karteId(), s.ziel(), s.vor(), ausnahmeGrund, security.getMandat());
+        themaAusLane(s.karteId(), s.lane());
+        sperre = null;
+        if (detailKarteId != null && detailKarteId == s.karteId()) {
+            detailOeffnen(s.karteId());
+        }
+        laden();
+    }
+
+    /** Verschieben-Buttons im Kartendetail. */
     public void verschieben(long karteId, long zielStackId) {
         String mandat = security.getMandat();
         int ende = service.cards(boardId, zielStackId, mandat).size();
-        service.moveCard(karteId, zielStackId, ende, mandat);
+        try {
+            service.moveCard(karteId, zielStackId, ende, mandat);
+        } catch (BoardRegelVerletzung e) {
+            sperren(new Sperre(karteId, zielStackId, null, "", e.getSpalte(), e.getGruende()));
+            return;
+        }
         if (detailKarteId != null && detailKarteId == karteId) {
             detailKommentare = service.comments(karteId, mandat);
         }
@@ -474,8 +534,14 @@ public class BoardBean implements Serializable {
         Map<String, String> params = ctx.getExternalContext().getRequestParameterMap();
         String vor = params.get("vor");
         long karteId = Long.parseLong(params.get("karte"));
-        service.einreihen(karteId, Long.parseLong(params.get("ziel")),
-                vor == null || vor.isBlank() ? null : Long.valueOf(vor), security.getMandat());
+        long ziel = Long.parseLong(params.get("ziel"));
+        Long vorKarte = vor == null || vor.isBlank() ? null : Long.valueOf(vor);
+        try {
+            service.einreihen(karteId, ziel, vorKarte, security.getMandat());
+        } catch (BoardRegelVerletzung e) {
+            sperren(new Sperre(karteId, ziel, vorKarte, params.get("lane"), e.getSpalte(), e.getGruende()));
+            return;
+        }
         themaAusLane(karteId, params.get("lane"));
         laden();
     }

@@ -40,6 +40,7 @@ class BoardBeanTest {
     @Mock private BoardMarkdownService markdown;
     @Mock private BoardFrageService frageService;
     @Mock private PlaintextSecurity security;
+    @Mock private BoardProzessService prozessService;
 
     @InjectMocks private BoardBean bean;
 
@@ -508,5 +509,18 @@ class BoardBeanTest {
         bean.setDetailTitel("Neu");
         bean.detailSpeichern();
         verify(service).setThemaId(99L, 7L, "m1");
+    }
+
+    @Test
+    void gesperrterWechsel_merktZielUndGruende_stattZuVerschieben() {
+        org.mockito.Mockito.doThrow(new BoardRegelVerletzung("done", List.of("Beleg fehlt")))
+                .when(service).moveCard(10L, 2L, 2, "m1");
+        bean.laden();
+        bean.verschieben(10L, 2L);
+        assertThat(bean.getSperre().gruende()).containsExactly("Beleg fehlt");
+        bean.setAusnahmeGrund("eilt");
+        bean.ausnahmeMachen();
+        verify(service).einreihenMitAusnahme(10L, 2L, null, "eilt", "m1");
+        assertThat(bean.getSperre()).isNull();
     }
 }

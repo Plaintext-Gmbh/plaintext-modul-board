@@ -7,6 +7,8 @@ Was das Modul tut:
 
 - Boards je Mandat mit Spalten (Stapeln), Karten, Labels, Tags, Fälligkeit und Kommentaren.
 - Swimlanes nach Thema: jedes Thema ist eine aufklappbare Lane über alle Spalten.
+- Spalten je Board frei: anlegen, umbenennen, ordnen, leere löschen, als Vorgabe für neue Boards des Mandats merken.
+- Prozesse je Board: Regeln sperren einen Spaltenwechsel und nennen, was fehlt. Ohne aktiven Prozess gilt keine Regel.
 - Entscheidungs-Fluss: Agenten stellen Rückfragen, Daniel antwortet auf «Entscheide» oder in der Karte.
 - Diagramme der Karte als Bild, ziehbar und zoombar, sobald das drawio-Modul den Betrachter liefert.
 - Dieselben Daten über die Seite, über MCP (`board_*`) und über die deck-kompatible REST-API.

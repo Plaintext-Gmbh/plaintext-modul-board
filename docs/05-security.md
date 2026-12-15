@@ -6,6 +6,10 @@
   fremden Mandat oder von einem anderen Board wird abgelehnt.
 - MCP: `@PreAuthorize` mit `SCOPE_READ` oder `SCOPE_WRITE`. REST: Bearer-Token je Aufruf, ohne Sitzung.
 - Die Agenten-Tokens laufen unter Daniels Benutzer. Als Autor eines REST-Kommentars steht deshalb der Tokenname.
+- Spalten und Prozesse einrichten: nur ADMIN oder ROOT in einer echten Anmeldung. Ausnahme von einer Regel: nur ROOT,
+  ebenfalls nur in einer echten Anmeldung. Weil die Agenten-Tokens Daniels Rollen tragen, zählt der Anmeldeweg: Mit
+  einer `SCOPE_*`-Berechtigung oder übernommener Identität lehnt der Dienst ab (`BoardProzessService`).
+- Agenten dürfen per MCP einen Prozess anlegen, aber keinen ändern, ausschalten oder löschen.
 
 ## Daten
 
@@ -23,4 +27,6 @@ Pushover-Zugang im Secret-Backend der App (`board.pushover.app-token`, `board.pu
 
 ## Risiken
 
+- Die Regeln sind Arbeitsregeln, kein Zugriffsschutz: Wer Karten schreiben darf, kann ein Kriterium auch mit Text ohne
+  Substanz erfüllen. Die Ausnahme steht als Kommentar mit Grund und Begründung an der Karte.
 - Beschreibungen: Der letzte Schreibende gewinnt. Die Seite führt reine Anhänge zusammen und meldet echte Konflikte.

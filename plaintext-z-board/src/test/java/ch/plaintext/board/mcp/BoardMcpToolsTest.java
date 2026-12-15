@@ -38,6 +38,7 @@ class BoardMcpToolsTest {
     @Mock private BoardDeckService service;
     @Mock private BoardFrageService frageService;
     @Mock private PlaintextSecurity security;
+    @Mock private ch.plaintext.board.BoardProzessService prozessService;
 
     @InjectMocks private BoardMcpTools tools;
 
