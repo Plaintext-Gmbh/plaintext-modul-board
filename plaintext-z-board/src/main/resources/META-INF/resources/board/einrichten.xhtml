@@ -6,7 +6,7 @@
     <!-- Karte 2914: Dialog «Board einrichten» (Spalten, Prozesse), eingebunden im Formular bf von board.xhtml -->
     <p:dialog widgetVar="einrichtenDlg" modal="true" closable="true" closeOnEscape="true"
               header="#{i18n.t('Board einrichten')}: #{boardBean.boardTitel}"
-              styleClass="pt-board-dialog pt-board-einrichten mobile-safe" width="700">
+              styleClass="pt-board-dialog pt-board-einrichten mobile-safe">
         <h:panelGroup layout="block" id="einrichtenInhalt">
             <h:panelGroup layout="block" rendered="#{boardEinrichtenBean.erlaubt}">
             <p:messages id="einrichtenMeldung" closable="true"/>

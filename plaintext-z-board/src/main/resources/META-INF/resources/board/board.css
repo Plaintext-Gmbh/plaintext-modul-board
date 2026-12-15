@@ -529,8 +529,8 @@
     margin-bottom: 0.75rem;
 }
 
-.pt-board-sperre-dlg {
-    max-width: 96vw;
+.pt-board-sperre-dlg .ui-dialog-box {
+    min-width: min(32rem, 96vw);
 }
 
 .pt-board-sperre-dlg textarea,

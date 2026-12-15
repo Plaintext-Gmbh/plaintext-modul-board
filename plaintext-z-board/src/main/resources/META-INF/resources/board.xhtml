@@ -392,7 +392,7 @@
             </p:dialog>
             <!-- Karte 2914: der Prozess sperrt den Wechsel. Was fehlt, sieht jeder; die Ausnahme macht nur Daniel. -->
             <p:dialog widgetVar="sperreDlg" modal="true" closable="true" closeOnEscape="true"
-                      header="#{i18n.t('Wechsel gesperrt')}" styleClass="pt-board-sperre-dlg mobile-safe" width="576">
+                      header="#{i18n.t('Wechsel gesperrt')}" styleClass="pt-board-sperre-dlg mobile-safe">
                 <h:panelGroup layout="block" id="sperreInhalt">
                     <h:panelGroup layout="block" rendered="#{boardBean.sperre != null}">
                         <p><strong>→ #{boardBean.sperre.spalte()}</strong>. #{i18n.t('Für den Wechsel fehlt noch:')}</p>
