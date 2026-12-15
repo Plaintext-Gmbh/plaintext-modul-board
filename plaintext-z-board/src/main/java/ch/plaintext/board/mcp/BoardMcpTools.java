@@ -267,6 +267,7 @@ public class BoardMcpTools {
             description = "Setzt ein frei definierbares Tag an eine Karte — nach Titel gesucht, auf dem "
             + "Board angelegt, wenn es noch fehlt (on the fly, z. B. 'Rizenbach'). Tags sind von den "
             + "farbigen Status-Labels getrennt und tragen keine Farbe. Bereits gesetzte Tags bleiben. "
+            + "Das erste Tag einer Karte ohne Thema wird ihr Thema (Swimlane), siehe board_set_thema. "
             + "Liefert die Karte mit allen Tags.")
     @PreAuthorize("hasAuthority('SCOPE_WRITE')")
     public CardJson setTag(
@@ -279,6 +280,22 @@ public class BoardMcpTools {
                 throw new IllegalArgumentException("tag darf nicht leer sein");
             }
             return service.setTag(cardId, tag.trim(), security.getMandat());
+        });
+    }
+
+    @McpTool(name = "board_set_thema",
+            description = "Setzt das Thema einer Karte (Karte 2914): die Swimlane, in der sie auf dem Board liegt. "
+            + "Das Thema ist eines ihrer Tags und wird bei Bedarf angelegt; die uebrigen Tags bleiben. Eine Karte "
+            + "hat hoechstens ein Thema. Leeres thema = Lane 'Ohne Thema'. Vorhandene Themen: board_list_tags. "
+            + "Liefert die Karte.")
+    @PreAuthorize("hasAuthority('SCOPE_WRITE')")
+    public CardJson setThema(
+            @McpToolParam(description = "Karten-Id") Long cardId,
+            @McpToolParam(required = false, description = "Thema, z. B. 'Rizenbach'; leer = ohne Thema") String thema) {
+        log.info("MCP: board_set_thema cardId={} thema={} mandat={}", cardId, thema, security.getMandat());
+        return demaskiert("board_set_thema", () -> {
+            pflicht(cardId, "cardId");
+            return service.setThema(cardId, McpLiterale.ohneNullLiteral(thema), security.getMandat());
         });
     }
 

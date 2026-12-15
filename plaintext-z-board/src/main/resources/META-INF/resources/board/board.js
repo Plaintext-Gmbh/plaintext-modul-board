@@ -28,6 +28,12 @@
         return null;
     }
 
+    /** Swimlane der Spalte (Karte 2914): Tag-Id, 0 = «Ohne Thema», leer = Board ohne Lanes. */
+    function lane(spalte) {
+        var l = naechste(spalte, '[data-pt-lane]');
+        return l ? l.getAttribute('data-pt-lane') : '';
+    }
+
     function markieren(spalte, vor) {
         raeumen();
         spalte.classList.add('pt-board-ziel');
@@ -43,6 +49,7 @@
             window.verschieben({
                 karte: karteId,
                 ziel: spalte.getAttribute('data-pt-stack'),
+                lane: lane(spalte),
                 vor: vor ? vor.getAttribute('data-pt-karte') : ''
             });
         }
@@ -156,6 +163,15 @@
     }, {passive: false});
 
     document.addEventListener('touchcancel', druckEnde);
+
+    // Karte 2914/2915: nach jedem Ajax-Update neue Diagramme an den Betrachter des drawio-Moduls geben
+    if (window.jQuery) {
+        window.jQuery(document).on('pfAjaxComplete', function () {
+            if (window.PlaintextDrawioBetrachter) {
+                window.PlaintextDrawioBetrachter.alle(document);
+            }
+        });
+    }
 
     function raeumen() {
         var markiert = document.querySelectorAll('.pt-board-ziel, .pt-board-davor');

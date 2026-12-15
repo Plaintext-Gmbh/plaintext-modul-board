@@ -60,6 +60,10 @@ public class BoardCard extends SuperModel {
             inverseJoinColumns = @jakarta.persistence.JoinColumn(name = "TAGS_ID"))
     private Set<BoardTag> cardTags = new LinkedHashSet<>();
 
+    /** Thema = Swimlane (Karte 2914): eines der Tags; null = «Ohne Thema». */
+    @ManyToOne
+    private BoardTag thema;
+
     /** Zugewiesene Benutzer (Benutzer-Ids der App). */
     @ElementCollection(fetch = FetchType.EAGER)
     private Set<Long> assignedUserIds = new LinkedHashSet<>();

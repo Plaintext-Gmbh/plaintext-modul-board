@@ -85,6 +85,8 @@ public final class BoardDeckJson {
         public long commentsCount;
         public List<LabelJson> labels = new ArrayList<>();
         public List<TagJson> tags = new ArrayList<>();
+        /** Swimlane-Thema (Karte 2914), eines der Tags; null = ohne Thema. */
+        public TagJson thema;
 
         public static CardJson of(BoardCard c) {
             CardJson j = new CardJson();
@@ -97,6 +99,7 @@ public final class BoardDeckJson {
             j.archived = c.isArchived();
             c.getLabels().forEach(l -> j.labels.add(LabelJson.of(l)));
             c.getCardTags().forEach(t -> j.tags.add(TagJson.of(t)));
+            j.thema = c.getThema() == null ? null : TagJson.of(c.getThema());
             return j;
         }
     }

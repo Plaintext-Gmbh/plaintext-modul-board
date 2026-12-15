@@ -8,6 +8,8 @@ import ch.plaintext.board.BoardDeckJson.BoardJson;
 import ch.plaintext.board.BoardDeckJson.CardJson;
 import ch.plaintext.board.BoardDeckJson.CommentJson;
 import ch.plaintext.board.BoardDeckJson.StackJson;
+import ch.plaintext.boot.table.TableState;
+import ch.plaintext.boot.table.TableStateStore;
 import jakarta.faces.context.FacesContext;
 import lombok.Getter;
 import lombok.Setter;
@@ -48,6 +50,9 @@ public class BoardBean implements Serializable {
     private transient BoardFrageService frageService;
     @Autowired
     private transient PlaintextSecurity security;
+    /** Ablage je Benutzer und Mandat aus root (Karte 2914: Zustand der Swimlanes); in Modul-Tests optional. */
+    @Autowired(required = false)
+    private transient TableStateStore ablage;
 
     /** Board-Auswahl per ?board=<id> oder Auswahlliste — ohne beides das aelteste Board des Mandats. */
     @Getter @Setter
@@ -66,6 +71,38 @@ public class BoardBean implements Serializable {
 
     @Getter
     private List<StackJson> stapel = List.of();
+
+    /** Swimlanes (Karte 2914); ohne Themen oder im Modus AUS genau eine ohne Titel. */
+    @Getter
+    private List<Lane> lanes = List.of();
+
+    @Getter @Setter
+    private LaneModus laneModus = LaneModus.ALLE;
+
+    /** Modus ALLE: zugeklappte Lanes. Modus EINE: hoechstens eine offene. Schluessel = {@link Lane#schluessel()}. */
+    private java.util.Set<String> lanesZu = new java.util.LinkedHashSet<>();
+    private String laneOffen;
+
+    /** Board, fuer das der Lane-Zustand geladen ist. */
+    private Long lanesVonBoard;
+
+    /** AUS = Board ohne Lanes, EINE = Akkordeon mit einer offenen Lane, ALLE = alle offen, einzeln zuklappbar. */
+    public enum LaneModus { AUS, EINE, ALLE }
+
+    /** Eine Swimlane: Thema (Tag) mit allen Spalten; {@code titel == null} = Board ohne Lanes. */
+    public record Lane(Long tagId, String titel, boolean offen, int anzahl, List<StackJson> stapel)
+            implements Serializable {
+
+        static final String OHNE_THEMA = "0";
+
+        /** Wert von data-pt-lane: Tag-Id, 0 = «Ohne Thema», leer = Board ohne Lanes. */
+        public String schluessel() {
+            if (titel == null) {
+                return "";
+            }
+            return tagId == null ? OHNE_THEMA : tagId.toString();
+        }
+    }
 
     /** Ungefilterte Kartenanzahl je Stapel (WIP-Pruefung darf der Filter nicht verstecken). */
     private Map<Long, Integer> anzahlUngefiltert = Map.of();
@@ -168,6 +205,7 @@ public class BoardBean implements Serializable {
             boardId = null;
             boardTitel = null;
             stapel = List.of();
+            lanes = List.of();
             labels = List.of();
             tags = List.of();
             return;
@@ -192,17 +230,141 @@ public class BoardBean implements Serializable {
         for (StackJson s : roh) {
             anzahlUngefiltert.put(s.id, s.cards.size());
         }
-        stapel = roh.stream()
+        stapel = auszug(roh, this::passtFilter);
+        lanesAufbauen();
+    }
+
+    private static List<StackJson> auszug(List<StackJson> quelle, java.util.function.Predicate<CardJson> welche) {
+        return quelle.stream()
                 .map(s -> {
                     StackJson j = new StackJson();
                     j.id = s.id;
                     j.title = s.title;
                     j.order = s.order;
                     j.wipLimit = s.wipLimit;
-                    j.cards = s.cards.stream().filter(this::passtFilter).toList();
+                    j.cards = s.cards.stream().filter(welche).toList();
                     return j;
                 })
                 .toList();
+    }
+
+    // ── Swimlanes (Karte 2914) ─────────────────────────────
+
+    /** Gibt es auf dem Board Themen? Sonst bleibt es das Board ohne Lanes und ohne Umschalter. */
+    public boolean isThemenVorhanden() {
+        return !tags.isEmpty();
+    }
+
+    /** Lanes aus dem gefilterten Bestand: Themen nach Titel, «Ohne Thema» zuletzt, leere Lanes entfallen. */
+    private void lanesAufbauen() {
+        if (!Objects.equals(lanesVonBoard, boardId)) {
+            laneZustandLaden();
+        }
+        if (laneModus == LaneModus.AUS || !isThemenVorhanden()) {
+            lanes = List.of(new Lane(null, null, true, anzahl(stapel), stapel));
+            return;
+        }
+        java.util.SortedMap<String, Long> themen = new java.util.TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        stapel.stream().flatMap(s -> s.cards.stream()).filter(k -> k.thema != null)
+                .forEach(k -> themen.put(k.thema.title, k.thema.id));
+        List<Lane> neu = new java.util.ArrayList<>();
+        themen.forEach((titel, id) -> neu.add(lane(id, titel)));
+        Lane ohne = lane(null, "Ohne Thema");
+        if (ohne.anzahl() > 0 || neu.isEmpty()) {
+            neu.add(ohne);
+        }
+        lanes = neu;
+    }
+
+    private Lane lane(Long tagId, String titel) {
+        List<StackJson> spalten = auszug(stapel,
+                k -> Objects.equals(k.thema == null ? null : (Long) k.thema.id, tagId));
+        String schluessel = tagId == null ? Lane.OHNE_THEMA : tagId.toString();
+        boolean offen = laneModus == LaneModus.EINE ? schluessel.equals(laneOffen) : !lanesZu.contains(schluessel);
+        return new Lane(tagId, titel, offen, anzahl(spalten), spalten);
+    }
+
+    private static int anzahl(List<StackJson> spalten) {
+        return spalten.stream().mapToInt(s -> s.cards.size()).sum();
+    }
+
+    /** Kopf einer Lane angetippt: auf- oder zuklappen; im Modus EINE schliesst das die bisher offene. */
+    public void laneUmschalten(String schluessel) {
+        if (laneModus == LaneModus.EINE) {
+            laneOffen = schluessel.equals(laneOffen) ? null : schluessel;
+        } else if (!lanesZu.remove(schluessel)) {
+            lanesZu.add(schluessel);
+        }
+        laneZustandSpeichern();
+        lanesAufbauen();
+    }
+
+    /** Umschalter «Ohne Lanes / Eine offen / Alle offen»; «Alle offen» klappt wieder alles auf. */
+    public void laneModusGewechselt() {
+        lanesZu.clear();
+        if (laneModus == LaneModus.EINE && laneOffen == null && !lanes.isEmpty()) {
+            laneOffen = lanes.get(0).schluessel();
+        }
+        laneZustandSpeichern();
+        laden();
+    }
+
+    private void laneZustandLaden() {
+        lanesVonBoard = boardId;
+        laneModus = LaneModus.ALLE;
+        lanesZu = new java.util.LinkedHashSet<>();
+        laneOffen = null;
+        if (ablage == null) {
+            return;
+        }
+        Map<String, String> z = ablage.load(ablageSchluessel()).getPageState();
+        for (LaneModus m : LaneModus.values()) {
+            if (m.name().equals(z.get("modus"))) {
+                laneModus = m;
+            }
+        }
+        laneOffen = z.get("offen");
+        String zu = z.get("zu");
+        if (zu != null && !zu.isBlank()) {
+            lanesZu.addAll(List.of(zu.split(",")));
+        }
+    }
+
+    private void laneZustandSpeichern() {
+        if (ablage == null) {
+            return;
+        }
+        TableState s = new TableState();
+        s.getPageState().put("modus", laneModus.name());
+        s.getPageState().put("zu", String.join(",", lanesZu));
+        if (laneOffen != null) {
+            s.getPageState().put("offen", laneOffen);
+        }
+        ablage.save(ablageSchluessel(), s);
+    }
+
+    private String ablageSchluessel() {
+        return "board-lanes-" + boardId;
+    }
+
+    /** Thema der geoeffneten Karte als Tag-Id; null = «Ohne Thema» (Auswahl im Kartendialog). */
+    @Getter @Setter
+    private Long detailThemaId;
+
+    public void themaSetzen() {
+        if (detailKarteId == null) {
+            return;
+        }
+        service.setThemaId(detailKarteId, detailThemaId, security.getMandat());
+        tagsNachladen();
+        laden();
+    }
+
+    /** Tags und Thema der geoeffneten Karte frisch lesen (beide haengen zusammen). */
+    private void tagsNachladen() {
+        CardJson karte = service.card(detailKarteId, security.getMandat());
+        detailTagIds = karte.tags.stream().map(t -> t.id).collect(java.util.stream.Collectors.toSet());
+        detailThemaId = karte.thema == null ? null : karte.thema.id;
     }
 
     private boolean passtFilter(CardJson karte) {
@@ -302,6 +464,7 @@ public class BoardBean implements Serializable {
     /**
      * Einstieg fuer den remoteCommand: Parameter 'karte', 'ziel' und (Karte 2859) 'vor' = Karte, vor die
      * sie kommt; leer = ans Ende. So sortiert Ziehen auch innerhalb der Spalte (Priorisieren).
+     * Karte 2914: 'lane' = Ziel-Lane ({@link Lane#schluessel()}); in einer anderen Lane wechselt das Thema.
      */
     public void verschiebenParam() {
         FacesContext ctx = FacesContext.getCurrentInstance();
@@ -310,9 +473,23 @@ public class BoardBean implements Serializable {
         }
         Map<String, String> params = ctx.getExternalContext().getRequestParameterMap();
         String vor = params.get("vor");
-        service.einreihen(Long.parseLong(params.get("karte")), Long.parseLong(params.get("ziel")),
+        long karteId = Long.parseLong(params.get("karte"));
+        service.einreihen(karteId, Long.parseLong(params.get("ziel")),
                 vor == null || vor.isBlank() ? null : Long.valueOf(vor), security.getMandat());
+        themaAusLane(karteId, params.get("lane"));
         laden();
+    }
+
+    /** Setzt das Thema der Ziel-Lane; leer = Board ohne Lanes, dann bleibt das Thema. */
+    private void themaAusLane(long karteId, String lane) {
+        if (lane == null || lane.isBlank()) {
+            return;
+        }
+        Long tagId = Lane.OHNE_THEMA.equals(lane) ? null : Long.valueOf(lane);
+        BoardDeckJson.TagJson bisher = service.card(karteId, security.getMandat()).thema;
+        if (!Objects.equals(bisher == null ? null : (Long) bisher.id, tagId)) {
+            service.setThemaId(karteId, tagId, security.getMandat());
+        }
     }
 
     public void detailOeffnen(long karteId) {
@@ -335,6 +512,7 @@ public class BoardBean implements Serializable {
                 .collect(java.util.stream.Collectors.toSet());
         detailTagIds = karte.tags.stream().map(t -> t.id)
                 .collect(java.util.stream.Collectors.toSet());
+        detailThemaId = karte.thema == null ? null : karte.thema.id;
         neuesTag = null;
         // Antwort-Block nur bei offener Rückfrage (Label), sonst stuende er an jeder alten Frage.
         detailFrage = frageService.istOffen(karte)
@@ -347,9 +525,18 @@ public class BoardBean implements Serializable {
     /** Neumodus: der zu fuellende Stapel (Kartendetail als Anlage-Dialog genutzt). */
     private long neuStackId;
 
+    /** Lane, in der «+» gedrueckt wurde (Karte 2914): die neue Karte bekommt deren Thema. */
+    private String neuLane;
+
     /** Legt eine Karte im Stapel neu an (Detail-Dialog im Neumodus, Karte 2193 Phase 4). */
     public void neuOeffnen(long stackId) {
+        neuOeffnen(stackId, "");
+    }
+
+    public void neuOeffnen(long stackId, String lane) {
         neuStackId = stackId;
+        neuLane = lane;
+        detailThemaId = null;
         detailKarteId = null;
         detailTitel = "";
         detailBeschreibung = "";
@@ -375,10 +562,13 @@ public class BoardBean implements Serializable {
             if (detailTitel == null || detailTitel.isBlank()) {
                 return;
             }
-            service.createCard(neuStackId, detailTitel.trim(),
+            CardJson neu = service.createCard(neuStackId, detailTitel.trim(),
                     detailBeschreibung == null || detailBeschreibung.isBlank() ? null
                             : detailBeschreibung.trim(),
                     null, null, mandat);
+            if (neuLane != null && !neuLane.isEmpty()) {
+                themaAusLane(neu.id, neuLane);
+            }
         } else {
             String aktuell = service.card(detailKarteId, mandat).description;
             String neu = zusammenfuehren(detailBasis, detailBeschreibung, aktuell);
@@ -463,8 +653,7 @@ public class BoardBean implements Serializable {
         }
         String mandat = security.getMandat();
         service.tagUmschalten(boardId, detailKarteId, tagId, !detailTagIds.contains(tagId), mandat);
-        detailTagIds = service.card(detailKarteId, mandat).tags.stream().map(t -> t.id)
-                .collect(java.util.stream.Collectors.toSet());
+        tagsNachladen();
         laden();
     }
 
@@ -476,8 +665,7 @@ public class BoardBean implements Serializable {
         String mandat = security.getMandat();
         service.setTag(detailKarteId, neuesTag.trim(), mandat);
         neuesTag = null;
-        detailTagIds = service.card(detailKarteId, mandat).tags.stream().map(t -> t.id)
-                .collect(java.util.stream.Collectors.toSet());
+        tagsNachladen();
         laden();
     }
 

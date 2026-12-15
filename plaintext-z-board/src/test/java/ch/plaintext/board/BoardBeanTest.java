@@ -418,4 +418,95 @@ class BoardBeanTest {
         bean.detailOeffnen(20L);
         assertThat(bean.isDetailRoh()).isFalse();
     }
+
+    // ---- Karte 2914: Swimlanes ----
+
+    private void themen() {
+        BoardTag b = new BoardTag();
+        b.setId(7L);
+        b.setTitle("Board");
+        when(tagRepository.findByBoardId(1L)).thenReturn(List.of(b));
+        BoardDeckJson.TagJson t = BoardDeckJson.TagJson.of(b);
+        vorrat.cards.get(0).thema = t;
+        inprogress.cards.get(0).thema = t;
+    }
+
+    private List<String> offene() {
+        return bean.getLanes().stream().filter(BoardBean.Lane::offen).map(BoardBean.Lane::schluessel).toList();
+    }
+
+    @Test
+    void ohneThemen_einBoardOhneLanes() {
+        bean.laden();
+        assertThat(bean.isThemenVorhanden()).isFalse();
+        assertThat(bean.getLanes()).singleElement().satisfies(l -> {
+            assertThat(l.titel()).isNull();
+            assertThat(l.schluessel()).isEmpty();
+            assertThat(l.stapel()).isEqualTo(bean.getStapel());
+        });
+    }
+
+    @Test
+    void lanes_jeThemaAlleSpalten_ohneThemaZuletzt() {
+        themen();
+        bean.laden();
+        assertThat(bean.getLanes()).extracting(BoardBean.Lane::schluessel).containsExactly("7", "0");
+        assertThat(bean.getLanes()).extracting(BoardBean.Lane::anzahl).containsExactly(2, 2);
+        assertThat(bean.getLanes()).allSatisfy(l -> assertThat(l.stapel()).hasSize(2));
+        assertThat(offene()).containsExactly("7", "0");
+        bean.laneUmschalten("7");
+        assertThat(offene()).containsExactly("0");
+    }
+
+    @Test
+    void modusEine_haeltHoechstensEineOffen() {
+        themen();
+        bean.laden();
+        bean.setLaneModus(BoardBean.LaneModus.EINE);
+        bean.laneModusGewechselt();
+        assertThat(offene()).containsExactly("7");
+        bean.laneUmschalten("0");
+        assertThat(offene()).containsExactly("0");
+        bean.laneUmschalten("0");
+        assertThat(offene()).isEmpty();
+    }
+
+    @Test
+    void laneZustand_bleibtUeberSitzungenErhalten() {
+        ch.plaintext.boot.table.TableState[] ablage = {new ch.plaintext.boot.table.TableState()};
+        ch.plaintext.boot.table.TableStateStore store = new ch.plaintext.boot.table.TableStateStore() {
+            @Override
+            public ch.plaintext.boot.table.TableState load(String page) {
+                return ablage[0];
+            }
+
+            @Override
+            public void save(String page, ch.plaintext.boot.table.TableState state) {
+                ablage[0] = state;
+            }
+        };
+        org.springframework.test.util.ReflectionTestUtils.setField(bean, "ablage", store);
+        themen();
+        bean.laden();
+        bean.laneUmschalten("7");
+
+        // neue Sitzung: Zustand muss aus der Ablage kommen
+        org.springframework.test.util.ReflectionTestUtils.setField(bean, "lanesVonBoard", null);
+        org.springframework.test.util.ReflectionTestUtils.setField(bean, "lanesZu", new java.util.HashSet<>());
+        bean.laden();
+        assertThat(offene()).containsExactly("0");
+    }
+
+    @Test
+    void neueKarteInLane_bekommtDerenThema() {
+        themen();
+        CardJson neu = karte(99, "Neu", 1);
+        when(service.createCard(1L, "Neu", null, null, null, "m1")).thenReturn(neu);
+        when(service.card(99L, "m1")).thenReturn(neu);
+        bean.laden();
+        bean.neuOeffnen(1L, "7");
+        bean.setDetailTitel("Neu");
+        bean.detailSpeichern();
+        verify(service).setThemaId(99L, 7L, "m1");
+    }
 }
