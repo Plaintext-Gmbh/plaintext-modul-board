@@ -213,6 +213,46 @@ class BoardFrageServiceTest extends BaseIntegrationTest {
     }
 
     @Test
+    void letzteFrage_zweiNummerierteListen_optionenSindDieLetzteListe() {
+        // Karte 2909 / Befund aus 2892: der Fragetext enthält nummerierte Testschritte,
+        // erst danach kommen die eigentlichen Optionen — Schritte dürfen nicht als Optionen gelten.
+        String schritte = "Es fehlt der Gegentest:\n\n"
+                + "1. iPhone, Kalender-App: Termin öffnen\n"
+                + "2. Am iPhone die Uhrzeit ändern und sichern\n"
+                + "3. Den Testtermin am iPhone löschen\n\n"
+                + "Hat der Test geklappt?";
+        String abschnitt = BoardFrageService.frageAbschnitt("clau-0251",
+                LocalDateTime.of(2026, 12, 15, 7, 25), schritte,
+                List.of("Ja, alle Schritte stimmen", "Grundsätzlich ja, mit Einschränkung", "Nein"), 1);
+
+        Optional<Frage> f = BoardFrageService.letzteFrage(abschnitt);
+
+        assertTrue(f.isPresent());
+        assertEquals(List.of("Ja, alle Schritte stimmen", "Grundsätzlich ja, mit Einschränkung", "Nein"),
+                f.get().optionen());
+        assertEquals(1, f.get().empfehlung());
+        // die nummerierten Schritte bleiben Frage-Text, sie werden nicht zu Optionen
+        assertTrue(f.get().frage().contains("1. iPhone, Kalender-App: Termin öffnen"), f.get().frage());
+        assertTrue(f.get().frage().contains("Hat der Test geklappt?"), f.get().frage());
+        assertFalse(f.get().frage().contains("Ja, alle Schritte stimmen"), f.get().frage());
+    }
+
+    @Test
+    void letzteFrage_eineNummerierteListe_optionenBleibenUnveraendert() {
+        // Regelfall ohne nummerierte Schritte im Fragetext: die einzige Liste sind die Optionen.
+        String abschnitt = BoardFrageService.frageAbschnitt("kimi-0265",
+                LocalDateTime.of(2026, 12, 15, 12, 30), "Weg A oder B?",
+                List.of("Weg A", "Weg B"), 2);
+
+        Optional<Frage> f = BoardFrageService.letzteFrage(abschnitt);
+
+        assertTrue(f.isPresent());
+        assertEquals("Weg A oder B?", f.get().frage());
+        assertEquals(List.of("Weg A", "Weg B"), f.get().optionen());
+        assertEquals(2, f.get().empfehlung());
+    }
+
+    @Test
     void boardMitVorgaben_stapelUndLabelsImMandat() {
         // Karte 2841: «Board anlegen» im UI — eigenes Mandat, Standard-Stapel und -Labels
         long neu = deckService.createBoardMitVorgaben("Zweitmandat-Board", "ANDERES").id;

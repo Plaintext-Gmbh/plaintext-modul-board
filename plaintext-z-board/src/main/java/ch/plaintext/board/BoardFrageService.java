@@ -198,6 +198,10 @@ public class BoardFrageService {
      * Parst die LETZTE Rückfrage einer Beschreibung (aeltere, beantwortete bleiben Geschichte).
      * Leer, wenn keine Rückfrage oder das Format nicht lesbar ist (dann zeigt die Seite nur
      * Titel und Link auf die Karte — sie raet nicht).
+     * <p>
+     * Karte 2909: Die Optionen sind die letzte zusammenhaengende nummerierte Liste VOR
+     * «Empfehlung:». Der Fragetext darf selbst nummerierte Schritte enthalten — in Karte 2892
+     * wurden Testschritte faelschlich als Optionen gelesen, weil die erste Liste genommen wurde.
      */
     static Optional<Frage> letzteFrage(String beschreibung) {
         if (beschreibung == null || beschreibung.isBlank()) {
@@ -222,35 +226,54 @@ public class BoardFrageService {
         } catch (java.time.format.DateTimeParseException e) {
             return Optional.empty();
         }
-        List<String> optionen = new ArrayList<>();
-        StringBuilder frage = new StringBuilder();
-        int empfehlung = 0;
-        boolean optionenBegonnen = false;
+        int ende = zeilen.length;
         for (int i = start + 1; i < zeilen.length; i++) {
-            String z = zeilen[i];
-            if (z.startsWith("## ")) {
+            if (zeilen[i].startsWith("## ")) {
+                ende = i;
                 break;
             }
-            Matcher opt = OPTION.matcher(z);
-            if (opt.matches()) {
-                optionenBegonnen = true;
-                optionen.add(opt.group(2).trim());
-                continue;
-            }
-            Matcher emp = EMPFEHLUNG.matcher(z);
+        }
+        int empfehlung = 0;
+        int empIdx = -1;
+        for (int i = start + 1; i < ende; i++) {
+            Matcher emp = EMPFEHLUNG.matcher(zeilen[i]);
             if (emp.matches()) {
                 empfehlung = Integer.parseInt(emp.group(1));
+                empIdx = i;
+                break;
+            }
+        }
+        // zusammenhaengende nummerierte Bloecke im Abschnitt vor «Empfehlung:» — der letzte ist es
+        int regionEnde = empIdx >= 0 ? empIdx : ende;
+        List<String> optionen = new ArrayList<>();
+        int optStart = -1;
+        for (int i = start + 1; i < regionEnde; i++) {
+            if (!OPTION.matcher(zeilen[i]).matches()) {
                 continue;
             }
-            if (!optionenBegonnen) {
-                frage.append(z).append("\n");
+            List<String> block = new ArrayList<>();
+            int j = i;
+            while (j < regionEnde) {
+                Matcher opt = OPTION.matcher(zeilen[j]);
+                if (!opt.matches()) {
+                    break;
+                }
+                block.add(opt.group(2).trim());
+                j++;
             }
+            optionen = block;
+            optStart = i;
+            i = j - 1;
         }
         if (optionen.size() < 2) {
             return Optional.empty();
         }
         if (empfehlung < 1 || empfehlung > optionen.size()) {
             empfehlung = 0;
+        }
+        StringBuilder frage = new StringBuilder();
+        for (int i = start + 1; i < (optStart >= 0 ? optStart : regionEnde); i++) {
+            frage.append(zeilen[i]).append("\n");
         }
         return Optional.of(new Frage(agent, zeit, frage.toString().trim(), List.copyOf(optionen), empfehlung));
     }
