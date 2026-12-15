@@ -5,6 +5,7 @@ package ch.plaintext.board;
 
 import ch.plaintext.PlaintextSecurity;
 import ch.plaintext.settings.ISettingsService;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -35,6 +36,7 @@ public class BoardProzessService {
     private final BoardCardRepository cardRepository;
     private final BoardProzessRepository prozessRepository;
     private final BoardProzessRegelRepository regelRepository;
+    private final BoardGruppeRepository gruppeRepository;
     private final BoardZugriff zugriff;
     private final PlaintextSecurity security;
 
@@ -54,7 +56,7 @@ public class BoardProzessService {
     }
 
     /** Neue Regel mit der Spalte als Titel oder Id (MCP). */
-    public record RegelNeu(String spalte, String kriterium, String wert) {
+    public record RegelNeu(String spalte, String kriterium, @JsonProperty(required = false) String wert) {
     }
 
     // ── Rechte ─────────────────────────────────────────────
@@ -170,6 +172,11 @@ public class BoardProzessService {
         if (!regelRepository.findByStackId(stackId).isEmpty()) {
             throw new IllegalArgumentException("Spalte «" + s.getTitle() + "» wird in einem Prozess verwendet");
         }
+        // Karte 2913: Gruppen der Spalte gehen mit; Karten, die inzwischen woanders liegen, verlieren nur den Verweis
+        List<BoardGruppe> gruppen = gruppeRepository.findByStackId(stackId);
+        cardRepository.findByBoardId(boardId).stream().filter(k -> gruppen.contains(k.getGruppe()))
+                .forEach(k -> k.setGruppe(null));
+        gruppeRepository.deleteAll(gruppen);
         stackRepository.delete(s);
     }
 

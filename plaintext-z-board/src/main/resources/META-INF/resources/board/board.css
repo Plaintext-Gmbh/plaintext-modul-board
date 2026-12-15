@@ -538,3 +538,31 @@
     display: block;
     margin-bottom: 0.5rem;
 }
+
+/* Karte 2913: Hauptgruppe der Landkarte, Hervorhebung im Live-Briefing, Seite «Briefings» */
+.pt-board-gruppe {
+    font-size: 0.75rem;
+    padding: 0 0.4rem;
+    border-radius: 0.25rem;
+    background: var(--primary-color, #4caf50);
+    color: var(--primary-color-text, #fff);
+}
+
+.pt-board-live {
+    outline: 3px solid var(--primary-color, #4caf50);
+    outline-offset: 2px;
+}
+
+.pt-briefing {
+    border: 1px solid var(--surface-300, #ddd);
+    border-radius: var(--border-radius, 6px);
+    padding: 1rem;
+    margin-bottom: 1rem;
+}
+
+.pt-briefing-zahlen {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.5rem;
+    margin: 0.5rem 0;
+}

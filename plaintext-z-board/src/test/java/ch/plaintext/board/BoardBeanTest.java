@@ -41,6 +41,8 @@ class BoardBeanTest {
     @Mock private BoardFrageService frageService;
     @Mock private PlaintextSecurity security;
     @Mock private BoardProzessService prozessService;
+    @Mock private BoardLandkarteService landkarteService;
+    @Mock private BoardLiveService liveService;
 
     @InjectMocks private BoardBean bean;
 
@@ -470,6 +472,10 @@ class BoardBeanTest {
         assertThat(offene()).containsExactly("0");
         bean.laneUmschalten("0");
         assertThat(offene()).isEmpty();
+
+        bean.setLive(true); // Karte 2913: im Briefing sind alle Lanes offen, der Zustand bleibt
+        bean.liveGewechselt();
+        assertThat(bean.getLanes()).allMatch(BoardBean.Lane::offen);
     }
 
     @Test
@@ -522,5 +528,21 @@ class BoardBeanTest {
         bean.ausnahmeMachen();
         verify(service).einreihenMitAusnahme(10L, 2L, null, "eilt", "m1");
         assertThat(bean.getSperre()).isNull();
+    }
+
+    @Test
+    void briefingLive_folgtNurNeuem_undOeffnetKarteNurEinmal() {
+        when(service.card(10L, "m1")).thenReturn(karte(10L, "a", 1L));
+        when(liveService.stand(1L)).thenReturn(new BoardLiveService.Zeige(5, null, null, 10L, true, null));
+        bean.laden();
+        bean.setLive(true);
+        bean.liveGewechselt(); // altes Briefing zaehlt nicht
+        bean.liveLesen();
+        verify(service, never()).card(10L, "m1");
+
+        when(liveService.stand(1L)).thenReturn(new BoardLiveService.Zeige(6, null, null, 10L, true, null));
+        bean.liveLesen();
+        bean.liveLesen();
+        verify(service).card(10L, "m1");
     }
 }

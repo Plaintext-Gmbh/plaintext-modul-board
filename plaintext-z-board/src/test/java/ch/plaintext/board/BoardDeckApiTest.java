@@ -33,7 +33,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @Import(BoardDeckApiTest.TokenStub.class)
 class BoardDeckApiTest extends BaseIntegrationTest {
 
-    /** Nimmt jeden Bearer an, Mandat TEST — der Test prueft die API, nicht die Token-Logik. */
+    /** Nimmt jeden Bearer an; Mandat gross im Token, klein gespeichert wie auf PROD — der Test prueft die API, nicht die Token-Logik. */
     static class TokenStub {
         @Bean
         @Primary
@@ -91,7 +91,7 @@ class BoardDeckApiTest extends BaseIntegrationTest {
 
         Board b = new Board();
         b.setTitle("Plaintext-Backlog");
-        b.setMandat("TEST");
+        b.setMandat("test");
         b = boardRepository.save(b);
         boardId = b.getId();
         vorrat = stapel(b, "vorrat", 0);
@@ -240,7 +240,7 @@ class BoardDeckApiTest extends BaseIntegrationTest {
         // Unsichtbar bleibt sie nur in einem anderen MANDAT (fremdesBoardIstNichtSichtbar).
         Board zweites = new Board();
         zweites.setTitle("zweites");
-        zweites.setMandat("TEST");
+        zweites.setMandat("test");
         long zweiteBoardId = boardRepository.save(zweites).getId();
         api().get("/api/deck/v1/boards/" + zweiteBoardId + "/stacks/" + vorrat + "/cards/" + cid)
                 .then().statusCode(200)

@@ -1,0 +1,33 @@
+<ui:composition xmlns:h="http://java.sun.com/jsf/html"
+                xmlns:ui="http://java.sun.com/jsf/facelets"
+                xmlns:p="http://primefaces.org/ui"
+                xmlns:f="http://xmlns.jcp.org/jsf/core"
+                xmlns="http://www.w3.org/1999/xhtml"
+                template="/includes/template.xhtml">
+    <!-- Karte 2913: Verlauf der Refinements, geschrieben von der KI (MCP board_briefing_ablegen), nur zum Lesen -->
+    <f:metadata>
+        <f:viewAction action="#{briefingBean.laden}"/>
+    </f:metadata>
+
+    <ui:define name="title">#{i18n.t('Briefings')}</ui:define>
+
+    <ui:define name="content">
+        <h:form id="fm">
+            <input type="hidden" name="_csrf" value="#{_csrf.token}"/>
+            <h:outputStylesheet library="board" name="board.css"/>
+            <h:outputText value="#{i18n.t('Noch kein Briefing abgelegt.')}" rendered="#{empty briefingBean.eintraege}"/>
+            <ui:repeat value="#{briefingBean.eintraege}" var="b">
+                <h:panelGroup layout="block" styleClass="pt-briefing">
+                    <h2>#{b.titel()}</h2>
+                    <span>#{b.zeit()}</span>
+                    <div class="pt-briefing-zahlen">
+                        <span><strong>#{b.besprochen()}</strong> #{i18n.t('besprochen')}</span>
+                        <span><strong>#{b.verschoben()}</strong> #{i18n.t('verschoben')}</span>
+                        <span><strong>#{b.neu()}</strong> #{i18n.t('neu')}</span>
+                    </div>
+                    <h:outputText value="#{b.html()}" escape="false"/>
+                </h:panelGroup>
+            </ui:repeat>
+        </h:form>
+    </ui:define>
+</ui:composition>

@@ -85,7 +85,7 @@ class BoardImportTest extends BaseIntegrationTest {
 
         Board b = new Board();
         b.setTitle("Plaintext-Backlog");
-        b.setMandat("TEST");
+        b.setMandat("test");
         b = boardRepository.save(b);
         boardId = b.getId();
         BoardStack s = new BoardStack();

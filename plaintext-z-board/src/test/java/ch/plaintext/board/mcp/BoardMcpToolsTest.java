@@ -39,6 +39,8 @@ class BoardMcpToolsTest {
     @Mock private BoardFrageService frageService;
     @Mock private PlaintextSecurity security;
     @Mock private ch.plaintext.board.BoardProzessService prozessService;
+    @Mock private ch.plaintext.board.BoardLandkarteService landkarteService;
+    @Mock private ch.plaintext.board.BoardLiveService liveService;
 
     @InjectMocks private BoardMcpTools tools;
 

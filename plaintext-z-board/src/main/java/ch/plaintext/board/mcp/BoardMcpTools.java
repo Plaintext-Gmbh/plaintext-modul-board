@@ -11,6 +11,12 @@ import ch.plaintext.board.BoardDeckJson.CommentJson;
 import ch.plaintext.board.BoardDeckJson.StackJson;
 import ch.plaintext.board.BoardDeckService;
 import ch.plaintext.board.BoardFrageService;
+import ch.plaintext.board.BoardLandkarteService;
+import ch.plaintext.board.BoardLandkarteService.Briefing;
+import ch.plaintext.board.BoardLandkarteService.GruppeNeu;
+import ch.plaintext.board.BoardLandkarteService.Landkarte;
+import ch.plaintext.board.BoardLiveService;
+import ch.plaintext.board.BoardLiveService.Zeige;
 import ch.plaintext.board.BoardProzessService;
 import ch.plaintext.board.BoardProzessService.ProzessInfo;
 import ch.plaintext.board.BoardProzessService.RegelNeu;
@@ -42,6 +48,8 @@ public class BoardMcpTools {
     private final BoardDeckService service;
     private final BoardFrageService frageService;
     private final BoardProzessService prozessService;
+    private final BoardLandkarteService landkarteService;
+    private final BoardLiveService liveService;
     private final PlaintextSecurity security;
 
     // ── Tools ──────────────────────────────────────────────
@@ -356,6 +364,101 @@ public class BoardMcpTools {
             return prozessService.prozessAnlegen(boardId, titel, regeln, Boolean.TRUE.equals(aktiv),
                     security.getMandat());
         });
+    }
+
+    // ── Landkarte und Briefing (Karte 2913) ────────────────
+
+    @McpTool(name = "board_landkarte",
+            description = "Landkarte des Boards fuer ein Gespraech ohne Bildschirm (Karte 2913): Spalten, darin "
+            + "Hauptgruppen, darin Karten mit kurzen Namen. Standard ist Ebene 2 (Spalten und Gruppen mit Anzahl). "
+            + "Ebene 3 (Karten) nur, wenn Daniel tiefer will. Sprich in kurzen Bloecken und nenne keine Kartennummern.")
+    @PreAuthorize("hasAuthority('SCOPE_READ')")
+    public Landkarte landkarte(
+            @McpToolParam(description = "Board-Id (siehe board_list_boards)") Long boardId,
+            @McpToolParam(required = false, description = "1 = Spalten, 2 = mit Gruppen (Vorgabe), 3 = mit Karten")
+                    Integer ebene,
+            @McpToolParam(required = false, description = "Nur diese Spalte (Titel)") String spalte,
+            @McpToolParam(required = false, description = "Beginn der Sitzung als ISO-Zeit, z. B. "
+                    + "2026-12-16T08:00:00Z: die Spalte done zeigt nur seither geaenderte Karten; ohne Angabe ist "
+                    + "sie leer") String sitzungSeit) {
+        log.info("MCP: board_landkarte boardId={} ebene={} mandat={}", boardId, ebene, security.getMandat());
+        return demaskiert("board_landkarte", () -> {
+            pflicht(boardId, "boardId");
+            return landkarteService.landkarte(boardId, ebene == null ? 2 : ebene, spalte,
+                    sitzungSeit == null || sitzungSeit.isBlank() ? null : java.time.Instant.parse(sitzungSeit.trim()),
+                    security.getMandat());
+        });
+    }
+
+    @McpTool(name = "board_landkarte_aendern",
+            description = "Passt die Landkarte an und legt eine neue Version mit Grund ab (Karte 2913). Karten in eine "
+            + "bestehende Gruppe ordnen und Kurznamen setzen geht ohne Rueckfrage. Gruppen anlegen, umbenennen oder "
+            + "entfernen nur mit Daniels Okay (okDaniel=true), damit sein Kopfbild stabil bleibt. Liefert Ebene 3.")
+    @PreAuthorize("hasAuthority('SCOPE_WRITE')")
+    public Landkarte landkarteAendern(
+            @McpToolParam(description = "Board-Id (siehe board_list_boards)") Long boardId,
+            @McpToolParam(description = "Je Eintrag: spalte und gruppe (Titel), karten (id, kurzname hoechstens 60 "
+                    + "Zeichen, sprechbar, ohne Nummer); neuerName benennt die Gruppe um, entfernen=true loest sie auf")
+                    List<GruppeNeu> gruppen,
+            @McpToolParam(description = "Warum, ein Satz") String grund,
+            @McpToolParam(required = false, description = "true nur, wenn Daniel dem Umbau zugestimmt hat")
+                    Boolean okDaniel) {
+        log.info("MCP: board_landkarte_aendern boardId={} okDaniel={} mandat={}", boardId, okDaniel,
+                security.getMandat());
+        return demaskiert("board_landkarte_aendern", () -> {
+            pflicht(boardId, "boardId");
+            return landkarteService.aendern(boardId, gruppen, grund, Boolean.TRUE.equals(okDaniel),
+                    security.getMandat());
+        });
+    }
+
+    @McpTool(name = "board_briefing_ablegen",
+            description = "Legt die Doku eines Refinements ab, sichtbar auf der Seite «Briefings» (Karte 2913). inhalt "
+            + "in Markdown mit den Abschnitten Entscheide, Neu, In Arbeit, Abgeschlossen, Wartet auf Daniel, "
+            + "Vorschlaege zur Landkarte.")
+    @PreAuthorize("hasAuthority('SCOPE_WRITE')")
+    public Briefing briefingAblegen(
+            @McpToolParam(description = "Board-Id (siehe board_list_boards)") Long boardId,
+            @McpToolParam(description = "Titel, z. B. 'Refinement 16.12.2026'") String titel,
+            @McpToolParam(description = "Inhalt in Markdown, ohne Geheimnisse") String inhalt,
+            @McpToolParam(description = "Anzahl besprochener Karten") Integer besprochen,
+            @McpToolParam(description = "Anzahl verschobener Karten") Integer verschoben,
+            @McpToolParam(description = "Anzahl neuer Karten") Integer neu) {
+        log.info("MCP: board_briefing_ablegen boardId={} mandat={}", boardId, security.getMandat());
+        return demaskiert("board_briefing_ablegen", () -> {
+            pflicht(boardId, "boardId");
+            return landkarteService.briefingAblegen(boardId, titel, inhalt, zahl(besprochen), zahl(verschoben),
+                    zahl(neu), security.getMandat());
+        });
+    }
+
+    @McpTool(name = "board_zeigen",
+            description = "Zeigt waehrend des Briefings am offenen Board, worueber du sprichst (Karte 2913): hebt eine "
+            + "Spalte, eine Gruppe oder eine Karte hervor, oeffnet auf Wunsch die Karte und zoomt ihre Grafik auf ein "
+            + "benanntes Element. Wirkt auf Seiten, auf denen «Briefing live» eingeschaltet ist.")
+    @PreAuthorize("hasAuthority('SCOPE_WRITE')")
+    public Zeige zeigen(
+            @McpToolParam(description = "Board-Id (siehe board_list_boards)") Long boardId,
+            @McpToolParam(required = false, description = "Titel der Spalte") String spalte,
+            @McpToolParam(required = false, description = "Titel der Hauptgruppe") String gruppe,
+            @McpToolParam(required = false, description = "Karten-Id") Long karteId,
+            @McpToolParam(required = false, description = "true oeffnet die Karte") Boolean oeffnen,
+            @McpToolParam(required = false, description = "Name eines Elements in der Grafik der Karte, oeffnet sie")
+                    String element) {
+        log.info("MCP: board_zeigen boardId={} karteId={} mandat={}", boardId, karteId, security.getMandat());
+        return demaskiert("board_zeigen", () -> {
+            pflicht(boardId, "boardId");
+            return liveService.zeigen(boardId, leer(spalte), leer(gruppe), karteId, Boolean.TRUE.equals(oeffnen),
+                    leer(element), security.getMandat());
+        });
+    }
+
+    private static int zahl(Integer n) {
+        return n == null ? 0 : Math.max(0, n);
+    }
+
+    private static String leer(String s) {
+        return s == null || s.isBlank() ? null : s.trim();
     }
 
     // ── intern ─────────────────────────────────────────────

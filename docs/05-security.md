@@ -10,6 +10,9 @@
   ebenfalls nur in einer echten Anmeldung. Weil die Agenten-Tokens Daniels Rollen tragen, zählt der Anmeldeweg: Mit
   einer `SCOPE_*`-Berechtigung oder übernommener Identität lehnt der Dienst ab (`BoardProzessService`).
 - Agenten dürfen per MCP einen Prozess anlegen, aber keinen ändern, ausschalten oder löschen.
+- Landkarte: auf der Seite nur Anzeige und Filter. `okDaniel` ist eine Zusage der KI und keine technische Prüfung, die
+  Versionen mit Grund machen jede Änderung nachvollziehbar.
+- «Briefing live» wirkt nur, wo der Benutzer es einschaltet, und überschreibt keine Beschreibung in Bearbeitung.
 
 ## Daten
 

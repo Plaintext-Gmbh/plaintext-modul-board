@@ -4,6 +4,9 @@ Neueste oben.
 
 | Datum | Karte | Anforderung | Analyse / Umsetzung | Stand |
 |-------|-------|-------------|---------------------|-------|
+| 15.12.2026 | 2913 | Landkarte, die man per Stimme sagen kann: Spalte, Gruppe, Karte auf Nachfrage, done nur aus der Sitzung | `board_landkarte`, Standard Ebene 2. Für done zählt die letzte Änderung der Karte, nicht der Wechsel selbst | umgesetzt |
+| 15.12.2026 | 2913 | Landkarte lernt mit, grosse Umbauten nur mit Okay | Einordnen und Kurznamen frei, Gruppen nur mit `okDaniel`. Jede Änderung ist eine Version mit Grund | umgesetzt |
+| 15.12.2026 | 2913 | Briefing-Doku auf der Modulseite, Briefing am offenen Board | Seite «Briefings», Schalter «Briefing live», `board_zeigen` | umgesetzt |
 | 15.12.2026 | 2914 | «Das Board bekommt Swimlanes, gegliedert nach Themen», als Akkordeon, «wahlweise nur eine Lane aufgeklappt oder alle» | Entscheid Daniel: Thema = ein Tag der Karte, die KI setzt es, von Hand änderbar, sonst «Ohne Thema». Feld `thema` an der Karte, Lanes serverseitig, Zustand je Benutzer und Board | umgesetzt |
 | 15.12.2026 | 2914 | Spalten frei definierbar, pro Board bzw. pro Mandat | Dialog «Board einrichten». Die Id der Spalte bleibt beim Umbenennen, darum laufen deck-CLI und Agenten weiter | umgesetzt |
 | 15.12.2026 | 2914 | Prozesse: Wechsel mit unerfülltem Kriterium sperren, zeigen was fehlt, Ausnahme nur Daniel mit Begründung | Regel = Eintrittsbedingung einer Spalte, gilt auch beim Überspringen. Geprüft im Dienst, also gleich für Seite, MCP, REST und Import | umgesetzt |

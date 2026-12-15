@@ -173,6 +173,63 @@
         });
     }
 
+    /** Karte 2913: zeigt, worueber die KI im Briefing spricht (args = Callback-Parameter von liveLesen). */
+    window.PlaintextBoard = {
+        zeigen: function (args) {
+            if (!args || !args.zeige) {
+                return;
+            }
+            var alt = document.querySelectorAll('.pt-board-live');
+            for (var i = 0; i < alt.length; i++) {
+                alt[i].classList.remove('pt-board-live');
+            }
+            var wahl = args.karte ? '[data-pt-karte="' + args.karte + '"]'
+                : args.gruppe ? '[data-pt-karte]' : '[data-pt-spalte]';
+            var treffer = Array.prototype.filter.call(document.querySelectorAll(wahl), function (el) {
+                var spalte = naechste(el, '[data-pt-spalte]');
+                return (args.karte || !args.gruppe || el.getAttribute('data-pt-gruppe') === args.gruppe)
+                    && (args.karte || !args.spalte || spalte.getAttribute('data-pt-spalte') === args.spalte)
+                    && (args.karte || args.gruppe || args.spalte);
+            });
+            treffer.forEach(function (el) {
+                el.classList.add('pt-board-live');
+            });
+            if (window.PlaintextDrawioBetrachter) { // p:poll global=false löst pfAjaxComplete nicht aus
+                window.PlaintextDrawioBetrachter.alle(document);
+            }
+            var dialog = window.PrimeFaces && window.PrimeFaces.widgets.karteDlg;
+            if (dialog && args.oeffnen) {
+                dialog.show();
+                if (args.element) {
+                    element(args.element, 20);
+                }
+            } else if (dialog) {
+                dialog.hide();
+            }
+            if (treffer[0] && !args.oeffnen) {
+                treffer[0].scrollIntoView({block: 'center', inline: 'center', behavior: 'smooth'});
+            }
+        }
+    };
+
+    /** Zoomt die Grafik der offenen Karte auf ein benanntes Element, sobald sie geladen ist. */
+    function element(name, versuche) {
+        var b = window.PlaintextDrawioBetrachter;
+        var els = document.querySelectorAll('[id="bf:karteDetail"] [data-drawio-betrachter]');
+        for (var i = 0; b && i < els.length; i++) {
+            var sicht = b.fuer(els[i]);
+            if (sicht && sicht.zeige({element: name})) {
+                els[i].scrollIntoView({block: 'center'});
+                return;
+            }
+        }
+        if (versuche > 0) {
+            window.setTimeout(function () {
+                element(name, versuche - 1);
+            }, 250);
+        }
+    }
+
     function raeumen() {
         var markiert = document.querySelectorAll('.pt-board-ziel, .pt-board-davor');
         for (var i = 0; i < markiert.length; i++) {
