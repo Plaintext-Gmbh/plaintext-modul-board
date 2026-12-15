@@ -3,6 +3,7 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 package ch.plaintext.board;
 
+import ch.plaintext.PlaintextSecurity;
 import ch.plaintext.board.BoardDeckJson.CardJson;
 import ch.plaintext.board.BoardDeckJson.CommentJson;
 import ch.plaintext.board.BoardDeckJson.LabelJson;
@@ -38,6 +39,8 @@ public class BoardDeckService {
     private final BoardTagRepository tagRepository;
     private final BoardCommentRepository commentRepository;
     private final BoardZugriff zugriff;
+    private final BoardProzessService prozessService;
+    private final PlaintextSecurity security;
 
     // ── Lesen ──────────────────────────────────────────────
 
@@ -143,7 +146,7 @@ public class BoardDeckService {
     @Transactional
     public BoardDeckJson.BoardJson createBoardMitVorgaben(String title, String mandat) {
         BoardDeckJson.BoardJson b = createBoard(title, mandat);
-        STANDARD_STAPEL.forEach(t -> createStack(b.id, t, mandat));
+        prozessService.vorgabeSpalten(mandat).forEach(t -> createStack(b.id, t, mandat));
         STANDARD_LABELS.forEach((t, c) -> createLabel(b.id, t, c, mandat));
         return board(b.id, mandat);
     }
@@ -393,12 +396,42 @@ public class BoardDeckService {
         cardRepository.delete(karte);
     }
 
+    /** Wechselt die Spalte; ein aktiver Prozess kann das sperren ({@link BoardRegelVerletzung}, Karte 2914). */
     @Transactional
     public void moveCard(long cardId, long zielStackId, int order, String mandat) {
+        wechseln(cardId, zielStackId, order, true, mandat);
+    }
+
+    /**
+     * Wechsel trotz unerfuellter Regeln (Karte 2914): nur fuer Daniel in einer echten Anmeldung, nie mit API-Token,
+     * und nur mit Begruendung. Beides prueft der Server; Gruende und Begruendung stehen danach als Kommentar da.
+     */
+    @Transactional
+    public void einreihenMitAusnahme(long cardId, long zielStackId, Long vorKarteId, String begruendung,
+                                     String mandat) {
+        if (!prozessService.darfAusnahme()) {
+            throw new SecurityException("Eine Ausnahme vom Prozess macht nur Daniel auf der Board-Seite");
+        }
+        if (begruendung == null || begruendung.isBlank()) {
+            throw new IllegalArgumentException("Begründung fehlt");
+        }
+        BoardCard karte = cardById(cardId, mandat);
+        String von = karte.getStack().getTitle();
+        BoardStack ziel = zugriff.stack(karte.getBoard().getId(), zielStackId);
+        String gruende = String.join("; ", prozessService.fehlend(karte, ziel));
+        einreihen(cardId, zielStackId, vorKarteId, false, mandat);
+        addComment(cardId, "Ausnahme vom Prozess, " + von + " → " + ziel.getTitle() + ". Nicht erfüllt: " + gruende
+                + ". Begründung: " + begruendung.trim(), String.valueOf(security.getId()), security.getUser(), mandat);
+    }
+
+    private void wechseln(long cardId, long zielStackId, int order, boolean mitRegeln, String mandat) {
         BoardCard karte = cardById(cardId, mandat);
         BoardStack ziel = zugriff.stack(zielStackId);
         if (!karte.getBoard().getId().equals(ziel.getBoard().getId())) {
             throw new NoSuchElementException("Ziel-Stapel " + zielStackId + " nicht auf dem Board");
+        }
+        if (mitRegeln) {
+            prozessService.pruefen(karte, ziel);
         }
         karte.setStack(ziel);
         karte.setSortIndex(order);
@@ -411,8 +444,12 @@ public class BoardDeckService {
      */
     @Transactional
     public void einreihen(long cardId, long zielStackId, Long vorKarteId, String mandat) {
+        einreihen(cardId, zielStackId, vorKarteId, true, mandat);
+    }
+
+    private void einreihen(long cardId, long zielStackId, Long vorKarteId, boolean mitRegeln, String mandat) {
         BoardCard karte = cardById(cardId, mandat);
-        moveCard(cardId, zielStackId, 0, mandat);
+        wechseln(cardId, zielStackId, 0, mitRegeln, mandat);
         List<BoardCard> reihe = new java.util.ArrayList<>(cardRepository.findByStackIdOrderBySortIndex(zielStackId));
         reihe.removeIf(k -> k.getId().equals(karte.getId()));
         int pos = reihe.size();

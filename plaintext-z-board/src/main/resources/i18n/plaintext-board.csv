@@ -126,3 +126,93 @@ Alle offen;it;Tutte aperte
 Thema (Swimlane);en;Topic (swimlane)
 Thema (Swimlane);fr;Thème (couloir)
 Thema (Swimlane);it;Tema (corsia)
+Board einrichten;en;Set up board
+Board einrichten;fr;Configurer le tableau
+Board einrichten;it;Configura bacheca
+Wechsel gesperrt;en;Move blocked
+Wechsel gesperrt;fr;Déplacement bloqué
+Wechsel gesperrt;it;Spostamento bloccato
+Für den Wechsel fehlt noch:;en;Still missing for the move:
+Für den Wechsel fehlt noch:;fr;Il manque encore pour le déplacement :
+Für den Wechsel fehlt noch:;it;Per lo spostamento manca ancora:
+Begründung für die Ausnahme;en;Reason for the exception
+Begründung für die Ausnahme;fr;Motif de l'exception
+Begründung für die Ausnahme;it;Motivo dell'eccezione
+Trotzdem verschieben;en;Move anyway
+Trotzdem verschieben;fr;Déplacer quand même
+Trotzdem verschieben;it;Sposta comunque
+Spalten;en;Columns
+Spalten;fr;Colonnes
+Spalten;it;Colonne
+WIP-Limit;en;WIP limit
+WIP-Limit;fr;Limite WIP
+WIP-Limit;it;Limite WIP
+Nach links;en;Move left
+Nach links;fr;Vers la gauche
+Nach links;it;A sinistra
+Nach rechts;en;Move right
+Nach rechts;fr;Vers la droite
+Nach rechts;it;A destra
+Leere Spalte löschen;en;Delete empty column
+Leere Spalte löschen;fr;Supprimer la colonne vide
+Leere Spalte löschen;it;Elimina colonna vuota
+Spalten speichern;en;Save columns
+Spalten speichern;fr;Enregistrer les colonnes
+Spalten speichern;it;Salva colonne
+Als Vorgabe für neue Boards;en;Use as default for new boards
+Als Vorgabe für neue Boards;fr;Par défaut pour les nouveaux tableaux
+Als Vorgabe für neue Boards;it;Predefinito per nuove bacheche
+Neue Spalte;en;New column
+Neue Spalte;fr;Nouvelle colonne
+Neue Spalte;it;Nuova colonna
+Spalte anlegen;en;Add column
+Spalte anlegen;fr;Ajouter la colonne
+Spalte anlegen;it;Aggiungi colonna
+Prozesse;en;Processes
+Prozesse;fr;Processus
+Prozesse;it;Processi
+Eine Regel gilt für jeden Wechsel vorwärts in ihre Spalte oder über sie hinweg.;en;A rule applies to every forward move into or past its column.
+Eine Regel gilt für jeden Wechsel vorwärts in ihre Spalte oder über sie hinweg.;fr;Une règle s'applique à chaque déplacement en avant vers sa colonne ou au-delà.
+Eine Regel gilt für jeden Wechsel vorwärts in ihre Spalte oder über sie hinweg.;it;Una regola vale per ogni spostamento in avanti nella sua colonna o oltre.
+eingeschaltet;en;on
+eingeschaltet;fr;activé
+eingeschaltet;it;attivo
+ausgeschaltet;en;off
+ausgeschaltet;fr;désactivé
+ausgeschaltet;it;disattivato
+Einschalten;en;Turn on
+Einschalten;fr;Activer
+Einschalten;it;Attiva
+Ausschalten;en;Turn off
+Ausschalten;fr;Désactiver
+Ausschalten;it;Disattiva
+Prozess löschen;en;Delete process
+Prozess löschen;fr;Supprimer le processus
+Prozess löschen;it;Elimina processo
+Prozess wirklich löschen?;en;Really delete this process?
+Prozess wirklich löschen?;fr;Vraiment supprimer ce processus ?
+Prozess wirklich löschen?;it;Eliminare davvero questo processo?
+Regel löschen;en;Delete rule
+Regel löschen;fr;Supprimer la règle
+Regel löschen;it;Elimina regola
+Neuer Prozess;en;New process
+Neuer Prozess;fr;Nouveau processus
+Neuer Prozess;it;Nuovo processo
+Prozess anlegen;en;Create process
+Prozess anlegen;fr;Créer le processus
+Prozess anlegen;it;Crea processo
+Prozess;en;Process
+Prozess;fr;Processus
+Prozess;it;Processo
+Spalte;en;Column
+Spalte;fr;Colonne
+Spalte;it;Colonna
+Kriterium;en;Criterion
+Kriterium;fr;Critère
+Kriterium;it;Criterio
+Abschnitt oder Label;en;Section or label
+Abschnitt oder Label;fr;Section ou label
+Abschnitt oder Label;it;Sezione o etichetta
+Regel anlegen;en;Add rule
+Regel anlegen;fr;Ajouter la règle
+Regel anlegen;it;Aggiungi regola

@@ -1,0 +1,110 @@
+<ui:composition xmlns:h="http://java.sun.com/jsf/html"
+                xmlns:ui="http://java.sun.com/jsf/facelets"
+                xmlns:p="http://primefaces.org/ui"
+                xmlns:f="http://xmlns.jcp.org/jsf/core"
+                xmlns="http://www.w3.org/1999/xhtml">
+    <!-- Karte 2914: Dialog «Board einrichten» (Spalten, Prozesse), eingebunden im Formular bf von board.xhtml -->
+    <p:dialog widgetVar="einrichtenDlg" modal="true" closable="true" closeOnEscape="true"
+              header="#{i18n.t('Board einrichten')}: #{boardBean.boardTitel}"
+              styleClass="pt-board-dialog pt-board-einrichten mobile-safe">
+        <h:panelGroup layout="block" id="einrichtenInhalt">
+            <h:panelGroup layout="block" rendered="#{boardEinrichtenBean.erlaubt}">
+            <p:messages id="einrichtenMeldung" closable="true"/>
+            <h3>#{i18n.t('Spalten')}</h3>
+            <ui:repeat value="#{boardEinrichtenBean.spalten}" var="s" varStatus="st">
+                <h:panelGroup layout="block" styleClass="pt-board-zeile">
+                    <p:inputText value="#{s.titel}" maxlength="100" title="#{i18n.t('Titel')}"/>
+                    <p:inputText value="#{s.wip}" converter="jakarta.faces.Integer" size="4"
+                                 placeholder="WIP" title="#{i18n.t('WIP-Limit')}"/>
+                    <span class="pt-board-anzahl">#{s.karten}</span>
+                    <p:commandButton icon="pi pi-arrow-left" title="#{i18n.t('Nach links')}" disabled="#{st.first}"
+                                     action="#{boardEinrichtenBean.spalteSchieben(s.id, -1)}" process="@this"
+                                     update=":bf:einrichtenInhalt :bf:spalten" styleClass="ui-button-outlined"/>
+                    <p:commandButton icon="pi pi-arrow-right" title="#{i18n.t('Nach rechts')}" disabled="#{st.last}"
+                                     action="#{boardEinrichtenBean.spalteSchieben(s.id, 1)}" process="@this"
+                                     update=":bf:einrichtenInhalt :bf:spalten" styleClass="ui-button-outlined"/>
+                    <p:commandButton icon="pi pi-trash" title="#{i18n.t('Leere Spalte löschen')}"
+                                     disabled="#{s.karten gt 0}"
+                                     action="#{boardEinrichtenBean.spalteLoeschen(s.id)}" process="@this"
+                                     update=":bf:einrichtenInhalt :bf:spalten"
+                                     styleClass="ui-button-danger ui-button-outlined"/>
+                </h:panelGroup>
+            </ui:repeat>
+            <h:panelGroup layout="block" styleClass="pt-board-zeile">
+                <p:commandButton value="#{i18n.t('Spalten speichern')}" icon="pi pi-check"
+                                 action="#{boardEinrichtenBean.spaltenSpeichern}" process="einrichtenInhalt"
+                                 update=":bf:einrichtenInhalt :bf:spalten"/>
+                <p:commandButton value="#{i18n.t('Als Vorgabe für neue Boards')}" icon="pi pi-bookmark"
+                                 action="#{boardEinrichtenBean.alsVorgabe}" process="@this"
+                                 update=":bf:einrichtenInhalt" styleClass="ui-button-outlined"/>
+            </h:panelGroup>
+            <h:panelGroup layout="block" styleClass="pt-board-zeile">
+                <p:inputText id="neueSpalte" value="#{boardEinrichtenBean.neueSpalte}" maxlength="100"
+                             placeholder="#{i18n.t('Neue Spalte')}"/>
+                <p:commandButton id="spalteAnlegen" value="#{i18n.t('Spalte anlegen')}" icon="pi pi-plus"
+                                 action="#{boardEinrichtenBean.spalteAnlegen}" process="@this neueSpalte"
+                                 update=":bf:einrichtenInhalt :bf:spalten" styleClass="ui-button-outlined"/>
+            </h:panelGroup>
+
+            <h3>#{i18n.t('Prozesse')}</h3>
+            <p>#{i18n.t('Eine Regel gilt für jeden Wechsel vorwärts in ihre Spalte oder über sie hinweg.')}</p>
+            <ui:repeat value="#{boardEinrichtenBean.prozesse}" var="p">
+                <h:panelGroup layout="block" styleClass="pt-board-prozess">
+                    <h:panelGroup layout="block" styleClass="pt-board-zeile">
+                        <strong>#{p.titel()}</strong>
+                        <span>#{p.aktiv() ? i18n.t('eingeschaltet') : i18n.t('ausgeschaltet')}</span>
+                        <p:commandButton value="#{p.aktiv() ? i18n.t('Ausschalten') : i18n.t('Einschalten')}"
+                                         icon="pi pi-power-off" process="@this" update=":bf:einrichtenInhalt"
+                                         action="#{boardEinrichtenBean.prozessSchalten(p.id(), not p.aktiv())}"
+                                         styleClass="ui-button-outlined"/>
+                        <p:commandButton icon="pi pi-trash" title="#{i18n.t('Prozess löschen')}" process="@this"
+                                         update=":bf:einrichtenInhalt"
+                                         action="#{boardEinrichtenBean.prozessLoeschen(p.id())}"
+                                         styleClass="ui-button-danger ui-button-outlined">
+                            <p:confirm message="#{i18n.t('Prozess wirklich löschen?')}"/>
+                        </p:commandButton>
+                    </h:panelGroup>
+                    <ui:repeat value="#{p.regeln()}" var="r">
+                        <h:panelGroup layout="block" styleClass="pt-board-zeile">
+                            <span>→ #{r.spalte()}: #{r.text()}</span>
+                            <p:commandButton icon="pi pi-times" title="#{i18n.t('Regel löschen')}" process="@this"
+                                             update=":bf:einrichtenInhalt"
+                                             action="#{boardEinrichtenBean.regelLoeschen(r.id())}"
+                                             styleClass="ui-button-outlined"/>
+                        </h:panelGroup>
+                    </ui:repeat>
+                </h:panelGroup>
+            </ui:repeat>
+            <h:panelGroup layout="block" styleClass="pt-board-zeile">
+                <p:inputText id="neuerProzess" value="#{boardEinrichtenBean.neuerProzess}" maxlength="100"
+                             placeholder="#{i18n.t('Neuer Prozess')}"/>
+                <p:commandButton id="prozessAnlegen" value="#{i18n.t('Prozess anlegen')}" icon="pi pi-plus"
+                                 action="#{boardEinrichtenBean.prozessAnlegen}" process="@this neuerProzess"
+                                 update=":bf:einrichtenInhalt" styleClass="ui-button-outlined"/>
+            </h:panelGroup>
+            <h:panelGroup layout="block" id="regelNeu" styleClass="pt-board-zeile"
+                          rendered="#{not empty boardEinrichtenBean.prozesse}">
+                <p:selectOneMenu id="regelProzess" value="#{boardEinrichtenBean.regelProzess}"
+                                 converter="jakarta.faces.Long" title="#{i18n.t('Prozess')}">
+                    <f:selectItem itemLabel="#{i18n.t('Prozess')}" itemValue=""/>
+                    <f:selectItems value="#{boardEinrichtenBean.prozesse}" var="p" itemLabel="#{p.titel()}" itemValue="#{p.id()}"/>
+                </p:selectOneMenu>
+                <p:selectOneMenu id="regelSpalte" value="#{boardEinrichtenBean.regelSpalte}"
+                                 converter="jakarta.faces.Long" title="#{i18n.t('Spalte')}">
+                    <f:selectItem itemLabel="#{i18n.t('Spalte')}" itemValue=""/>
+                    <f:selectItems value="#{boardEinrichtenBean.spalten}" var="s" itemLabel="#{s.titel}" itemValue="#{s.id}"/>
+                </p:selectOneMenu>
+                <p:selectOneMenu id="regelKriterium" value="#{boardEinrichtenBean.regelKriterium}"
+                                 title="#{i18n.t('Kriterium')}">
+                    <f:selectItems value="#{boardEinrichtenBean.kriterien}" var="k" itemLabel="#{k.titel}" itemValue="#{k}"/>
+                </p:selectOneMenu>
+                <p:inputText id="regelWert" value="#{boardEinrichtenBean.regelWert}" maxlength="200"
+                             placeholder="#{i18n.t('Abschnitt oder Label')}"/>
+                <p:commandButton id="regelAnlegen" value="#{i18n.t('Regel anlegen')}" icon="pi pi-plus"
+                                 action="#{boardEinrichtenBean.regelAnlegen}" process="@this regelNeu"
+                                 update=":bf:einrichtenInhalt" styleClass="ui-button-outlined"/>
+            </h:panelGroup>
+            </h:panelGroup>
+        </h:panelGroup>
+    </p:dialog>
+</ui:composition>
