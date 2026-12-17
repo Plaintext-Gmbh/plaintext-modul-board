@@ -5,12 +5,15 @@ Plaintext-Backlogs (Karte 2193) und läuft als Laufzeit-Modul in der App-Hülle.
 
 Was das Modul tut:
 
-- Boards je Mandat mit Spalten (Stapeln), Karten, Labels, Tags, Fälligkeit und Kommentaren.
+- Boards je Mandat mit Spalten (Stapeln), Karten, Labels, Tags, Fälligkeit und Kommentaren. Ein Administrator kann
+  ein Board mit allem, was daran hängt, löschen.
 - Swimlanes nach Thema: jedes Thema ist eine aufklappbare Lane über alle Spalten.
 - Spalten je Board frei: anlegen, umbenennen, ordnen, leere löschen, als Vorgabe für neue Boards des Mandats merken.
 - Prozesse je Board: Regeln sperren einen Spaltenwechsel und nennen, was fehlt. Ohne aktiven Prozess gilt keine Regel.
 - Landkarte für das Refinement per Stimme: Hauptgruppen je Spalte und kurze Namen, gepflegt nur von der KI, versioniert.
-- Briefings: Seite mit dem Verlauf der Refinements, dazu «Briefing live», bei dem das offene Board der KI folgt.
+- Briefings: Seite mit dem Verlauf der Refinements, dazu «Briefing live», bei dem das offene Board der KI folgt:
+  hervorheben, alles andere zuklappen, Karte öffnen und schliessen, in der Grafik auf ein Element zoomen, Grafik im
+  Vollbild, zu einem Abschnitt springen, langsam scrollen.
 - Entscheidungs-Fluss: Agenten stellen Rückfragen, Daniel antwortet auf «Entscheide» oder in der Karte.
 - Diagramme der Karte als Bild, ziehbar und zoombar, sobald das drawio-Modul den Betrachter liefert.
 - Dieselben Daten über die Seite, über MCP (`board_*`) und über die deck-kompatible REST-API.

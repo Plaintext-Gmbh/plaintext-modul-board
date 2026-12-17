@@ -41,6 +41,7 @@ public class BoardDeckService {
     private final BoardZugriff zugriff;
     private final BoardProzessService prozessService;
     private final PlaintextSecurity security;
+    private final org.springframework.jdbc.core.JdbcTemplate jdbc;
 
     // ── Lesen ──────────────────────────────────────────────
 
@@ -394,6 +395,34 @@ public class BoardDeckService {
         BoardCard karte = karteAufBoard(boardId, cardId, mandat);
         commentRepository.findByCardIdOrderByCreatedDate(karte.getId()).forEach(commentRepository::delete);
         cardRepository.delete(karte);
+    }
+
+    /** Tabellen am Board, in Loeschreihenfolge (keine Fremdschluessel, darum von Hand, Karte 2920). */
+    private static final List<String> LOESCHEN = List.of(
+            "DELETE FROM board_card_labels WHERE board_card_id IN (SELECT id FROM board_card WHERE board_id = ?)",
+            "DELETE FROM board_card_tags WHERE board_card_id IN (SELECT id FROM board_card WHERE board_id = ?)",
+            "DELETE FROM board_card_assigned_user_ids WHERE board_card_id IN (SELECT id FROM board_card WHERE board_id = ?)",
+            "DELETE FROM board_comment WHERE card_id IN (SELECT id FROM board_card WHERE board_id = ?)",
+            "DELETE FROM board_prozess_regel WHERE prozess_id IN (SELECT id FROM board_prozess WHERE board_id = ?)",
+            "DELETE FROM board_card WHERE board_id = ?",
+            "DELETE FROM board_stack WHERE board_id = ?",
+            "DELETE FROM board_label WHERE board_id = ?",
+            "DELETE FROM board_tag WHERE board_id = ?",
+            "DELETE FROM board_gruppe WHERE board_id = ?",
+            "DELETE FROM board_landkarte WHERE board_id = ?",
+            "DELETE FROM board_briefing WHERE board_id = ?",
+            "DELETE FROM board_prozess WHERE board_id = ?",
+            "DELETE FROM board WHERE id = ?");
+
+    /** Loescht das Board mit allem, was daran haengt (Karte 2920). Nur Administrator in echter Anmeldung. */
+    @Transactional
+    public void deleteBoard(long boardId, String mandat) {
+        if (!prozessService.darfEinrichten()) {
+            throw new SecurityException("Ein Board loescht nur ein angemeldeter Administrator");
+        }
+        Board b = zugriff.board(boardId, mandat);
+        log.info("Board {} «{}» im Mandat {} geloescht von {}", b.getId(), b.getTitle(), mandat, security.getUser());
+        LOESCHEN.forEach(sql -> jdbc.update(sql, b.getId()));
     }
 
     /** Wechselt die Spalte; ein aktiver Prozess kann das sperren ({@link BoardRegelVerletzung}, Karte 2914). */

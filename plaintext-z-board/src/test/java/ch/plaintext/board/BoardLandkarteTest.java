@@ -130,5 +130,15 @@ class BoardLandkarteTest extends BaseIntegrationTest {
                 .isInstanceOf(java.util.NoSuchElementException.class);
         assertThat(live.zeigen(boardId, null, null, a, false, "Netz", "TEST").oeffnen()).isTrue();
         assertThat(live.zeigen(boardId, "vorrat", null, null, false, null, "TEST").nr()).isEqualTo(2);
+        // Karte 2920: vollbild, abschnitt und scrollen wirken in der Karte, oeffnen sie also
+        assertThatThrownBy(() -> live.zeigen(boardId, new BoardLiveService.Zeige(0, null, null, null, false, null,
+                null, false, true, null, null), "TEST")).hasMessageContaining("karteId");
+        assertThatThrownBy(() -> live.zeigen(boardId, new BoardLiveService.Zeige(0, null, null, a, false, null,
+                null, false, false, null, 5000), "TEST")).hasMessageContaining("scrollen");
+        var z = live.zeigen(boardId, new BoardLiveService.Zeige(0, null, null, a, false, null, "Netz", true, false,
+                "Entscheid Daniel", 30), "TEST");
+        assertThat(z.oeffnen()).isTrue();
+        assertThat(z.nr()).isEqualTo(3);
+        assertThat(z.lane()).isEqualTo("Netz");
     }
 }

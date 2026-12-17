@@ -433,23 +433,37 @@ public class BoardMcpTools {
     }
 
     @McpTool(name = "board_zeigen",
-            description = "Zeigt waehrend des Briefings am offenen Board, worueber du sprichst (Karte 2913): hebt eine "
-            + "Spalte, eine Gruppe oder eine Karte hervor, oeffnet auf Wunsch die Karte und zoomt ihre Grafik auf ein "
-            + "benanntes Element. Wirkt auf Seiten, auf denen «Briefing live» eingeschaltet ist.")
+            description = "Zeigt waehrend des Briefings am offenen Board, worueber du sprichst (Karte 2913/2920): hebt eine "
+            + "Spalte, eine Gruppe, eine Lane oder eine Karte hervor (Karte allein genuegt), klappt auf Wunsch alles "
+            + "andere zu, oeffnet die Karte, zoomt ihre Grafik auf ein benanntes Element, zeigt die Grafik im Vollbild, "
+            + "springt zu einem Abschnitt und scrollt langsam. Jeder Aufruf ersetzt den vorigen: ohne oeffnen "
+            + "schliesst er eine offene Karte, nur mit boardId setzt er alles zurueck. Wirkt auf Seiten, auf denen "
+            + "«Briefing live» eingeschaltet ist.")
     @PreAuthorize("hasAuthority('SCOPE_WRITE')")
     public Zeige zeigen(
             @McpToolParam(description = "Board-Id (siehe board_list_boards)") Long boardId,
             @McpToolParam(required = false, description = "Titel der Spalte") String spalte,
             @McpToolParam(required = false, description = "Titel der Hauptgruppe") String gruppe,
             @McpToolParam(required = false, description = "Karten-Id") Long karteId,
-            @McpToolParam(required = false, description = "true oeffnet die Karte") Boolean oeffnen,
+            @McpToolParam(required = false, description = "true oeffnet die Karte; false schliesst eine offene")
+                    Boolean oeffnen,
             @McpToolParam(required = false, description = "Name eines Elements in der Grafik der Karte, oeffnet sie")
-                    String element) {
+                    String element,
+            @McpToolParam(required = false, description = "Thema (Swimlane), das offen sein soll") String lane,
+            @McpToolParam(required = false, description = "true klappt alles zu, was nicht zu spalte, gruppe und "
+                    + "lane gehoert") Boolean nurDas,
+            @McpToolParam(required = false, description = "true zeigt die Grafik der Karte im Vollbild (mit element "
+                    + "dort gezoomt)") Boolean vollbild,
+            @McpToolParam(required = false, description = "Text einer Ueberschrift in der Karte, z. B. «Entscheid "
+                    + "Daniel»: springt dorthin") String abschnitt,
+            @McpToolParam(required = false, description = "Pixel je Sekunde, mit denen die offene Karte langsam nach "
+                    + "unten scrollt (z. B. 30 langsam, 80 zuegig), 0 haelt an") Integer scrollen) {
         log.info("MCP: board_zeigen boardId={} karteId={} mandat={}", boardId, karteId, security.getMandat());
         return demaskiert("board_zeigen", () -> {
             pflicht(boardId, "boardId");
-            return liveService.zeigen(boardId, leer(spalte), leer(gruppe), karteId, Boolean.TRUE.equals(oeffnen),
-                    leer(element), security.getMandat());
+            return liveService.zeigen(boardId, new Zeige(0, leer(spalte), leer(gruppe), karteId,
+                    Boolean.TRUE.equals(oeffnen), leer(element), leer(lane), Boolean.TRUE.equals(nurDas),
+                    Boolean.TRUE.equals(vollbild), leer(abschnitt), scrollen), security.getMandat());
         });
     }
 

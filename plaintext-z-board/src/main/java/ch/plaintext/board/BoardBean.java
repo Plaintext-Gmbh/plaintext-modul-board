@@ -475,6 +475,15 @@ public class BoardBean implements Serializable {
         }
         liveNr = z.nr();
         laden();
+        if (!sichtbar(z)) {
+            // Karte 2920: ein Filter von Hand darf nicht verstecken, was die KI zeigt
+            filterText = "";
+            filterLabelId = null;
+            filterTagId = null;
+            filterGruppe = null;
+            filterBild = false;
+            laden();
+        }
         // eine Beschreibung in Bearbeitung nie ueberschreiben
         boolean oeffnen = z.oeffnen() && !detailRoh;
         if (oeffnen) {
@@ -496,8 +505,22 @@ public class BoardBean implements Serializable {
         ziel.put("gruppe", z.gruppe());
         ziel.put("karte", z.karte());
         ziel.put("element", z.element());
+        ziel.put("lane", z.lane());
+        ziel.put("abschnitt", z.abschnitt());
+        ziel.put("scrollen", z.scrollen());
+        ajax.addCallbackParam("nurDas", z.nurDas());
+        ajax.addCallbackParam("vollbild", z.vollbild() && oeffnen);
         ziel.values().removeIf(Objects::isNull);
         ziel.forEach(ajax::addCallbackParam);
+    }
+
+    /** Steht die gezeigte Karte oder Gruppe nach dem Filter noch auf der Seite? */
+    private boolean sichtbar(BoardLiveService.Zeige z) {
+        if (z.karte() == null && z.gruppe() == null) {
+            return true;
+        }
+        return stapel.stream().flatMap(s -> s.cards.stream())
+                .anyMatch(k -> z.karte() != null ? z.karte() == k.id : z.gruppe().equals(k.gruppe));
     }
 
     // ── Aktionen ───────────────────────────────────────────
@@ -520,6 +543,21 @@ public class BoardBean implements Serializable {
         }
         boardId = service.createBoardMitVorgaben(neuesBoardTitel.trim(), security.getMandat()).id;
         neuesBoardTitel = null;
+        boardWechseln();
+    }
+
+    /** Knopf «Board löschen» nur fuer Administratoren; die Regel selbst prueft der Dienst (Karte 2920). */
+    public boolean isDarfBoardLoeschen() {
+        return prozessService.darfEinrichten();
+    }
+
+    /** Loescht das gezeigte Board (nach Rueckfrage im Browser) und zeigt danach das aelteste (Karte 2920). */
+    public void boardLoeschen() {
+        if (boardId == null) {
+            return;
+        }
+        service.deleteBoard(boardId, security.getMandat());
+        boardId = null;
         boardWechseln();
     }
 
@@ -845,6 +883,12 @@ public class BoardBean implements Serializable {
 
     public void schliessen() {
         detailKarteId = null;
+    }
+
+    /** Faelligkeit an der Karte als TT.MM.JJJJ in Zuercher Zeit (Karte 2920: vorher roh in UTC, ein Tag zu frueh). */
+    public String datumText(String iso) {
+        return iso == null || iso.isBlank() ? "" : java.time.Instant.parse(iso).atZone(BoardFrageService.ZONE)
+                .toLocalDate().format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy"));
     }
 
     /** Stack der geoefneten Karte — die Verschieben-Buttons blenden den aktuellen Stapel ab. */

@@ -236,4 +236,27 @@ class BoardProzessTest extends BaseIntegrationTest {
         assertThat(BoardKriterium.abschnitt(text, "Beleg").trim()).isEqualTo("z");
         assertThat(BoardKriterium.abschnitt(text, "trag")).isEmpty();
     }
+
+    @Test
+    void boardLoeschen_nurAdmin_undRaeumtAllesWeg() {
+        long anderes = service.createBoard("Bleibt", "TEST").id;
+        long bleibt = service.createCard(service.createStack(anderes, "todo", "TEST").id, "b", "", null, null, "TEST").id;
+        service.addComment(karte, "hallo", "1", "daniel", "TEST");
+        service.setTag(karte, "Thema", "TEST");
+        prozess(true);
+        anmelden("ROLE_USER");
+        assertThatThrownBy(() -> service.deleteBoard(boardId, "TEST")).isInstanceOf(SecurityException.class);
+
+        anmelden("ROLE_ADMIN");
+        assertThatThrownBy(() -> service.deleteBoard(boardId, "FREMD"))
+                .isInstanceOf(java.util.NoSuchElementException.class);
+        service.deleteBoard(boardId, "TEST");
+        assertThat(boardRepository.findAll()).extracting(Board::getId).containsExactly(anderes);
+        assertThat(cardRepository.findAll()).extracting(BoardCard::getId).containsExactly(bleibt);
+        assertThat(stackRepository.findByBoardId(boardId)).isEmpty();
+        assertThat(commentRepository.count()).isZero();
+        assertThat(tagRepository.findByBoardId(boardId)).isEmpty();
+        assertThat(prozessRepository.count()).isZero();
+        assertThat(regelRepository.count()).isZero();
+    }
 }

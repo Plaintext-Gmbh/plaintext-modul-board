@@ -5,7 +5,7 @@ package ch.plaintext.board;
 
 import ch.plaintext.PlaintextSecurity;
 import ch.plaintext.settings.ISettingsService;
-import com.fasterxml.jackson.annotation.JsonProperty;
+import org.springframework.ai.mcp.annotation.McpToolParam;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -56,7 +56,7 @@ public class BoardProzessService {
     }
 
     /** Neue Regel mit der Spalte als Titel oder Id (MCP). */
-    public record RegelNeu(String spalte, String kriterium, @JsonProperty(required = false) String wert) {
+    public record RegelNeu(String spalte, String kriterium, @McpToolParam(required = false) String wert) {
     }
 
     // ── Rechte ─────────────────────────────────────────────
