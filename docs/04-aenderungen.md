@@ -4,6 +4,7 @@ Neueste oben, ein Eintrag je PR. Ältere Änderungen stehen im Git-Verlauf.
 
 | Datum | Karte | Änderung |
 |-------|-------|----------|
+| 17.12.2026 | 2926 | `BoardProjektQuelle`: Board-POC der Projektplanung (Karten und Themen einplanen, Rückfluss der Fälligkeit hinter Schalter `plaintext.board.projekt-rueckfluss`, Vorgabe aus); Bezug `plaintext-modul-projekt-api` 1.0.0 provided |
 | 17.12.2026 | 2920 | Fällig-Feld im Dialog gespeichert, an der Karte als TT.MM.JJJJ. «Board löschen» (ADMIN/ROOT, Rückfrage). Lane-Umschalter ohne Neuladen. Rückfragen haben wieder Ja/Nein (eigener `p:confirmDialog` ohne Knöpfe entfernt). Dialogkopf ohne fremden Titel, Dialog breiter. `board_zeigen`: Zoom aufs Element geht (SVG eingebettet), neu `lane`, `nurDas`, `vollbild`, `abschnitt`, `scrollen`. Karte 2937: `@JsonProperty` durch `@McpToolParam` ersetzt (Jackson-3-Regel der app) |
 | 15.12.2026 | 2913 | Landkarte mit Hauptgruppen, Kurznamen, Versionen und Filter, Seite «Briefings», «Briefing live». MCP `board_landkarte`, `board_landkarte_aendern`, `board_briefing_ablegen`, `board_zeigen`. Tabellen `board_gruppe`, `board_landkarte`, `board_briefing` |
 | 15.12.2026 | 2914 | REST nimmt das Mandat des Tokens klein geschrieben, wie der MCP-Zugang. Vorher blieb ein per REST angelegtes Board je nach Token unsichtbar |
