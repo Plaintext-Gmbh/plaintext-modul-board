@@ -545,4 +545,36 @@ class BoardBeanTest {
         bean.liveLesen();
         verify(service).card(10L, "m1");
     }
+
+    @Test
+    void briefingLive_hebtFilterAuf_wennErDieGezeigteKarteVersteckt() {
+        bean.laden();
+        bean.setFilterText("Gamma");
+        bean.filtern();
+        bean.setLive(true);
+        bean.liveGewechselt();
+        when(liveService.stand(1L)).thenReturn(new BoardLiveService.Zeige(1, null, null, 10L, false, null));
+        bean.liveLesen();
+        assertThat(bean.getFilterText()).isEmpty();
+        assertThat(bean.getStapel().get(0).cards).extracting(c -> c.id).contains(10L);
+
+        bean.setFilterText("Alpha");
+        bean.filtern();
+        when(liveService.stand(1L)).thenReturn(new BoardLiveService.Zeige(2, null, null, 10L, false, null));
+        bean.liveLesen();
+        assertThat(bean.getFilterText()).isEqualTo("Alpha"); // sichtbar, Filter bleibt
+    }
+
+    @Test
+    void boardLoeschen_loeschtUndZeigtDasAeltesteBoard() {
+        bean.laden();
+        bean.boardLoeschen();
+        verify(service).deleteBoard(1L, "m1");
+    }
+
+    @Test
+    void datumText_zeigtFaelligkeitInZuercherZeit() {
+        assertThat(bean.datumText("2026-12-23T23:00:00Z")).isEqualTo("24.12.2026");
+        assertThat(bean.datumText(null)).isEmpty();
+    }
 }

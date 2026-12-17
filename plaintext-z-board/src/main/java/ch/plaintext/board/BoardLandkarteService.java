@@ -3,7 +3,7 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 package ch.plaintext.board;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
+import org.springframework.ai.mcp.annotation.McpToolParam;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -48,13 +48,13 @@ public class BoardLandkarteService {
     }
 
     /** {@code required = false}: sonst macht das MCP-Schema jedes Feld zur Pflicht. */
-    public record KarteNeu(Long id, @JsonProperty(required = false) String kurzname) {
+    public record KarteNeu(Long id, @McpToolParam(required = false) String kurzname) {
     }
 
     /** Aenderung an einer Gruppe; {@code neuerName} benennt um, {@code entfernen} loest sie auf. */
-    public record GruppeNeu(String spalte, String gruppe, @JsonProperty(required = false) String neuerName,
-                            @JsonProperty(required = false) Boolean entfernen,
-                            @JsonProperty(required = false) List<KarteNeu> karten) {
+    public record GruppeNeu(String spalte, String gruppe, @McpToolParam(required = false) String neuerName,
+                            @McpToolParam(required = false) Boolean entfernen,
+                            @McpToolParam(required = false) List<KarteNeu> karten) {
     }
 
     public record Briefing(long id, String titel, Date datum, String inhalt, int besprochen, int verschoben, int neu)

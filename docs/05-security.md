@@ -10,6 +10,8 @@
   ebenfalls nur in einer echten Anmeldung. Weil die Agenten-Tokens Daniels Rollen tragen, zählt der Anmeldeweg: Mit
   einer `SCOPE_*`-Berechtigung oder übernommener Identität lehnt der Dienst ab (`BoardProzessService`).
 - Agenten dürfen per MCP einen Prozess anlegen, aber keinen ändern, ausschalten oder löschen.
+- Board löschen: nur ADMIN oder ROOT in einer echten Anmeldung (wie Spalten einrichten), nach Rückfrage. Es gibt kein
+  MCP-Werkzeug dafür. Gelöscht wird endgültig mit Karten, Kommentaren, Tags, Labels, Gruppen, Briefings und Prozessen.
 - Landkarte: auf der Seite nur Anzeige und Filter. `okDaniel` ist eine Zusage der KI und keine technische Prüfung, die
   Versionen mit Grund machen jede Änderung nachvollziehbar.
 - «Briefing live» wirkt nur, wo der Benutzer es einschaltet, und überschreibt keine Beschreibung in Bearbeitung.
@@ -23,6 +25,8 @@
 
 - Markdown wird nach dem Rendern immer bereinigt (jsoup). Aus `{drawio:<id>}` gelangen nur Ziffern in eine Adresse.
 - Das drawio-Modul prüft Rolle, Mandat und Ablage beim Bild selbst.
+- Für den Zoom aufs Element bettet die Seite das SVG dieses Bildes ein. Vorher entfernt sie Skripte, `on*`-Attribute
+  und `javascript:`-Adressen, denn eingebettet liefe sonst Code aus einem Diagramm.
 
 ## Geheimnisse
 

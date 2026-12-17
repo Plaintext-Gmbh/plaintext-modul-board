@@ -21,22 +21,40 @@ public class BoardLiveService {
     private final BoardZugriff zugriff;
     private final Map<Long, Zeige> stand = new ConcurrentHashMap<>();
 
-    /** {@code nr} steigt mit jedem Zeigen, daran erkennt die Seite etwas Neues. */
-    public record Zeige(long nr, String spalte, String gruppe, Long karte, boolean oeffnen, String element)
+    /**
+     * {@code nr} steigt mit jedem Zeigen, daran erkennt die Seite etwas Neues. Karte 2920: {@code lane} = Thema der
+     * Swimlane, {@code nurDas} klappt alles andere zu, {@code vollbild}/{@code abschnitt}/{@code scrollen}
+     * (Pixel je Sekunde, 0 = anhalten) wirken in der offenen Karte.
+     */
+    public record Zeige(long nr, String spalte, String gruppe, Long karte, boolean oeffnen, String element,
+                        String lane, boolean nurDas, boolean vollbild, String abschnitt, Integer scrollen)
             implements Serializable {
+
+        public Zeige(long nr, String spalte, String gruppe, Long karte, boolean oeffnen, String element) {
+            this(nr, spalte, gruppe, karte, oeffnen, element, null, false, false, null, null);
+        }
     }
 
     public Zeige zeigen(long boardId, String spalte, String gruppe, Long karte, boolean oeffnen, String element,
                         String mandat) {
+        return zeigen(boardId, new Zeige(0, spalte, gruppe, karte, oeffnen, element), mandat);
+    }
+
+    /** Merkt den Wunsch als neuen Stand des Boards; {@code wunsch.nr()} zaehlt nicht. */
+    public Zeige zeigen(long boardId, Zeige w, String mandat) {
         zugriff.board(boardId, mandat);
-        if (karte != null) {
-            zugriff.cardAufBoard(boardId, karte);
-        } else if (oeffnen || element != null) {
-            throw new IllegalArgumentException("oeffnen und element brauchen eine karteId");
+        boolean inKarte = w.element() != null || w.vollbild() || w.abschnitt() != null || w.scrollen() != null;
+        if (w.karte() != null) {
+            zugriff.cardAufBoard(boardId, w.karte());
+        } else if (w.oeffnen() || inKarte) {
+            throw new IllegalArgumentException("oeffnen, element, vollbild, abschnitt und scrollen brauchen eine karteId");
         }
-        return stand.merge(boardId, new Zeige(1, spalte, gruppe, karte, oeffnen || element != null, element),
-                (alt, neu) -> new Zeige(alt.nr() + 1, neu.spalte(), neu.gruppe(), neu.karte(), neu.oeffnen(),
-                        neu.element()));
+        if (w.scrollen() != null && (w.scrollen() < 0 || w.scrollen() > 2000)) {
+            throw new IllegalArgumentException("scrollen: 0 bis 2000 Pixel je Sekunde, 0 haelt an");
+        }
+        return stand.compute(boardId, (id, alt) -> new Zeige(alt == null ? 1 : alt.nr() + 1, w.spalte(), w.gruppe(),
+                w.karte(), w.oeffnen() || inKarte, w.element(), w.lane(), w.nurDas(), w.vollbild(), w.abschnitt(),
+                w.scrollen()));
     }
 
     /** Was zuletzt gezeigt wurde, oder null. Der Aufrufer hat das Board bereits im Mandat geladen. */

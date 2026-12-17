@@ -44,6 +44,14 @@
                                  rendered="#{boardBean.boardTitel != null and boardEinrichtenBean.erlaubt}"
                                  action="#{boardEinrichtenBean.oeffnen}" process="@this" update=":bf:einrichtenInhalt"
                                  oncomplete="PF('einrichtenDlg').show()" styleClass="ui-button-outlined"/>
+                <!-- Karte 2920: Board mit allen Karten loeschen, nur Administratoren, mit Rueckfrage -->
+                <p:commandButton id="boardLoeschen" value="#{i18n.t('Board löschen')}" icon="pi pi-trash"
+                                 rendered="#{boardBean.boardTitel != null and boardBean.darfBoardLoeschen}"
+                                 action="#{boardBean.boardLoeschen}" process="@this" update="@form"
+                                 styleClass="ui-button-danger ui-button-outlined">
+                    <p:confirm header="#{i18n.t('Board löschen')}"
+                               message="«#{boardBean.boardTitel}»: #{i18n.t('Board mit allen Karten endgültig löschen?')}"/>
+                </p:commandButton>
             </h:panelGroup>
 
             <h:panelGroup layout="block" rendered="#{boardBean.boardTitel != null}">
@@ -70,6 +78,7 @@
                         <p:ajax process="@this" update=":bf:spalten" listener="#{boardBean.filtern}"/>
                     </p:selectOneMenu>
                     <!-- Karte 2881: Gruppieren nach frei definierbarem Tag -->
+                    <h:panelGroup id="tagWahl">
                     <p:selectOneMenu id="filterTag" value="#{boardBean.filterTagId}"
                                      styleClass="pt-board-filter-tag-auswahl"
                                      rendered="#{not empty boardBean.tags}">
@@ -78,6 +87,7 @@
                                        itemLabel="##{tag.title}" itemValue="#{tag.id}"/>
                         <p:ajax process="@this" update=":bf:spalten" listener="#{boardBean.filtern}"/>
                     </p:selectOneMenu>
+                    </h:panelGroup>
                     <!-- Karte 2913: Hauptgruppen der Landkarte, gepflegt nur von der KI -->
                     <p:selectOneMenu id="filterGruppe" value="#{boardBean.filterGruppe}"
                                      rendered="#{not empty boardBean.gruppen}">
@@ -93,6 +103,8 @@
                                 rendered="#{boardBean.live}" oncomplete="PlaintextBoard.zeigen(args)"/>
                     </h:panelGroup>
                     <!-- Karte 2914: Swimlanes aus, nur eine oder alle aufgeklappt (Zustand je Benutzer und Board) -->
+                    <!-- Karte 2920: Huelle, damit Tag-Aenderungen im Dialog den Umschalter ohne Neuladen zeigen -->
+                    <h:panelGroup id="laneSchalter">
                     <p:selectOneButton id="laneModus" value="#{boardBean.laneModus}"
                                        rendered="#{boardBean.themenVorhanden}">
                         <f:selectItem itemLabel="#{i18n.t('Ohne Lanes')}" itemValue="AUS"/>
@@ -100,6 +112,7 @@
                         <f:selectItem itemLabel="#{i18n.t('Alle offen')}" itemValue="ALLE"/>
                         <p:ajax process="@this" update=":bf:spalten" listener="#{boardBean.laneModusGewechselt}"/>
                     </p:selectOneButton>
+                    </h:panelGroup>
                     <!-- Karte 2859: nur Karten mit Diagramm ({drawio:<id>}) -->
                     <p:selectBooleanCheckbox id="filterBild" value="#{boardBean.filterBild}"
                                              itemLabel="#{i18n.t('mit Bild')}">
@@ -139,7 +152,7 @@
                             <span class="pt-board-anzahl">#{lane.anzahl()}</span>
                         </p:commandLink>
                         <h:panelGroup layout="block" styleClass="pt-board" rendered="#{lane.offen()}"
-                                      a:data-pt-lane="#{lane.schluessel()}">
+                                      a:data-pt-lane="#{lane.schluessel()}" a:data-pt-lane-titel="#{lane.titel()}">
                             <ui:repeat value="#{lane.stapel()}" var="stapel">
                                 <h:panelGroup layout="block"
                                               styleClass="pt-board-spalte#{boardBean.wipUeberschritten(stapel) ? ' pt-board-wip' : ''}#{stapel.id == boardBean.mobilStackId ? ' pt-board-m-offen' : ''}"
@@ -174,7 +187,7 @@
                                                         <h:outputText value="##{tag.title}"
                                                                       styleClass="pt-board-tag"/>
                                                     </ui:repeat>
-                                                    <h:outputText value="#{karte.duedate}" styleClass="pt-board-datum"
+                                                    <h:outputText value="#{boardBean.datumText(karte.duedate)}" styleClass="pt-board-datum"
                                                                   rendered="#{karte.duedate != null}"/>
                                                 </h:panelGroup>
                                             </h:panelGroup>
@@ -203,7 +216,7 @@
             <!-- Kartendetail: Titel/Beschreibung editierbar, Markdown-Vorschau, Kommentare,
                  Verschieben (auch der Touch-Weg) und Loeschen. -->
             <p:dialog widgetVar="karteDlg" modal="true" closable="true" resizable="true"
-                      styleClass="pt-board-dialog mobile-safe" header="#{boardBean.detailTitel}">
+                      styleClass="pt-board-dialog mobile-safe" header="#{i18n.t('Karte')}">
                 <h:panelGroup layout="block" id="karteDetail">
                     <h:panelGroup layout="block">
                         <!-- Karte 2859: Knopf «Bild» nur bei Karten mit Diagramm — zeigt alle gross -->
@@ -290,8 +303,9 @@
                                       rendered="#{boardBean.detailKarteId != null}">
                             <h:outputText value="#{i18n.t('Fälligkeit')}"
                                           styleClass="pt-board-filter-label"/>
-                            <input type="date" a:value="#{boardBean.detailDueDatum}"
-                                   class="pt-board-datum-input"/>
+                            <!-- Karte 2920: h:inputText statt rohem input, sonst kam das Datum nie zum Server -->
+                            <h:inputText a:type="date" value="#{boardBean.detailDueDatum}"
+                                         styleClass="pt-board-datum-input"/>
                         </h:panelGroup>
                         <h:panelGroup layout="block" styleClass="pt-board-detail-feld"
                                       rendered="#{boardBean.detailKarteId != null and not empty boardBean.labels}">
@@ -316,7 +330,7 @@
                                 <f:selectItem itemLabel="#{i18n.t('Ohne Thema')}" itemValue=""/>
                                 <f:selectItems value="#{boardBean.tags}" var="tag"
                                                itemLabel="#{tag.title}" itemValue="#{tag.id}"/>
-                                <p:ajax process="@this" update=":bf:karteDetail :bf:spalten"
+                                <p:ajax process="@this" update=":bf:karteDetail :bf:spalten :bf:laneSchalter"
                                         listener="#{boardBean.themaSetzen}"/>
                             </p:selectOneMenu>
                         </h:panelGroup>
@@ -328,7 +342,7 @@
                                 <ui:repeat value="#{boardBean.tags}" var="tag">
                                     <p:commandButton value="##{tag.title}"
                                                      action="#{boardBean.tagUmschalten(tag.id)}"
-                                                     process="@this" update=":bf:karteDetail :bf:spalten"
+                                                     process="@this" update=":bf:karteDetail :bf:spalten :bf:laneSchalter"
                                                      styleClass="pt-board-tag-schalter#{boardBean.detailTagIds.contains(tag.id) ? ' pt-board-tag-an' : ''}"/>
                                 </ui:repeat>
                             </h:panelGroup>
@@ -342,7 +356,7 @@
                                              placeholder="#{i18n.t('Tag on the fly anlegen')}"
                                              styleClass="pt-board-neu-text"/>
                                 <p:commandButton icon="pi pi-tag" action="#{boardBean.tagNeuAnlegen()}"
-                                                 process="@this :bf:karteDetail" update=":bf:karteDetail :bf:spalten"
+                                                 process="@this :bf:karteDetail" update=":bf:karteDetail :bf:spalten :bf:laneSchalter :bf:tagWahl"
                                                  styleClass="ui-button-outlined"
                                                  title="#{i18n.t('Tag anlegen und setzen')}"/>
                             </h:panelGroup>
@@ -433,7 +447,8 @@
                 </h:panelGroup>
             </p:dialog>
             <ui:include src="/board/einrichten.xhtml"/>
-            <p:confirmDialog global="true"/>
+            <!-- Karte 2920: kein eigener p:confirmDialog: der des Templates hat Ja/Nein; ein eigener ohne Knoepfe
+                 uebernahm nach jedem update="@form" die Rueckfrage, und «Löschen» liess sich nicht bestaetigen. -->
         </h:form>
     </ui:define>
 </ui:composition>

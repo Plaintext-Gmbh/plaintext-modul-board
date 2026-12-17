@@ -4,6 +4,7 @@ Neueste oben, ein Eintrag je PR. Ältere Änderungen stehen im Git-Verlauf.
 
 | Datum | Karte | Änderung |
 |-------|-------|----------|
+| 17.12.2026 | 2920 | Fällig-Feld im Dialog gespeichert, an der Karte als TT.MM.JJJJ. «Board löschen» (ADMIN/ROOT, Rückfrage). Lane-Umschalter ohne Neuladen. Rückfragen haben wieder Ja/Nein (eigener `p:confirmDialog` ohne Knöpfe entfernt). Dialogkopf ohne fremden Titel, Dialog breiter. `board_zeigen`: Zoom aufs Element geht (SVG eingebettet), neu `lane`, `nurDas`, `vollbild`, `abschnitt`, `scrollen`. Karte 2937: `@JsonProperty` durch `@McpToolParam` ersetzt (Jackson-3-Regel der app) |
 | 15.12.2026 | 2913 | Landkarte mit Hauptgruppen, Kurznamen, Versionen und Filter, Seite «Briefings», «Briefing live». MCP `board_landkarte`, `board_landkarte_aendern`, `board_briefing_ablegen`, `board_zeigen`. Tabellen `board_gruppe`, `board_landkarte`, `board_briefing` |
 | 15.12.2026 | 2914 | REST nimmt das Mandat des Tokens klein geschrieben, wie der MCP-Zugang. Vorher blieb ein per REST angelegtes Board je nach Token unsichtbar |
 | 15.12.2026 | 2914 | Dialog «Board einrichten» mit Spalten und Prozessen, Sperre beim Spaltenwechsel mit Grund (REST 409), Ausnahme mit Begründung als Kommentar, MCP `board_list_prozesse` und `board_create_prozess`. Neue Tabellen `board_prozess`, `board_prozess_regel` |

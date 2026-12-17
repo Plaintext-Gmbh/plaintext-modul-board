@@ -4,6 +4,9 @@ Neueste oben.
 
 | Datum | Karte | Anforderung | Analyse / Umsetzung | Stand |
 |-------|-------|-------------|---------------------|-------|
+| 17.12.2026 | 2920 | Nacharbeiten aus Daniels Test: Fällig-Feld, Board löschen, Lane-Umschalter | Fällig kam nie zum Server (rohes `input` ohne Namen). Board löschen nur ADMIN/ROOT mit Rückfrage. Umschalter liegt ausserhalb des neu gezeichneten Bereichs, jetzt mit eigener Hülle | umgesetzt |
+| 17.12.2026 | 2920 | Befunde Live-Briefing (2913): kein Zoom aufs Element, Karte allein ohne Hervorhebung, fremder Titel über der Karte | Zoom: Der Betrachter findet Elemente nur in eingebettetem SVG, die Karte zeigte ein `img`. Jetzt wird das SVG eingebettet (ohne Skripte). Hervorhebung: ein Filter von Hand versteckte die Karte, «Briefing live» hebt ihn dann auf. Titel: Kopf des Dialogs wurde bei Ajax nie neu gezeichnet, jetzt fest «Karte» | umgesetzt |
+| 17.12.2026 | 2920 | Wünsche Live-Briefing (2913): scrollen und zu Abschnitt springen, Grafik im Vollbild, Lanes und Gruppen zuklappen, Karte schliessen, Dialog auf dem iPad breiter und weiter oben | `board_zeigen` mit `abschnitt`, `scrollen` (Pixel je Sekunde), `vollbild`, `lane`, `nurDas`. Schliessen: Aufruf ohne `oeffnen`. Dialog bis 72rem breit, oben am Rand | umgesetzt |
 | 15.12.2026 | 2913 | Landkarte, die man per Stimme sagen kann: Spalte, Gruppe, Karte auf Nachfrage, done nur aus der Sitzung | `board_landkarte`, Standard Ebene 2. Für done zählt die letzte Änderung der Karte, nicht der Wechsel selbst | umgesetzt |
 | 15.12.2026 | 2913 | Landkarte lernt mit, grosse Umbauten nur mit Okay | Einordnen und Kurznamen frei, Gruppen nur mit `okDaniel`. Jede Änderung ist eine Version mit Grund | umgesetzt |
 | 15.12.2026 | 2913 | Briefing-Doku auf der Modulseite, Briefing am offenen Board | Seite «Briefings», Schalter «Briefing live», `board_zeigen` | umgesetzt |
