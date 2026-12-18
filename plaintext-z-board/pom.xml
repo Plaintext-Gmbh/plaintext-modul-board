@@ -25,6 +25,13 @@
             <version>${plaintext-root.version}</version>
             <scope>provided</scope>
         </dependency>
+        <!-- Karte 2926: Board-POC der Projektplanung (BoardProjektQuelle); Vertrag provided, liefert die Huelle/der Lader. -->
+        <dependency>
+            <groupId>ch.plaintext</groupId>
+            <artifactId>plaintext-modul-projekt-api</artifactId>
+            <version>1.0.0</version>
+            <scope>provided</scope>
+        </dependency>
         <dependency>
             <groupId>ch.plaintext</groupId>
             <artifactId>plaintext-admin-apitoken</artifactId>

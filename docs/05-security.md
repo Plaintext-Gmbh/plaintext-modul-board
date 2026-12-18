@@ -27,6 +27,9 @@
 - Das drawio-Modul prüft Rolle, Mandat und Ablage beim Bild selbst.
 - Für den Zoom aufs Element bettet die Seite das SVG dieses Bildes ein. Vorher entfernt sie Skripte, `on*`-Attribute
   und `javascript:`-Adressen, denn eingebettet liefe sonst Code aus einem Diagramm.
+- Projektplanung (Karte 2926): `BoardProjektQuelle` liefert nur Karten und Themen der Boards im Mandat des
+  Benutzers; `element(ref)` prüft das Mandat über `BoardZugriff`. Der Rückfluss schreibt nur mit
+  `plaintext.board.projekt-rueckfluss=true` (Vorgabe aus) und nur in Karten des Mandats aus dem Ereignis.
 
 ## Geheimnisse
 
