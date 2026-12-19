@@ -116,28 +116,36 @@ public class BoardFrageService {
     // ── Entscheid (Seite entscheide.html / Kartendialog) ───
 
     /**
-     * Beantwortet die letzte Rückfrage der Karte: Abschnitt «## Entscheid Daniel (<zeit>)» mit
-     * «Option n: <Text>» und optionalem Detail, Label «Entscheid offen» wird zu «Entscheid gefallen».
+     * Beantwortet die juengste offene Rückfrage der Karte ({@link #offeneFrage}): Abschnitt
+     * «## Entscheid Daniel (<zeit>)» mit «Zur Rückfrage (<agent>, <zeit>)», «Option n: <Text>» und
+     * optionalem Detail, Label «Entscheid gefallen». «Entscheid offen» faellt erst weg, wenn keine
+     * Rückfrage der Karte mehr offen ist (Karte 2941).
      */
     @Transactional
     public CardJson entscheiden(long cardId, int option, String detail, String mandat) {
         BoardCard karte = karte(cardId, mandat);
-        Frage f = letzteFrage(karte.getDescription())
-                .orElseThrow(() -> new IllegalArgumentException("Karte " + cardId + " hat keine Rückfrage"));
+        Frage f = offeneFrage(karte.getDescription())
+                .orElseThrow(() -> new IllegalArgumentException("Karte " + cardId + " hat keine offene Rückfrage"));
         if (option < 1 || option > f.optionen().size()) {
             throw new IllegalArgumentException("Option muss zwischen 1 und " + f.optionen().size() + " liegen");
         }
         StringBuilder abschnitt = new StringBuilder("## Entscheid Daniel (")
                 .append(ZEIT.format(LocalDateTime.now(ZONE))).append(")\n\n")
+                .append("Zur Rückfrage (").append(f.agent()).append(", ").append(ZEIT.format(f.zeit()))
+                .append(")\n\n")
                 .append("Option ").append(option).append(": ").append(f.optionen().get(option - 1));
         if (detail != null && !detail.isBlank()) {
             abschnitt.append("\n\n").append(detail.trim());
         }
         String alt = karte.getDescription() == null ? "" : karte.getDescription();
         karte.setDescription(alt.isBlank() ? abschnitt.toString() : alt + "\n\n" + abschnitt);
-        deckService.removeLabelByTitel(cardId, LABEL_OFFEN, mandat);
+        int nochOffen = offeneKoepfe(karte.getDescription()).size();
+        if (nochOffen == 0) {
+            deckService.removeLabelByTitel(cardId, LABEL_OFFEN, mandat);
+        }
         deckService.setLabel(cardId, LABEL_GEFALLEN, FARBE_GEFALLEN, mandat);
-        log.info("Entscheid Daniel an Karte {}: Option {}/{}", cardId, option, f.optionen().size());
+        log.info("Entscheid Daniel an Karte {}: Option {}/{}, noch {} offen", cardId, option,
+                f.optionen().size(), nochOffen);
         return CardJson.of(karte);
     }
 
@@ -159,7 +167,7 @@ public class BoardFrageService {
         return offeneKarten(boardId, mandat).stream()
                 .map(k -> new OffeneFrage(k.getId(), k.getTitle(),
                         k.getStack() == null ? "" : k.getStack().getTitle(),
-                        letzteFrage(k.getDescription()).orElse(null)))
+                        offeneFrage(k.getDescription()).orElse(null)))
                 .toList();
     }
 
@@ -214,9 +222,42 @@ public class BoardFrageService {
                 start = i;
             }
         }
-        if (start < 0) {
-            return Optional.empty();
+        return start < 0 ? Optional.empty() : frageAb(zeilen, start);
+    }
+
+    /**
+     * Die juengste noch unbeantwortete Rückfrage (Karte 2941). Leer, wenn keine offen oder sie
+     * unlesbar ist.
+     */
+    static Optional<Frage> offeneFrage(String beschreibung) {
+        List<Integer> offen = offeneKoepfe(beschreibung);
+        return offen.isEmpty() ? Optional.empty()
+                : frageAb(beschreibung.split("\n"), offen.get(offen.size() - 1));
+    }
+
+    /**
+     * Zeilennummern der unbeantworteten Rückfrage-Koepfe, aelteste zuerst. Ein Abschnitt
+     * «## Entscheid…» beantwortet die juengste davor noch offene Rückfrage (Stapel): so gilt
+     * eine Antwort wie bisher der Frage direkt davor, und bei zwei offenen Fragen bleibt nach der
+     * ersten Antwort die andere offen.
+     */
+    static List<Integer> offeneKoepfe(String beschreibung) {
+        List<Integer> offen = new ArrayList<>();
+        if (beschreibung == null) {
+            return offen;
         }
+        String[] zeilen = beschreibung.split("\n");
+        for (int i = 0; i < zeilen.length; i++) {
+            if (KOPF.matcher(zeilen[i]).matches()) {
+                offen.add(i);
+            } else if (zeilen[i].startsWith("## Entscheid") && !offen.isEmpty()) {
+                offen.remove(offen.size() - 1);
+            }
+        }
+        return offen;
+    }
+
+    private static Optional<Frage> frageAb(String[] zeilen, int start) {
         Matcher kopf = KOPF.matcher(zeilen[start]);
         kopf.matches();
         String agent = kopf.group(1).trim();

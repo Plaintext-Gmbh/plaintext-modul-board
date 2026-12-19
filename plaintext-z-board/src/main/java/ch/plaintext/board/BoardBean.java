@@ -686,7 +686,7 @@ public class BoardBean implements Serializable {
         neuesTag = null;
         // Antwort-Block nur bei offener Rückfrage (Label), sonst stuende er an jeder alten Frage.
         detailFrage = frageService.istOffen(karte)
-                ? BoardFrageService.letzteFrage(karte.description).orElse(null)
+                ? BoardFrageService.offeneFrage(karte.description).orElse(null)
                 : null;
         antwortOption = detailFrage == null ? 0 : detailFrage.empfehlung();
         antwortDetail = null;
