@@ -47,6 +47,12 @@ oder in der Webapp mit einem Tipp:
   «Entscheid senden» → Abschnitt `## Entscheid Daniel (<zeit>)` mit `Option n: <Text>` in der
   Karte, Label wechselt auf `Entscheid gefallen`. Derselbe Block steckt im Kartendialog; dort
   sind neu auch Labels und Fälligkeit editierbar.
+- **Mehrere Fragen an einer Karte** (Karte 2941): Ein Abschnitt `## Entscheid…` beantwortet die
+  jüngste davor noch offene Rückfrage. Seite und Kartendialog zeigen die jüngste offene Frage;
+  der Entscheid nennt sie mit `Zur Rückfrage (<agent>, <zeit>)`. `Entscheid offen` bleibt, bis
+  keine Rückfrage der Karte mehr offen ist; `Entscheid gefallen` kommt mit jeder Antwort.
+  Grenze: Eine alte Rückfrage, die nie einen Abschnitt `## Entscheid…` bekam, gilt als offen und
+  erscheint nach der nächsten Antwort wieder auf der Seite.
 - **Pushover-Sammler** (PlaintextCron, Takt jede Minute): sendet gesammelt höchstens alle
   `board.pushover.intervall_min` Minuten (Vorgabe 30) eine Nachricht «n offene Entscheide» mit
   Link, nachts nicht (Ruhezeit `board.pushover.ruhe_von`–`ruhe_bis`, Vorgabe 22:00–07:00) —

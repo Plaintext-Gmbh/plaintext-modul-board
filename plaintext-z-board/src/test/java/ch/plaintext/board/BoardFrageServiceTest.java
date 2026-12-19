@@ -112,6 +112,50 @@ class BoardFrageServiceTest extends BaseIntegrationTest {
     }
 
     @Test
+    void zweiFragen_labelBleibtBisBeideBeantwortet() {
+        long cid = karte("Frage-Karte");
+        frageService.frageStellen(cid, "Erste?", List.of("a", "b"), 1, "claude-m1-21", "TEST");
+        frageService.frageStellen(cid, "Zweite?", List.of("x", "y"), 2, "jumphost", "TEST");
+
+        frageService.entscheiden(cid, 2, null, "TEST");
+
+        CardJson karte = deckService.card(cid, "TEST");
+        assertTrue(karte.description.contains("Zur Rückfrage (jumphost, "), karte.description);
+        assertTrue(karte.description.contains("Option 2: y"), karte.description);
+        assertTrue(karte.labels.stream().anyMatch(l -> BoardFrageService.LABEL_OFFEN.equals(l.title)),
+                "erste Frage noch offen: Label muss bleiben");
+        List<OffeneFrage> offene = frageService.offeneFragen(boardId, "TEST");
+        assertEquals(1, offene.size());
+        assertEquals("Erste?", offene.get(0).frage().frage());
+
+        frageService.entscheiden(cid, 1, null, "TEST");
+
+        karte = deckService.card(cid, "TEST");
+        assertTrue(karte.description.contains("Zur Rückfrage (claude-m1-21, "), karte.description);
+        assertTrue(karte.description.strip().endsWith("Option 1: a"), karte.description);
+        assertFalse(karte.labels.stream().anyMatch(l -> BoardFrageService.LABEL_OFFEN.equals(l.title)),
+                "beide beantwortet: Label offen muss weg sein");
+        assertEquals(0, frageService.offeneKarten(boardId, "TEST").size());
+        assertThrows(IllegalArgumentException.class, () -> frageService.entscheiden(cid, 1, null, "TEST"));
+    }
+
+    @Test
+    void offeneFrage_antwortGiltDerJuengstenOffenen() {
+        String q1 = BoardFrageService.frageAbschnitt("claude-m1-21",
+                LocalDateTime.of(2026, 12, 18, 23, 55), "Erste?", List.of("a", "b"), 1);
+        String q2 = BoardFrageService.frageAbschnitt("jumphost",
+                LocalDateTime.of(2026, 12, 19, 0, 8), "Zweite?", List.of("x", "y"), 2);
+        String e = "## Entscheid Daniel (19.12.2026 07:00)\n\nOption 1: x";
+
+        assertEquals("Zweite?", BoardFrageService.offeneFrage(q1 + "\n\n" + q2).orElseThrow().frage());
+        assertEquals("Erste?", BoardFrageService.offeneFrage(q1 + "\n\n" + q2 + "\n\n" + e).orElseThrow().frage());
+        assertTrue(BoardFrageService.offeneFrage(q1 + "\n\n" + q2 + "\n\n" + e + "\n\n" + e).isEmpty());
+        // alte, beantwortete Frage zaehlt nicht mit; Entscheid ohne Frage davor ist harmlos
+        assertEquals(1, BoardFrageService.offeneKoepfe(e + "\n\n" + q1 + "\n\n" + e + "\n\n" + q2).size());
+        assertEquals("Zweite?", BoardFrageService.offeneFrage(e + "\n\n" + q1 + "\n\n" + e + "\n\n" + q2).orElseThrow().frage());
+    }
+
+    @Test
     void entscheiden_ohneDetail_keinLeererAbsatz() {
         long cid = karte("Frage-Karte");
         frageService.frageStellen(cid, "Ja oder Nein?", List.of("Ja", "Nein"), 1, "kimi-0261", "TEST");
