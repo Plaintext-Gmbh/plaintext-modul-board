@@ -208,7 +208,22 @@ public class BoardDeckService {
         BoardCard karte = cardById(cardId, mandat);
         String alt = karte.getDescription() == null ? "" : karte.getDescription();
         karte.setDescription(alt.isBlank() ? text : alt + "\n\n" + text);
+        entscheidNachziehen(karte, mandat);
         return CardJson.of(karte);
+    }
+
+    /**
+     * Karte 2969: Kommt der Entscheid nicht ueber die Seite «Entscheide», sondern als Abschnitt
+     * per deck append oder MCP (Chat, Widget), wechselt das Label trotzdem auf «Entscheid gefallen».
+     */
+    private void entscheidNachziehen(BoardCard karte, String mandat) {
+        boolean offen = karte.getLabels().stream()
+                .anyMatch(l -> BoardFrageService.LABEL_OFFEN.equalsIgnoreCase(l.getTitle()));
+        if (!offen || !BoardFrageService.alleBeantwortet(karte.getDescription())) {
+            return;
+        }
+        removeLabelByTitel(karte.getId(), BoardFrageService.LABEL_OFFEN, mandat);
+        setLabel(karte.getId(), BoardFrageService.LABEL_GEFALLEN, BoardFrageService.FARBE_GEFALLEN, mandat);
     }
 
     /**
@@ -244,6 +259,7 @@ public class BoardDeckService {
         }
         if (description != null) {
             karte.setDescription(description);
+            entscheidNachziehen(karte, mandat);
         }
         if (order != null) {
             karte.setSortIndex(order);

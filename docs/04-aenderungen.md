@@ -4,6 +4,7 @@ Neueste oben, ein Eintrag je PR. Ältere Änderungen stehen im Git-Verlauf.
 
 | Datum | Karte | Änderung |
 |-------|-------|----------|
+| 21.12.2026 | 2969 | Entscheid per `deck append` oder MCP (Chat, Widget): Label wechselt beim Schreiben der Beschreibung auf «Entscheid gefallen», sobald keine Rückfrage mehr offen ist. Beantwortete Karten mit altem Label «Entscheid offen» erscheinen nicht mehr als «Rückfrage nicht lesbar» auf der Seite «Entscheide» |
 | 19.12.2026 | 2941 | Mehrere Rückfragen an einer Karte: ein `## Entscheid…` beantwortet die jüngste davor offene Rückfrage; «Entscheid offen» bleibt, bis keine mehr offen ist. Seite und Kartendialog zeigen die jüngste offene Frage, der Entscheid nennt sie mit `Zur Rückfrage (<agent>, <zeit>)` |
 | 17.12.2026 | 2926 | `BoardProjektQuelle`: Board-POC der Projektplanung (Karten und Themen einplanen, Rückfluss der Fälligkeit hinter Schalter `plaintext.board.projekt-rueckfluss`, Vorgabe aus); Bezug `plaintext-modul-projekt-api` 1.0.0 provided |
 | 17.12.2026 | 2920 | Fällig-Feld im Dialog gespeichert, an der Karte als TT.MM.JJJJ. «Board löschen» (ADMIN/ROOT, Rückfrage). Lane-Umschalter ohne Neuladen. Rückfragen haben wieder Ja/Nein (eigener `p:confirmDialog` ohne Knöpfe entfernt). Dialogkopf ohne fremden Titel, Dialog breiter. `board_zeigen`: Zoom aufs Element geht (SVG eingebettet), neu `lane`, `nurDas`, `vollbild`, `abschnitt`, `scrollen`. Karte 2937: `@JsonProperty` durch `@McpToolParam` ersetzt (Jackson-3-Regel der app) |
