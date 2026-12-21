@@ -310,4 +310,133 @@ class BoardFrageServiceTest extends BaseIntegrationTest {
         assertFalse(deckService.boards("TEST").stream().anyMatch(bd -> bd.id == neu));
         assertThrows(RuntimeException.class, () -> deckService.board(neu, "TEST"));
     }
+
+    // ── Karte 2969: Beschreibung von 2957 (Aufbau und Ueberschriften woertlich, Text gekuerzt) ──
+
+    /** Bis und mit der Rückfrage — so stand 2957 am 20.12.2026 um 17:26. */
+    static final String K2957_FRAGE = """
+            ## Auftrag Daniel (20.12.2026, Voice, geglättet) – ASAP, muss heute noch laufen
+            «Auftragstext.»
+
+            ### Ziel
+            - **Normalzustand:** Text.
+
+            ### Fertig (DoD)
+            1. Erster Punkt.
+            2. Zweiter Punkt.
+
+            ## arbeitet daran: claude-z1-12 (claude-z1-12, 20.12.2026)
+
+            claude-z1-12 arbeitet daran.
+
+            ## Nutzermessung Vault (claude-z1-12, 20.12.2026, 17:26)
+
+            | Nutzer | Weg heute |
+            |---|---|
+            | app | öffentlich |
+
+            **Nicht geprüft:** Text.
+
+
+            ## Rückfrage (claude-z1-12, 20.12.2026 17:26)
+
+            Hallo, ein längerer Absatz ohne Zeilenumbruch mit dem Hintergrund. Wie soll es heute laufen? Gilt für Vault und Paperless.
+
+            1. Zuhause immer echt, alle anderen sehen die Attrappe bis du den Knopf drückst. Kein Neustart nötig.
+            2. Überall Attrappe, auch zuhause.
+            3. Heute Option 1 als Übergang, danach Umstellung (Option 2).
+
+            Empfehlung: 3
+
+            ## Umschalter und HA-Schalter vorbereitet (claude-z1-12, 20.12.2026, 17:30)
+
+            - **Umschalter:** Text.
+
+            **Wartet auf:** Entscheid Daniel zur Rückfrage an 2957.
+            """;
+
+    /** Der Entscheid, wie er am 20.12.2026 21:01 per deck append aus dem Chat kam. */
+    static final String K2957_ENTSCHEID = """
+            ## Daniel zum Test (Chat mit dem jumphost, 20.12.2026 21:00)
+            Wortlaut: «Ich teste erst morgen».
+
+            ## Entscheid Daniel (Chat mit dem jumphost, 20.12.2026 21:01)
+            Wortlaut: «C ja». Weg C gilt.
+
+            ## Weg C eingebaut und eingeschaltet, Umlegen vorbereitet (claude-z1-12, 20.12.2026, 21:10)
+
+            **Wann gilt eine Anfrage als «zuhause»?** Nur wenn beides stimmt:
+            1. Erste Bedingung.
+            2. Zweite Bedingung.
+
+            ## Entscheid Daniel (Widget beim jumphost, 20.12.2026 21:34)
+            - Umlegen: «Jetzt gleich».
+            """;
+
+    @Test
+    void karte2957_rueckfrageMitOptionenUndEmpfehlung() {
+        Frage f = BoardFrageService.offeneFrage(K2957_FRAGE).orElseThrow();
+        assertEquals("claude-z1-12", f.agent());
+        assertEquals(LocalDateTime.of(2026, 12, 20, 17, 26), f.zeit());
+        assertEquals(3, f.optionen().size(), f.optionen().toString());
+        assertTrue(f.optionen().get(2).startsWith("Heute Option 1"), f.optionen().toString());
+        assertEquals(3, f.empfehlung());
+        assertTrue(f.frage().startsWith("Hallo,"), f.frage());
+        assertFalse(BoardFrageService.alleBeantwortet(K2957_FRAGE));
+    }
+
+    /** Ursache 2969: Der Chat-Entscheid schliesst die Rückfrage, das Label «Entscheid offen» blieb. */
+    @Test
+    void karte2957_entscheidAusDemChat_istBeantwortet() {
+        String alles = K2957_FRAGE + "\n" + K2957_ENTSCHEID;
+        assertTrue(BoardFrageService.offeneFrage(alles).isEmpty());
+        assertTrue(BoardFrageService.letzteFrage(alles).isPresent(), "das Format selbst ist lesbar");
+        assertTrue(BoardFrageService.alleBeantwortet(alles));
+        assertFalse(BoardFrageService.alleBeantwortet("## Entscheid Daniel (21.12.2026 08:00)\n\nohne Frage"));
+        assertFalse(BoardFrageService.alleBeantwortet(null));
+    }
+
+    @Test
+    void karte2957_deckAppend_labelWechseltAufGefallen() {
+        long cid = deckService.createCard(boardId, stapelId, "Vault-2957", K2957_FRAGE, 0, null, "TEST").id;
+        deckService.setLabel(cid, BoardFrageService.LABEL_OFFEN, BoardFrageService.FARBE_OFFEN, "TEST");
+        List<OffeneFrage> offene = frageService.offeneFragen(boardId, "TEST");
+        assertEquals(1, offene.size());
+        assertEquals(3, offene.get(0).frage().optionen().size());
+
+        deckService.appendDescription(cid, K2957_ENTSCHEID, "TEST");
+
+        CardJson karte = deckService.card(cid, "TEST");
+        assertFalse(karte.labels.stream().anyMatch(l -> BoardFrageService.LABEL_OFFEN.equals(l.title)),
+                karte.labels.toString());
+        assertTrue(karte.labels.stream().anyMatch(l -> BoardFrageService.LABEL_GEFALLEN.equals(l.title)),
+                karte.labels.toString());
+        assertTrue(frageService.offeneFragen(boardId, "TEST").isEmpty());
+    }
+
+    /** deck append schreibt per PUT die ganze Beschreibung (updateCard) — derselbe Labelwechsel. */
+    @Test
+    void karte2957_updateCard_labelWechseltAufGefallen() {
+        long cid = deckService.createCard(boardId, stapelId, "Vault-2957", K2957_FRAGE, 0, null, "TEST").id;
+        deckService.setLabel(cid, BoardFrageService.LABEL_OFFEN, BoardFrageService.FARBE_OFFEN, "TEST");
+
+        deckService.updateCard(boardId, stapelId, cid, null, K2957_FRAGE + "\nnur Nachtrag", null, null, "TEST");
+        assertTrue(deckService.card(cid, "TEST").labels.stream()
+                .anyMatch(l -> BoardFrageService.LABEL_OFFEN.equals(l.title)), "ohne Entscheid bleibt offen");
+
+        deckService.updateCard(boardId, stapelId, cid, null, K2957_FRAGE + "\n" + K2957_ENTSCHEID, null, null, "TEST");
+        CardJson karte = deckService.card(cid, "TEST");
+        assertFalse(karte.labels.stream().anyMatch(l -> BoardFrageService.LABEL_OFFEN.equals(l.title)));
+        assertTrue(karte.labels.stream().anyMatch(l -> BoardFrageService.LABEL_GEFALLEN.equals(l.title)));
+    }
+
+    /** Altlast: Label «Entscheid offen» an einer beantworteten Karte erscheint nicht mehr als «nicht lesbar». */
+    @Test
+    void karte2957_altesLabel_nichtMehrInDerListe() {
+        long cid = deckService.createCard(boardId, stapelId, "Vault-2957", K2957_FRAGE + "\n" + K2957_ENTSCHEID,
+                0, null, "TEST").id;
+        deckService.setLabel(cid, BoardFrageService.LABEL_OFFEN, BoardFrageService.FARBE_OFFEN, "TEST");
+
+        assertTrue(frageService.offeneFragen(boardId, "TEST").isEmpty());
+    }
 }

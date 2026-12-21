@@ -158,6 +158,8 @@ public class BoardFrageService {
         return cardRepository.findByBoardId(boardId).stream()
                 .filter(k -> !k.isArchived())
                 .filter(k -> k.getLabels().stream().anyMatch(l -> LABEL_OFFEN.equals(l.getTitle())))
+                // Karte 2969: Label aus der Zeit vor dem Nachziehen, Rückfrage laengst beantwortet
+                .filter(k -> !alleBeantwortet(k.getDescription()))
                 .toList();
     }
 
@@ -255,6 +257,23 @@ public class BoardFrageService {
             }
         }
         return offen;
+    }
+
+    /**
+     * Karte 2969: Die Beschreibung hat mindestens eine Rückfrage, und jede ist durch einen
+     * Abschnitt «## Entscheid…» beantwortet — auch wenn dieser nicht ueber die Seite kam
+     * (Chat, Widget, deck append). Dann gehoert das Label «Entscheid gefallen» an die Karte.
+     */
+    static boolean alleBeantwortet(String beschreibung) {
+        if (beschreibung == null || !offeneKoepfe(beschreibung).isEmpty()) {
+            return false;
+        }
+        for (String z : beschreibung.split("\n")) {
+            if (KOPF.matcher(z).matches()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static Optional<Frage> frageAb(String[] zeilen, int start) {

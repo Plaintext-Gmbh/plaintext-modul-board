@@ -53,6 +53,11 @@ oder in der Webapp mit einem Tipp:
   keine Rückfrage der Karte mehr offen ist; `Entscheid gefallen` kommt mit jeder Antwort.
   Grenze: Eine alte Rückfrage, die nie einen Abschnitt `## Entscheid…` bekam, gilt als offen und
   erscheint nach der nächsten Antwort wieder auf der Seite.
+- **Entscheid ausserhalb der Seite** (Karte 2969): Kommt der Abschnitt `## Entscheid…` per
+  `deck append` oder MCP (Chat, Widget), wechselt das Label beim Schreiben der Beschreibung
+  ebenso auf `Entscheid gefallen`, sobald keine Rückfrage der Karte mehr offen ist. Eine Karte
+  mit altem Label `Entscheid offen`, deren Rückfragen alle beantwortet sind, erscheint nicht
+  mehr auf der Seite (vorher: «Rückfrage nicht lesbar»).
 - **Pushover-Sammler** (PlaintextCron, Takt jede Minute): sendet gesammelt höchstens alle
   `board.pushover.intervall_min` Minuten (Vorgabe 30) eine Nachricht «n offene Entscheide» mit
   Link, nachts nicht (Ruhezeit `board.pushover.ruhe_von`–`ruhe_bis`, Vorgabe 22:00–07:00) —
