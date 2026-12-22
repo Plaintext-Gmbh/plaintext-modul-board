@@ -406,7 +406,7 @@
                                                  styleClass="ui-button-outlined"
                                                  rendered="#{boardBean.detailKarteId != null and ziel.id != boardBean.detailStackId}"/>
                             </ui:repeat>
-                            <p:commandButton value="#{i18n.t('Schließen')}" icon="pi pi-times"
+                            <p:commandButton value="#{i18n.t('Schliessen')}" icon="pi pi-times"
                                              action="#{boardBean.schliessen()}" process="@this"
                                              oncomplete="PF('karteDlg').hide()" update=":bf:spalten"
                                              styleClass="ui-button-outlined"/>
