@@ -4,6 +4,7 @@ Neueste oben, ein Eintrag je PR. Ältere Änderungen stehen im Git-Verlauf.
 
 | Datum | Karte | Änderung |
 |-------|-------|----------|
+| 22.12.2026 | 2969 | Korrektur: «Entscheid gefallen» nur, wenn genau diese Änderung der Beschreibung die letzte offene Rückfrage beantwortet (vorher bei jedem Nachtrag). Karten mit «Entscheid offen» erscheinen immer auf der Seite «Entscheide», auch bei einer Frage in freiem Format |
 | 22.12.2026 | 3015 | Ein technischer Entscheid schliesst keine Rückfrage an Daniel mehr: Ohne `Zur Rückfrage (<agent>, <zeit>)` zählt nur `## Entscheid Daniel`, mit dieser Zeile schliesst jeder Entscheid genau die genannte Rückfrage. Vorher schloss jede Überschrift `## Entscheid…` die jüngste offene |
 | 21.12.2026 | 2969 | Entscheid per `deck append` oder MCP (Chat, Widget): Label wechselt beim Schreiben der Beschreibung auf «Entscheid gefallen», sobald keine Rückfrage mehr offen ist. Beantwortete Karten mit altem Label «Entscheid offen» erscheinen nicht mehr als «Rückfrage nicht lesbar» auf der Seite «Entscheide» |
 | 19.12.2026 | 2941 | Mehrere Rückfragen an einer Karte: ein `## Entscheid…` beantwortet die jüngste davor offene Rückfrage; «Entscheid offen» bleibt, bis keine mehr offen ist. Seite und Kartendialog zeigen die jüngste offene Frage, der Entscheid nennt sie mit `Zur Rückfrage (<agent>, <zeit>)` |

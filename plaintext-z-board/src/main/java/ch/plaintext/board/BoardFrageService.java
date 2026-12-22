@@ -162,8 +162,6 @@ public class BoardFrageService {
         return cardRepository.findByBoardId(boardId).stream()
                 .filter(k -> !k.isArchived())
                 .filter(k -> k.getLabels().stream().anyMatch(l -> LABEL_OFFEN.equals(l.getTitle())))
-                // Karte 2969: Label aus der Zeit vor dem Nachziehen, Rückfrage laengst beantwortet
-                .filter(k -> !alleBeantwortet(k.getDescription()))
                 .toList();
     }
 
