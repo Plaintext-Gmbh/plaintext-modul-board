@@ -47,13 +47,15 @@ oder in der Webapp mit einem Tipp:
   «Entscheid senden» → Abschnitt `## Entscheid Daniel (<zeit>)` mit `Option n: <Text>` in der
   Karte, Label wechselt auf `Entscheid gefallen`. Derselbe Block steckt im Kartendialog; dort
   sind neu auch Labels und Fälligkeit editierbar.
-- **Mehrere Fragen an einer Karte** (Karte 2941): Ein Abschnitt `## Entscheid…` beantwortet die
-  jüngste davor noch offene Rückfrage. Seite und Kartendialog zeigen die jüngste offene Frage;
-  der Entscheid nennt sie mit `Zur Rückfrage (<agent>, <zeit>)`. `Entscheid offen` bleibt, bis
+- **Mehrere Fragen an einer Karte** (Karten 2941, 3015): Ein Abschnitt `## Entscheid…` mit der Zeile
+  `Zur Rückfrage (<agent>, <zeit>)` beantwortet genau diese Rückfrage. Ohne diese Zeile beantwortet
+  nur `## Entscheid Daniel` (auch `## Entscheide Daniel`) die jüngste davor noch offene; andere
+  Entscheide, zum Beispiel `## Entscheid im Auftrag Daniels`, lassen sie offen.
+  Seite und Kartendialog zeigen die jüngste offene Frage; der Entscheid nennt sie mit `Zur Rückfrage (<agent>, <zeit>)`. `Entscheid offen` bleibt, bis
   keine Rückfrage der Karte mehr offen ist; `Entscheid gefallen` kommt mit jeder Antwort.
-  Grenze: Eine alte Rückfrage, die nie einen Abschnitt `## Entscheid…` bekam, gilt als offen und
+  Grenze: Eine alte Rückfrage, die nie einen solchen Entscheid bekam, gilt als offen und
   erscheint nach der nächsten Antwort wieder auf der Seite.
-- **Entscheid ausserhalb der Seite** (Karte 2969): Kommt der Abschnitt `## Entscheid…` per
+- **Entscheid ausserhalb der Seite** (Karte 2969): Kommt der Entscheid per
   `deck append` oder MCP (Chat, Widget), wechselt das Label beim Schreiben der Beschreibung
   ebenso auf `Entscheid gefallen`, sobald keine Rückfrage der Karte mehr offen ist. Eine Karte
   mit altem Label `Entscheid offen`, deren Rückfragen alle beantwortet sind, erscheint nicht
