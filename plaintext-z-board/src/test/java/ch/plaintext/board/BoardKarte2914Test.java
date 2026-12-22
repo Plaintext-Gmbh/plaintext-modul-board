@@ -33,11 +33,15 @@ class BoardKarte2914Test extends BaseIntegrationTest {
     long done;
     long karte;
 
+    @Autowired
+    BoardLabelRepository labelRepository;
+
     @BeforeEach
     void setup() {
         cardRepository.deleteAll();
         tagRepository.deleteAll();
         stackRepository.deleteAll();
+        labelRepository.deleteAll();
         boardRepository.deleteAll();
         boardId = service.createBoard("Backlog", "TEST").id;
         todo = service.createStack(boardId, "todo", "TEST").id;

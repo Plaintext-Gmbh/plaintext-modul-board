@@ -82,7 +82,10 @@ class BoardImportTest extends BaseIntegrationTest {
         stackRepository.deleteAll();
         labelRepository.deleteAll();
         boardRepository.deleteAll();
+        setupEigenesBoard();
+    }
 
+    private void setupEigenesBoard() {
         Board b = new Board();
         b.setTitle("Plaintext-Backlog");
         b.setMandat("test");
@@ -172,5 +175,31 @@ class BoardImportTest extends BaseIntegrationTest {
                 .post("/api/deck/v1/boards/" + fremd.getId() + "/import/cards")
                 .then().statusCode(404);
         assertTrue(cardRepository.findById(2193L).isEmpty());
+    }
+
+    /** Karte 3052: eine bestehende Karte eines anderen Mandats bleibt samt Kommentaren unberührt. */
+    @Test
+    void importLaesstKarteEinesAnderenMandatsInRuhe() {
+        given().contentType(ContentType.JSON).header("Authorization", "Bearer test-token")
+                .body(importPayload())
+                .post("/api/deck/v1/boards/" + boardId + "/import/cards")
+                .then().statusCode(200);
+        long anderes = boardId;
+        Board b = boardRepository.findById(anderes).orElseThrow();
+        b.setMandat("ANDERS");
+        boardRepository.save(b);
+        setupEigenesBoard();
+
+        Map<String, Object> neu = new java.util.HashMap<>(importPayload());
+        neu.put("title", "ersetzt");
+        neu.put("comments", List.of());
+        given().contentType(ContentType.JSON).header("Authorization", "Bearer test-token")
+                .body(neu)
+                .post("/api/deck/v1/boards/" + boardId + "/import/cards")
+                .then().statusCode(404);
+
+        assertEquals("board-modul-kanban-ersetzt-nextcloud-deck", cardRepository.findById(2193L).orElseThrow().getTitle());
+        assertEquals(1, cardRepository.findByBoardId(anderes).size());
+        assertEquals(2, commentRepository.findByCardIdOrderByCreatedDate(2193L).size());
     }
 }

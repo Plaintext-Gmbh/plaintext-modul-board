@@ -41,7 +41,10 @@ public class BoardImportService {
         Board board = zugriff.board(boardId, mandat);
         BoardStack stack = zugriff.stack(boardId, karte.stackId);
         // Karte 2914: auch der Import darf eine bestehende Karte nicht an den Regeln vorbei verschieben
-        zugriff.cardWennVorhanden(karte.id).ifPresent(k -> prozessService.pruefen(k, stack));
+        zugriff.cardWennVorhanden(karte.id).ifPresent(k -> {
+            zugriff.board(k.getBoard().getId(), mandat);
+            prozessService.pruefen(k, stack);
+        });
 
         Timestamp jetzt = Timestamp.from(Instant.now());
         Timestamp angelegt = karte.createdDate == null ? jetzt : Timestamp.from(Instant.parse(karte.createdDate));
