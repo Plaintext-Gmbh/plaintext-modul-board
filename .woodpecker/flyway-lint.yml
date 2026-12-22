@@ -5,7 +5,7 @@
 # Diese Datei ist nur die Verdrahtung, in allen Modul-Repos gleich; Vorlage ist
 # plaintext-modul-vorlage/.woodpecker/flyway-lint.yml (Woodpecker kennt kein include).
 labels:
-  pool: extern  # Karte 3018: Mac- oder Oracle-Agent statt NAS (keine Secrets hier). Rückweg: diese zwei Zeilen entfernen
+  groesse: klein  # Karte 3018: jeder Agent, Mac und Oracle zuerst, das NAS nur wenn dort kein Platz frei ist
 
 when:
   - event: pull_request
