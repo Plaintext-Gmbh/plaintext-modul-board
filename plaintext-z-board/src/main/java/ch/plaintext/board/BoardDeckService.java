@@ -208,18 +208,21 @@ public class BoardDeckService {
         BoardCard karte = cardById(cardId, mandat);
         String alt = karte.getDescription() == null ? "" : karte.getDescription();
         karte.setDescription(alt.isBlank() ? text : alt + "\n\n" + text);
-        entscheidNachziehen(karte, mandat);
+        entscheidNachziehen(karte, alt, mandat);
         return CardJson.of(karte);
     }
 
     /**
      * Karte 2969: Kommt der Entscheid nicht ueber die Seite «Entscheide», sondern als Abschnitt
-     * per deck append oder MCP (Chat, Widget), wechselt das Label trotzdem auf «Entscheid gefallen».
+     * per deck append oder MCP (Chat, Widget), wechselt das Label trotzdem auf «Entscheid gefallen» —
+     * nur wenn genau diese Aenderung die letzte offene Rückfrage beantwortet. Sonst wuerde jeder
+     * Nachtrag das Label einer Frage in freiem Format abraeumen (Fall 2886).
      */
-    private void entscheidNachziehen(BoardCard karte, String mandat) {
+    private void entscheidNachziehen(BoardCard karte, String alt, String mandat) {
         boolean offen = karte.getLabels().stream()
                 .anyMatch(l -> BoardFrageService.LABEL_OFFEN.equalsIgnoreCase(l.getTitle()));
-        if (!offen || !BoardFrageService.alleBeantwortet(karte.getDescription())) {
+        if (!offen || BoardFrageService.offeneKoepfe(alt).isEmpty()
+                || !BoardFrageService.alleBeantwortet(karte.getDescription())) {
             return;
         }
         removeLabelByTitel(karte.getId(), BoardFrageService.LABEL_OFFEN, mandat);
@@ -258,8 +261,9 @@ public class BoardDeckService {
             karte.setTitle(title);
         }
         if (description != null) {
+            String alt = karte.getDescription();
             karte.setDescription(description);
-            entscheidNachziehen(karte, mandat);
+            entscheidNachziehen(karte, alt, mandat);
         }
         if (order != null) {
             karte.setSortIndex(order);

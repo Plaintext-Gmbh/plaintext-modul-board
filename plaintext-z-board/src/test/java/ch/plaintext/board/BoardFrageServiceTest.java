@@ -485,13 +485,28 @@ class BoardFrageServiceTest extends BaseIntegrationTest {
         assertTrue(karte.labels.stream().anyMatch(l -> BoardFrageService.LABEL_GEFALLEN.equals(l.title)));
     }
 
-    /** Altlast: Label «Entscheid offen» an einer beantworteten Karte erscheint nicht mehr als «nicht lesbar». */
+    /**
+     * Fall 2886: formelle Rückfrage beantwortet, danach eine Frage in freiem Format und das Label von
+     * Hand. Ein Nachtrag ohne Entscheid darf das Label nicht abraeumen, die Karte bleibt auf der Seite.
+     */
     @Test
-    void karte2957_altesLabel_nichtMehrInDerListe() {
-        long cid = deckService.createCard(boardId, stapelId, "Vault-2957", K2957_FRAGE + "\n" + K2957_ENTSCHEID,
-                0, null, "TEST").id;
+    void karte2886_nachtragOhneEntscheid_labelBleibtUndKarteSichtbar() {
+        String text = K2957_FRAGE + "\n" + K2957_ENTSCHEID + "\n## Korrektur und Frage an Daniel\n\n1. a\n2. b";
+        long cid = deckService.createCard(boardId, stapelId, "NAS-2886", text, 0, null, "TEST").id;
         deckService.setLabel(cid, BoardFrageService.LABEL_OFFEN, BoardFrageService.FARBE_OFFEN, "TEST");
 
-        assertTrue(frageService.offeneFragen(boardId, "TEST").isEmpty());
+        deckService.appendDescription(cid, "## Geparkt (jumphost, 22.12.2026 11:58)\nFrage bleibt offen.", "TEST");
+        nurOffen(cid);
+        deckService.updateCard(boardId, stapelId, cid, null, text + "\n\nNachtrag", null, null, "TEST");
+        nurOffen(cid);
+
+        List<OffeneFrage> offene = frageService.offeneFragen(boardId, "TEST");
+        assertEquals(1, offene.size());
+        assertEquals(null, offene.get(0).frage(), "freies Format: Seite zeigt den Hinweis auf die Karte");
+    }
+
+    private void nurOffen(long cid) {
+        assertEquals(List.of(BoardFrageService.LABEL_OFFEN),
+                deckService.card(cid, "TEST").labels.stream().map(l -> l.title).toList());
     }
 }
