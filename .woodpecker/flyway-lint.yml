@@ -4,6 +4,9 @@
 # guild, schuetu, fwtool). Eine Regeländerung dort wirkt hier ohne Änderung an diesem Repo.
 # Diese Datei ist nur die Verdrahtung, in allen Modul-Repos gleich; Vorlage ist
 # plaintext-modul-vorlage/.woodpecker/flyway-lint.yml (Woodpecker kennt kein include).
+labels:
+  pool: extern  # Karte 3018: Mac- oder Oracle-Agent statt NAS (keine Secrets hier). Rückweg: diese zwei Zeilen entfernen
+
 when:
   - event: pull_request
   - event: manual
