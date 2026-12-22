@@ -16,9 +16,9 @@
     min-height: 44px;
     margin-bottom: 0.5rem;
     padding: 0 0.75rem;
-    background: var(--surface-200, #e9ecef);
-    border-radius: var(--border-radius, 6px);
-    color: var(--text-color, #222);
+    background: var(--pt-flaeche-leise);
+    border-radius: var(--pt-radius);
+    color: var(--pt-text);
     font-weight: 600;
     text-decoration: none;
 }
@@ -34,8 +34,8 @@
 
 .pt-board-spalte {
     flex: 0 0 18rem;
-    background: var(--surface-100, #f4f4f4);
-    border-radius: var(--border-radius, 6px);
+    background: var(--pt-flaeche-leise);
+    border-radius: var(--pt-radius);
     padding: 0.5rem;
 }
 
@@ -48,13 +48,13 @@
 }
 
 .pt-board-wip .pt-board-spaltenkopf {
-    color: var(--red-600, #dc2626);
+    color: var(--pt-status-fehler);
 }
 
 .pt-board-anzahl,
 .pt-board-wip-wert {
     font-weight: 400;
-    color: var(--text-color-secondary, #666);
+    color: var(--pt-text-leise);
 }
 
 .pt-board-karten {
@@ -65,9 +65,9 @@
 }
 
 .pt-board-karte {
-    background: var(--surface-0, #fff);
-    border: 1px solid var(--surface-300, #ddd);
-    border-radius: var(--border-radius, 6px);
+    background: var(--pt-flaeche);
+    border: 1px solid var(--pt-flaeche-rand);
+    border-radius: var(--pt-radius);
     padding: 0.5rem;
     cursor: grab;
     /* Karte 2859: langer Druck hebt an — ohne Kontextmenue/Textauswahl von iOS */
@@ -79,7 +79,9 @@
     opacity: 0.5;
 }
 
-.pt-board-kartentitel {
+.ui-commandlink.pt-board-kartentitel,
+.ui-commandlink.pt-board-kartentitel:hover {
+    color: var(--pt-text);
     font-weight: 600;
     text-decoration: none;
 }
@@ -101,11 +103,11 @@
 
 .pt-board-datum {
     font-size: 0.8em;
-    color: var(--text-color-secondary, #666);
+    color: var(--pt-text-leise);
 }
 
 .pt-board-spalte.pt-board-ziel {
-    outline: 2px dashed var(--primary-color, #3b82f6);
+    outline: 2px dashed var(--pt-akzent);
     outline-offset: 2px;
 }
 
@@ -135,7 +137,7 @@
 
 .pt-board-leer {
     padding: 2rem;
-    color: var(--text-color-secondary, #666);
+    color: var(--pt-text-leise);
 }
 
 .pt-board-detail-feld {
@@ -148,15 +150,15 @@
 }
 
 .pt-board-vorschau {
-    border: 1px solid var(--surface-300, #ddd);
-    border-radius: var(--border-radius, 6px);
+    border: 1px solid var(--pt-flaeche-rand);
+    border-radius: var(--pt-radius);
     padding: 0.75rem;
     min-height: 3rem;
     overflow-x: auto;
 }
 
 .pt-board-kommentar {
-    border-left: 3px solid var(--surface-300, #ddd);
+    border-left: 3px solid var(--pt-flaeche-rand);
     padding-left: 0.6rem;
     margin: 0.5rem 0;
 }
@@ -164,7 +166,7 @@
 .pt-board-kommentar-meta {
     display: block;
     font-size: 0.8em;
-    color: var(--text-color-secondary, #666);
+    color: var(--pt-text-leise);
 }
 
 .pt-board-kommentar-neu {
@@ -191,8 +193,8 @@
     grid-template-columns: 1fr auto;
     gap: 0.25rem 0.5rem;
     padding: 0.75rem;
-    background: var(--surface-100, #f4f4f4);
-    border-radius: var(--border-radius, 6px);
+    background: var(--pt-flaeche-leise);
+    border-radius: var(--pt-radius);
     text-decoration: none;
     color: inherit;
 }
@@ -202,13 +204,13 @@
 }
 
 .pt-board-wip .pt-board-uebersicht-titel {
-    color: var(--red-600, #dc2626);
+    color: var(--pt-status-fehler);
 }
 
 .pt-board-balken {
     grid-column: 1 / -1;
     height: 0.4rem;
-    background: var(--surface-300, #ddd);
+    background: var(--pt-flaeche-rand);
     border-radius: 999px;
     overflow: hidden;
 }
@@ -216,17 +218,17 @@
 .pt-board-balken > span {
     display: block;
     height: 100%;
-    background: var(--primary-color, #3b82f6);
+    background: var(--pt-akzent);
 }
 
 /* Langer Druck (board.js): Karte haengt am Finger, Seite scrollt nicht */
 .pt-board-karte.pt-board-touch {
     opacity: 0.6;
-    outline: 2px solid var(--primary-color, #3b82f6);
+    outline: 2px solid var(--pt-akzent);
 }
 
 .pt-board-karte.pt-board-davor {
-    box-shadow: 0 -3px 0 var(--primary-color, #3b82f6);
+    box-shadow: 0 -3px 0 var(--pt-akzent);
 }
 
 .pt-board-bild-knopf {
@@ -293,14 +295,14 @@
 
 .pt-entscheide-leer {
     padding: 2rem;
-    color: var(--text-color-secondary, #666);
+    color: var(--pt-text-leise);
     text-align: center;
 }
 
 .pt-entscheid {
-    background: var(--surface-0, #fff);
-    border: 1px solid var(--surface-300, #ddd);
-    border-radius: var(--border-radius, 6px);
+    background: var(--pt-flaeche);
+    border: 1px solid var(--pt-flaeche-rand);
+    border-radius: var(--pt-radius);
     padding: 1rem;
 }
 
@@ -318,7 +320,7 @@
 
 .pt-entscheid-meta {
     font-size: 0.8em;
-    color: var(--text-color-secondary, #666);
+    color: var(--pt-text-leise);
 }
 
 .pt-entscheid-frage {
@@ -331,12 +333,12 @@
     display: inline-block;
     font-size: 0.85em;
     font-weight: 600;
-    color: var(--primary-color, #3b82f6);
+    color: var(--pt-akzent);
     margin-bottom: 0.4rem;
 }
 
 .pt-entscheid-unlesbar {
-    color: var(--text-color-secondary, #666);
+    color: var(--pt-text-leise);
     font-style: italic;
 }
 
@@ -354,16 +356,16 @@
     flex: 1;
     min-height: 44px;
     padding: 0.5rem 0.75rem;
-    border: 1px solid var(--surface-300, #ddd);
-    border-radius: var(--border-radius, 6px);
-    background: var(--surface-0, #fff);
+    border: 1px solid var(--pt-flaeche-rand);
+    border-radius: var(--pt-radius);
+    background: var(--pt-flaeche);
     cursor: pointer;
     white-space: normal;
 }
 
 .pt-entscheid-optionen .ui-radiobutton-label.ui-state-active {
-    border-color: var(--primary-color, #3b82f6);
-    background: var(--primary-50, #eff6ff);
+    border-color: var(--pt-akzent);
+    background: var(--pt-akzent-leise);
     font-weight: 600;
 }
 
@@ -381,8 +383,8 @@
 .pt-board-datum-input {
     min-height: 44px;
     padding: 0.4rem 0.6rem;
-    border: 1px solid var(--surface-300, #ddd);
-    border-radius: var(--border-radius, 6px);
+    border: 1px solid var(--pt-flaeche-rand);
+    border-radius: var(--pt-radius);
     font: inherit;
 }
 
@@ -399,22 +401,22 @@
 .pt-board-label-schalter.ui-button {
     border-width: 2px;
     background: transparent;
-    color: var(--text-color, #222);
+    color: var(--pt-text);
 }
 
 .pt-board-label-schalter.pt-board-label-an.ui-button {
-    background: var(--primary-50, #eff6ff);
+    background: var(--pt-akzent-leise);
     font-weight: 700;
 }
 
 /* Karte 2881: Tags — schlichte Text-Chips ohne Farbe, bewusst unterschiedlich zu den Labels */
 .pt-board-tag {
     display: inline-block;
-    background: var(--surface-100, #f1f3f5);
+    background: var(--pt-flaeche-leise);
     border-radius: 999px;
     padding: 0 0.5rem;
     font-size: 0.8em;
-    color: var(--text-color-secondary, #555);
+    color: var(--pt-text-leise);
 }
 
 .pt-board-tag-schalter .ui-button-text {
@@ -422,15 +424,15 @@
 }
 
 .pt-board-tag-schalter.ui-button {
-    border: 1px dashed var(--surface-400, #bbb);
+    border: 1px dashed var(--pt-flaeche-rand);
     background: transparent;
-    color: var(--text-color-secondary, #555);
+    color: var(--pt-text-leise);
 }
 
 .pt-board-tag-schalter.pt-board-tag-an.ui-button {
     border-style: solid;
-    background: var(--surface-100, #f1f3f5);
-    color: var(--text-color, #222);
+    background: var(--pt-flaeche-leise);
+    color: var(--pt-text);
     font-weight: 700;
 }
 
@@ -455,8 +457,8 @@
 .pt-board-drawio img {
     max-width: 100%;
     height: auto;
-    border: 1px solid var(--surface-300, #ddd);
-    border-radius: var(--border-radius, 6px);
+    border: 1px solid var(--pt-flaeche-rand);
+    border-radius: var(--pt-radius);
     background: #fff;
 }
 
@@ -469,7 +471,7 @@
     list-style: none;
     margin: 0;
     padding: 0 0 0 1rem;
-    border-left: 3px solid var(--surface-300, #ddd);
+    border-left: 3px solid var(--pt-flaeche-rand);
 }
 
 .pt-board-verlauf li {
@@ -496,7 +498,7 @@
 
 .pt-board-verlauf-zeit {
     font-variant-numeric: tabular-nums;
-    color: var(--text-color-secondary, #666);
+    color: var(--pt-text-leise);
     margin-right: 0.5rem;
 }
 
@@ -510,7 +512,7 @@
     display: inline-block;
     margin-left: 0.5rem;
     font-size: 0.85rem;
-    color: var(--text-color-secondary, #666);
+    color: var(--pt-text-leise);
 }
 
 /* Karte 2914: Board einrichten (Spalten, Prozesse) */
@@ -523,8 +525,8 @@
 }
 
 .pt-board-prozess {
-    border: 1px solid var(--surface-300, #ddd);
-    border-radius: var(--border-radius, 6px);
+    border: 1px solid var(--pt-flaeche-rand);
+    border-radius: var(--pt-radius);
     padding: 0.75rem;
     margin-bottom: 0.75rem;
 }
@@ -544,18 +546,18 @@
     font-size: 0.75rem;
     padding: 0 0.4rem;
     border-radius: 0.25rem;
-    background: var(--primary-color, #4caf50);
-    color: var(--primary-color-text, #fff);
+    background: var(--pt-akzent);
+    color: var(--pt-akzent-text);
 }
 
 .pt-board-live {
-    outline: 3px solid var(--primary-color, #4caf50);
+    outline: 3px solid var(--pt-akzent);
     outline-offset: 2px;
 }
 
 .pt-briefing {
-    border: 1px solid var(--surface-300, #ddd);
-    border-radius: var(--border-radius, 6px);
+    border: 1px solid var(--pt-flaeche-rand);
+    border-radius: var(--pt-radius);
     padding: 1rem;
     margin-bottom: 1rem;
 }

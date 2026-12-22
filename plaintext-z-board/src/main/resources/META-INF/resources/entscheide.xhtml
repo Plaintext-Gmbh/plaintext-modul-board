@@ -1,6 +1,7 @@
 <ui:composition xmlns:h="http://java.sun.com/jsf/html"
                 xmlns:ui="http://java.sun.com/jsf/facelets"
                 xmlns:p="http://primefaces.org/ui"
+                xmlns:pt="http://plaintext.ch/ui"
                 xmlns:f="http://xmlns.jcp.org/jsf/core"
                 xmlns="http://www.w3.org/1999/xhtml"
                 template="/includes/template.xhtml">
@@ -23,6 +24,7 @@
                  mit 403 abgewiesen (JsfAjaxAwareAccessDeniedHandler). Muster: board.xhtml. -->
             <input type="hidden" name="_csrf" value="#{_csrf.token}"/>
             <h:outputStylesheet library="board" name="board.css"/>
+            <pt:seitenkopf titel="#{i18n.t('Entscheide')}"/>
 
             <h:panelGroup layout="block" rendered="#{entscheideBean.boardTitel == null}"
                           styleClass="pt-board-leer">

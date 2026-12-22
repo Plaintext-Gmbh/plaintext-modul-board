@@ -1,6 +1,7 @@
 <ui:composition xmlns:h="http://java.sun.com/jsf/html"
                 xmlns:ui="http://java.sun.com/jsf/facelets"
                 xmlns:p="http://primefaces.org/ui"
+                xmlns:pt="http://plaintext.ch/ui"
                 xmlns:f="http://xmlns.jcp.org/jsf/core"
                 xmlns:a="jakarta.faces.passthrough"
                 xmlns="http://www.w3.org/1999/xhtml"
@@ -24,6 +25,7 @@
             <input type="hidden" name="_csrf" value="#{_csrf.token}"/>
             <h:outputStylesheet library="board" name="board.css"/>
             <h:outputScript library="board" name="board.js" target="body"/>
+            <pt:seitenkopf titel="#{i18n.t('Board')}"/>
             <!-- Betrachter des drawio-Moduls (Karte 2915); fehlt das Modul (404), bleiben die Bilder wie bisher -->
             <script src="#{request.contextPath}/nosec/drawio/betrachter.js" defer="defer"></script>
 
