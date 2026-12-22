@@ -1,7 +1,10 @@
-# Bau und Tests (Karte 2193). Laeuft im LAN-Runner, weil maven.plaintext.ch nur dort erreichbar ist.
+# Bau und Tests (Karte 2193). Laeuft auf Mac oder Oracle; beide erreichen maven.plaintext.ch (Karte 3018).
 # Keine Secrets: Lesen aus Reposilite braucht keine Anmeldung.
 # PostgreSQL als Service: die Integrationstests erwarten DB_HOST/DB_PORT (Vorgabe plaintext-config/plaintext-root/compose.yaml,
 # lokaler Standard localhost:5434). Im Runner-Pod ist der Dienst unter seinem Namen erreichbar — nicht localhost.
+labels:
+  pool: extern  # Karte 3018: Mac- oder Oracle-Agent statt NAS (keine Secrets hier). Rückweg: diese zwei Zeilen entfernen
+
 when:
   - event: pull_request
   - event: manual
