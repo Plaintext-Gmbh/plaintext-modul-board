@@ -58,6 +58,10 @@ public class BoardFrageService {
 
     private static final Pattern KOPF = Pattern.compile(
             "^## Rückfrage \\((.+)\\, (\\d{2}\\.\\d{2}\\.\\d{4} \\d{2}:\\d{2})\\)\\s*$");
+    private static final Pattern BEZUG = Pattern.compile(
+            "^Zur Rückfrage \\((.+?), (\\d{2}\\.\\d{2}\\.\\d{4} \\d{2}:\\d{2})\\).*$");
+    /** Nur Daniels Entscheid gilt ohne Bezug; «Entscheid im Auftrag Daniels» oder «Entscheid jumphost» nicht. */
+    private static final Pattern ENTSCHEID_DANIEL = Pattern.compile("^## Entscheide? Daniel\\b.*$");
     private static final Pattern OPTION = Pattern.compile("^(\\d{1,2})\\.\\s+(.+)$");
     private static final Pattern EMPFEHLUNG = Pattern.compile("^[Ee]mpfehlung:\\s*(\\d{1,2})\\s*$");
     private static final int MAX_OPTIONEN = 9;
@@ -238,10 +242,10 @@ public class BoardFrageService {
     }
 
     /**
-     * Zeilennummern der unbeantworteten Rückfrage-Koepfe, aelteste zuerst. Ein Abschnitt
-     * «## Entscheid…» beantwortet die juengste davor noch offene Rückfrage (Stapel): so gilt
-     * eine Antwort wie bisher der Frage direkt davor, und bei zwei offenen Fragen bleibt nach der
-     * ersten Antwort die andere offen.
+     * Zeilennummern der unbeantworteten Rückfrage-Koepfe, aelteste zuerst (Karte 3015): Ein Abschnitt
+     * «## Entscheid…» mit der Zeile «Zur Rückfrage (<agent>, <zeit>)» beantwortet genau diese
+     * Rückfrage. Ohne Bezug beantwortet nur «## Entscheid Daniel» die juengste davor noch offene;
+     * jeder andere Entscheid ist technisch und laesst Daniels Fragen stehen.
      */
     static List<Integer> offeneKoepfe(String beschreibung) {
         List<Integer> offen = new ArrayList<>();
@@ -252,16 +256,38 @@ public class BoardFrageService {
         for (int i = 0; i < zeilen.length; i++) {
             if (KOPF.matcher(zeilen[i]).matches()) {
                 offen.add(i);
-            } else if (zeilen[i].startsWith("## Entscheid") && !offen.isEmpty()) {
-                offen.remove(offen.size() - 1);
+            } else if (zeilen[i].startsWith("## Entscheid")) {
+                int beantwortet = beantworteteFrage(zeilen, i, offen);
+                if (beantwortet >= 0) {
+                    offen.remove(beantwortet);
+                }
             }
         }
         return offen;
     }
 
+    /** Index in {@code offen}, den der Entscheid ab Zeile {@code entscheid} beantwortet, sonst -1. */
+    private static int beantworteteFrage(String[] zeilen, int entscheid, List<Integer> offen) {
+        for (int i = entscheid + 1; i < zeilen.length && !zeilen[i].startsWith("## "); i++) {
+            Matcher bezug = BEZUG.matcher(zeilen[i]);
+            if (!bezug.matches()) {
+                continue;
+            }
+            for (int j = offen.size() - 1; j >= 0; j--) {
+                Matcher kopf = KOPF.matcher(zeilen[offen.get(j)]);
+                if (kopf.matches() && kopf.group(1).trim().equals(bezug.group(1).trim())
+                        && kopf.group(2).equals(bezug.group(2))) {
+                    return j;
+                }
+            }
+            return -1;
+        }
+        return ENTSCHEID_DANIEL.matcher(zeilen[entscheid]).matches() ? offen.size() - 1 : -1;
+    }
+
     /**
      * Karte 2969: Die Beschreibung hat mindestens eine Rückfrage, und jede ist durch einen
-     * Abschnitt «## Entscheid…» beantwortet — auch wenn dieser nicht ueber die Seite kam
+     * Entscheid beantwortet ({@link #offeneKoepfe}) — auch wenn dieser nicht ueber die Seite kam
      * (Chat, Widget, deck append). Dann gehoert das Label «Entscheid gefallen» an die Karte.
      */
     static boolean alleBeantwortet(String beschreibung) {

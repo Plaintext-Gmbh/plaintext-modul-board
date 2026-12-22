@@ -396,6 +396,61 @@ class BoardFrageServiceTest extends BaseIntegrationTest {
         assertFalse(BoardFrageService.alleBeantwortet(null));
     }
 
+    static final String Q_ALT = BoardFrageService.frageAbschnitt("claude-z2-07",
+            LocalDateTime.of(2026, 12, 22, 7, 2), "Konten?", List.of("a", "b"), 1) + "\n\n";
+    static final String Q_NEU = BoardFrageService.frageAbschnitt("claude-m1-50",
+            LocalDateTime.of(2026, 12, 22, 7, 21), "Buchungen?", List.of("x", "y"), 1) + "\n\n";
+
+    /** Karte 3015: Der jumphost trug in 2976 technische Entscheide ein, Daniels Frage verschwand. */
+    @Test
+    void karte3015_technischerEntscheidOhneBezug_schliesstNicht() {
+        for (String kopf : List.of("## Entscheid im Auftrag Daniels: Dubletten (jumphost, 22.12.2026 07:04)",
+                "## Entscheid jumphost zum Merge (claude-z2-07, 21.12.2026 15:52)",
+                "## Entscheid umgesetzt (clau-052, 13.12.2026)")) {
+            String text = Q_ALT + kopf + "\nArchivieren bleibt an.";
+            assertEquals("Konten?", BoardFrageService.offeneFrage(text).orElseThrow().frage(), kopf);
+            assertFalse(BoardFrageService.alleBeantwortet(text), kopf);
+        }
+    }
+
+    @Test
+    void karte3015_entscheidDaniel_schliesstAuchOhneBezug() {
+        for (String kopf : List.of("## Entscheid Daniel (22.12.2026 07:33)",
+                "## Entscheid Daniel 22.12.2026 07:33 (Widget)", "## Entscheide Daniel (22.12.2026, Voice)")) {
+            assertTrue(BoardFrageService.alleBeantwortet(Q_ALT + kopf + "\n\nOption 1: a"), kopf);
+        }
+    }
+
+    @Test
+    void karte3015_bezug_schliesstGenauDieGenannteFrage() {
+        for (String kopf : List.of("## Entscheid im Auftrag Daniels (jumphost, 22.12.2026 07:30)",
+                "## Entscheid Daniel (22.12.2026 07:33)")) {
+            String zuAlt = Q_ALT + Q_NEU + kopf + "\n\nZur Rückfrage (claude-z2-07, 22.12.2026 07:02): Option 1";
+            assertEquals(1, BoardFrageService.offeneKoepfe(zuAlt).size(), kopf);
+            assertEquals("Buchungen?", BoardFrageService.offeneFrage(zuAlt).orElseThrow().frage(), kopf);
+            String unbekannt = Q_ALT + Q_NEU + kopf + "\n\nZur Rückfrage (claude-z2-07, 22.12.2026 07:03)";
+            assertEquals(2, BoardFrageService.offeneKoepfe(unbekannt).size(), kopf);
+        }
+        // der Bezug zählt nur im eigenen Abschnitt
+        assertEquals(1, BoardFrageService.offeneKoepfe(Q_ALT + "## Entscheid jumphost\n\nMerge.\n\n## Stand\n"
+                + "Zur Rückfrage (claude-z2-07, 22.12.2026 07:02)").size());
+    }
+
+    @Test
+    void karte3015_deckAppend_technischerEntscheidLaesstLabelStehen() {
+        long cid = deckService.createCard(boardId, stapelId, "Postkonto-2976", Q_ALT, 0, null, "TEST").id;
+        deckService.setLabel(cid, BoardFrageService.LABEL_OFFEN, BoardFrageService.FARBE_OFFEN, "TEST");
+
+        deckService.appendDescription(cid, "## Entscheid im Auftrag Daniels: mailbox#17 (jumphost, 22.12.2026 07:12)", "TEST");
+        assertEquals("Konten?", frageService.offeneFragen(boardId, "TEST").get(0).frage().frage());
+
+        deckService.appendDescription(cid, "## Entscheid im Auftrag Daniels (jumphost, 22.12.2026 07:30)\n"
+                + "Zur Rückfrage (claude-z2-07, 22.12.2026 07:02)", "TEST");
+        assertTrue(frageService.offeneFragen(boardId, "TEST").isEmpty());
+        assertTrue(deckService.card(cid, "TEST").labels.stream()
+                .anyMatch(l -> BoardFrageService.LABEL_GEFALLEN.equals(l.title)));
+    }
+
     @Test
     void karte2957_deckAppend_labelWechseltAufGefallen() {
         long cid = deckService.createCard(boardId, stapelId, "Vault-2957", K2957_FRAGE, 0, null, "TEST").id;
