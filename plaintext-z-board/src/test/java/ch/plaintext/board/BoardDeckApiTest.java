@@ -18,10 +18,12 @@ import org.springframework.context.annotation.Primary;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.NoSuchElementException;
 
 import static io.restassured.RestAssured.given;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -61,6 +63,8 @@ class BoardDeckApiTest extends BaseIntegrationTest {
     @LocalServerPort
     int port;
 
+    @Autowired
+    BoardDeckService service;
     @Autowired
     BoardRepository boardRepository;
     @Autowired
@@ -202,6 +206,14 @@ class BoardDeckApiTest extends BaseIntegrationTest {
         fremd.setMandat("ANDERS");
         fremd = boardRepository.save(fremd);
         api().get("/api/deck/v1/boards/" + fremd.getId()).then().statusCode(404);
+
+        // Karte 3052: auch die Kartenliste und das Anlegen (mit Board- oder nur mit Stapel-Id)
+        long stapel = stapel(fremd, "todo", 0);
+        String karten = "/api/deck/v1/boards/" + fremd.getId() + "/stacks/" + stapel + "/cards";
+        api().get(karten).then().statusCode(404);
+        api().body(Map.of("title", "x")).post(karten).then().statusCode(404);
+        assertThrows(NoSuchElementException.class, () -> service.createCard(stapel, "x", null, null, null, "test"));
+        assertEquals(0, cardRepository.count());
     }
 
     /**
