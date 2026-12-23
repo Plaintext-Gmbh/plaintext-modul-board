@@ -7,6 +7,7 @@ import ch.plaintext.boot.BaseIntegrationTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.util.List;
 import java.util.NoSuchElementException;
@@ -18,31 +19,18 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class BoardKarte2914Test extends BaseIntegrationTest {
 
     @Autowired
+    JdbcTemplate jdbc;
+    @Autowired
     BoardDeckService service;
-    @Autowired
-    BoardRepository boardRepository;
-    @Autowired
-    BoardStackRepository stackRepository;
-    @Autowired
-    BoardCardRepository cardRepository;
-    @Autowired
-    BoardTagRepository tagRepository;
 
     long boardId;
     long todo;
     long done;
     long karte;
 
-    @Autowired
-    BoardLabelRepository labelRepository;
-
     @BeforeEach
     void setup() {
-        cardRepository.deleteAll();
-        tagRepository.deleteAll();
-        stackRepository.deleteAll();
-        labelRepository.deleteAll();
-        boardRepository.deleteAll();
+        BoardTestDaten.leeren(jdbc);
         boardId = service.createBoard("Backlog", "TEST").id;
         todo = service.createStack(boardId, "todo", "TEST").id;
         done = service.createStack(boardId, "done", "TEST").id;

@@ -13,6 +13,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.util.List;
@@ -25,13 +26,11 @@ import static org.mockito.Mockito.when;
 class BoardDiagrammKartenTest extends BaseIntegrationTest {
 
     @Autowired
+    JdbcTemplate jdbc;
+    @Autowired
     BoardDeckService service;
     @Autowired
     IBoardDiagrammKarten quelle;
-    @Autowired
-    BoardRepository boardRepository;
-    @Autowired
-    BoardStackRepository stackRepository;
     @Autowired
     BoardCardRepository cardRepository;
     @MockitoBean
@@ -64,9 +63,7 @@ class BoardDiagrammKartenTest extends BaseIntegrationTest {
 
     @AfterEach
     void leeren() {
-        cardRepository.deleteAll();
-        stackRepository.deleteAll();
-        boardRepository.deleteAll();
+        BoardTestDaten.leeren(jdbc);
     }
 
     @Test
