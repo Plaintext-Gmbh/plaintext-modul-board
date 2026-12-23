@@ -4,6 +4,7 @@ Neueste oben, ein Eintrag je PR. Ältere Änderungen stehen im Git-Verlauf.
 
 | Datum | Karte | Änderung |
 |-------|-------|----------|
+| 23.12.2026 | 3082 | `board_list_stacks` liefert eine kompakte Liste in Seiten statt aller Karten mit Beschreibung. Neue Angaben `tags`, `einTagGenuegt`, `spalte`, `label`, `suche`, `mitDone`, `seite`, `limit`; `boardId` und `tag` wie bisher. **Antwort geändert:** `spalten`, `gesamt`, `karten`, `naechsteSeite`. Die deck-kompatible REST-API bleibt gleich. Erschien zuerst als 1.8.4 auf `linie-1.8` (ohne `plaintext-modul-board-api`) |
 | 23.12.2026 | 3079 | Neues Vertragsmodul `plaintext-modul-board-api` 1.0.0 mit `IBoardDiagrammKarten`, umgesetzt in `BoardDiagrammKarten`: Karten mit Diagramm und Spalten mit Anzahl. `ci/release.sh` und `ci/vertrag-regel.groovy` wie im Diagramm-Modul (eigene feste Version der -api) |
 | 22.12.2026 | 3052 | Mandatsprüfung in `BoardDeckService` und `BoardImportService` vereinheitlicht, Tests mit zwei Mandaten |
 | 22.12.2026 | 3046 | `board.css` auf die Tokens `--pt-*`, Seitenkopf auf «Board», «Entscheide» und «Briefings», Kartentitel in Textfarbe statt grün auf weiss. |

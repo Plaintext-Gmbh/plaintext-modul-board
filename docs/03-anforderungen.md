@@ -4,6 +4,7 @@ Neueste oben.
 
 | Datum | Karte | Anforderung | Analyse / Umsetzung | Stand |
 |-------|-------|-------------|---------------------|-------|
+| 23.12.2026 | 3082 | «Das Board soll für die KI besser abfragbar werden, damit Antworten nicht abgeschnitten werden»: kompakte Liste als Standard, Beschreibung nur über `board_get_card`, Suche nach Text, Filter nach Tags, Seiten | `board_list_stacks` lieferte jede Karte mit ganzer Beschreibung, für das Backlog 5'493'406 Zeichen. Neu `BoardListeService`: Seiten zu 50 (höchstens 100), Filter Tags (alle oder eines), Spalte, Label, Text, «done» nur auf Wunsch. Kurzstand = Anfang des letzten Abschnitts der Karte, weil Karten nur ergänzt werden. Keine Migration | umgesetzt |
 | 23.12.2026 | 3079 | Board-Karten und Landkarte als oberste Stockwerke der Seite «Projekt im Raum» | Neuer lesender Vertrag `plaintext-modul-board-api` (`IBoardDiagrammKarten`). Leer ohne Zugang zur Board-Seite, nur eigenes Mandat, nur Verweise auf die angefragten Diagramme | umgesetzt |
 | 22.12.2026 | 3046 | Seiten auf die UI-Grundlage bringen: Seitenkopf, Tokens, hell/dunkel, Handy | Karten, Spalten und Dialoge folgten im Dunkelmodus nicht dem Thema, weil die alten Variablen `--surface-*` nicht mehr gesetzt sind. Nur Darstellung, keine Fachlogik | umgesetzt |
 | 22.12.2026 | 3015 | Ein Abschnitt schliesst eine Rückfrage nur, wenn er sie meint | In Karte 2976 verschwand eine Frage an Daniel durch einen anderen technischen Entscheid. `BoardFrageService.offeneKoepfe` prüft jetzt Überschrift und Bezugszeile | umgesetzt |

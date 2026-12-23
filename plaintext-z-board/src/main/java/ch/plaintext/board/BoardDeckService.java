@@ -57,27 +57,10 @@ public class BoardDeckService {
 
     @Transactional(readOnly = true)
     public List<StackJson> stacks(long boardId, String mandat) {
-        return stacks(boardId, mandat, null);
-    }
-
-    /**
-     * Karte 2881: optional nur Karten mit einem bestimmten Tag (Titel, Gross-/Kleinschreibung
-     * egal) — Gruppieren nach Tag in UI und MCP. {@code null}/leer = alle Karten.
-     */
-    @Transactional(readOnly = true)
-    public List<StackJson> stacks(long boardId, String mandat, String tag) {
         Board b = zugriff.board(boardId, mandat);
-        String gesucht = tag == null || tag.isBlank() ? null : tag.trim();
         return stackRepository.findByBoardIdOrderBySortIndex(b.getId()).stream()
                 .map(s -> {
-                    List<BoardCard> karten = cardRepository.findByStackIdOrderBySortIndex(s.getId());
-                    if (gesucht != null) {
-                        karten = karten.stream()
-                                .filter(k -> k.getCardTags().stream().anyMatch(t -> t.getTitle() != null
-                                        && t.getTitle().equalsIgnoreCase(gesucht)))
-                                .toList();
-                    }
-                    StackJson j = StackJson.of(s, karten);
+                    StackJson j = StackJson.of(s, cardRepository.findByStackIdOrderBySortIndex(s.getId()));
                     kommentarzahlFuellen(j.cards);
                     return j;
                 })
