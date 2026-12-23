@@ -4,6 +4,8 @@
 
 - Jeder Zugriff läuft über das Mandat des Aufrufers (`BoardZugriff`). Eine Karte, ein Tag oder eine Spalte aus einem
   fremden Mandat oder von einem anderen Board wird abgelehnt.
+- Kompakte Liste (Karte 3082): Das Board wird zuerst gegen das Mandat geprüft, Suche und Filter laufen nur darin. Der
+  Suchtext geht als Parameter in die Abfrage, die Platzhalter `%` und `_` gelten als normaler Text.
 - MCP: `@PreAuthorize` mit `SCOPE_READ` oder `SCOPE_WRITE`. REST: Bearer-Token je Aufruf, ohne Sitzung.
 - Die Agenten-Tokens laufen unter Daniels Benutzer. Als Autor eines REST-Kommentars steht deshalb der Tokenname.
 - Spalten und Prozesse einrichten: nur ADMIN oder ROOT in einer echten Anmeldung. Ausnahme von einer Regel: nur ROOT,

@@ -51,7 +51,9 @@ fi
 
 # Zugangsdaten nur in /tmp/ci, nie im geteilten /root/.m2.
 mkdir -p /tmp/ci && chmod 700 /tmp/ci
-( umask 077; printf '%s\n' '<settings><servers><server><id>plaintext-nas</id><username>ci</username>' \
+# Eigener Maven-Ordner je Release.
+export MAVEN_OPTS="${MAVEN_OPTS:-} -Duser.home=/tmp/ci"
+( umask 077; printf '%s\n' '<settings><servers><server><id>plaintext-nas</id><username>ci-release</username>' \
     "<password>$MAVEN_NAS_TOKEN</password></server></servers></settings>" > /tmp/ci/settings.xml )
 trap 'rm -f /tmp/ci/settings.xml; git checkout -q -- pom.xml "*/pom.xml" 2>/dev/null || true' EXIT
 

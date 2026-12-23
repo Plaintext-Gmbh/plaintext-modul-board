@@ -4,6 +4,7 @@ Neueste oben, ein Eintrag je PR. Ältere Änderungen stehen im Git-Verlauf.
 
 | Datum | Karte | Änderung |
 |-------|-------|----------|
+| 23.12.2026 | 3082 | `board_list_stacks` liefert eine kompakte Liste in Seiten statt aller Karten mit Beschreibung. Neue Angaben `tags`, `einTagGenuegt`, `spalte`, `label`, `suche`, `mitDone`, `seite`, `limit`; `boardId` und `tag` wie bisher. **Antwort geändert:** `spalten`, `gesamt`, `karten`, `naechsteSeite`. Die deck-kompatible REST-API bleibt gleich. Erscheint auch als 1.8.4 auf `linie-1.8` (ohne `plaintext-modul-board-api`) |
 | 22.12.2026 | 3052 | Mandatsprüfung in `BoardDeckService` und `BoardImportService` vereinheitlicht, Tests mit zwei Mandaten |
 | 22.12.2026 | 2969 | Korrektur: «Entscheid gefallen» nur, wenn genau diese Änderung der Beschreibung die letzte offene Rückfrage beantwortet (vorher bei jedem Nachtrag). Karten mit «Entscheid offen» erscheinen immer auf der Seite «Entscheide», auch bei einer Frage in freiem Format |
 | 22.12.2026 | 3015 | Ein technischer Entscheid schliesst keine Rückfrage an Daniel mehr: Ohne `Zur Rückfrage (<agent>, <zeit>)` zählt nur `## Entscheid Daniel`, mit dieser Zeile schliesst jeder Entscheid genau die genannte Rückfrage. Vorher schloss jede Überschrift `## Entscheid…` die jüngste offene |

@@ -8,13 +8,15 @@ import ch.plaintext.board.BoardDeckJson;
 import ch.plaintext.board.BoardDeckJson.BoardJson;
 import ch.plaintext.board.BoardDeckJson.CardJson;
 import ch.plaintext.board.BoardDeckJson.CommentJson;
-import ch.plaintext.board.BoardDeckJson.StackJson;
 import ch.plaintext.board.BoardDeckService;
 import ch.plaintext.board.BoardFrageService;
 import ch.plaintext.board.BoardLandkarteService;
 import ch.plaintext.board.BoardLandkarteService.Briefing;
 import ch.plaintext.board.BoardLandkarteService.GruppeNeu;
 import ch.plaintext.board.BoardLandkarteService.Landkarte;
+import ch.plaintext.board.BoardListeService;
+import ch.plaintext.board.BoardListeService.Filter;
+import ch.plaintext.board.BoardListeService.Liste;
 import ch.plaintext.board.BoardLiveService;
 import ch.plaintext.board.BoardLiveService.Zeige;
 import ch.plaintext.board.BoardProzessService;
@@ -28,6 +30,7 @@ import org.springframework.ai.mcp.annotation.McpToolParam;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 
@@ -46,6 +49,7 @@ import java.util.function.Supplier;
 public class BoardMcpTools {
 
     private final BoardDeckService service;
+    private final BoardListeService listeService;
     private final BoardFrageService frageService;
     private final BoardProzessService prozessService;
     private final BoardLandkarteService landkarteService;
@@ -64,22 +68,44 @@ public class BoardMcpTools {
     }
 
     @McpTool(name = "board_list_stacks",
-            description = "Listet die Stapel eines Boards mit ihren Karten (id, Titel, Reihenfolge, "
-            + "Labels, Tags) — das Grundgeruest zum Arbeiten mit dem Board. Reihenfolge der Karten "
-            + "= 'order' aufsteigend. boardId weglassen, wenn das Mandat genau ein Board hat. "
-            + "tag filtert die Karten auf ein Gruppierungs-Tag (Karte 2881); weglassen = alle.")
+            description = "Kompakte, seitenweise Kartenliste eines Boards (Karte 3082). spalten: alle Stapel mit id, "
+            + "Titel und Zahl der Treffer. karten: id, Titel, Spalte, Labels, Tags und kurzstand (Anfang des letzten "
+            + "Abschnitts der Karte), in der Reihenfolge des Boards. Die ganze Beschreibung liefert nur board_get_card. "
+            + "Die Filter gelten zusammen. Ist naechsteSeite gesetzt, denselben Aufruf mit seite=naechsteSeite "
+            + "wiederholen, bis sie fehlt; gesamt zaehlt ueber alle Seiten. Die Spalte done fehlt ohne spalte='done' "
+            + "oder mitDone=true, ihre Treffer stehen trotzdem in spalten. Archivierte Karten fehlen immer. "
+            + "boardId weglassen, wenn das Mandat genau ein Board hat.")
     @PreAuthorize("hasAuthority('SCOPE_READ')")
-    public List<StackJson> listStacks(
+    public Liste listStacks(
             @McpToolParam(required = false,
                     description = "Board-Id (siehe board_list_boards); null/leer = das einzige Board des "
                     + "Mandats — Fehler, wenn es mehrere gibt") Long boardId,
             @McpToolParam(required = false,
-                    description = "Tag-Titel, z. B. 'Rizenbach' — nur Karten mit diesem Tag "
-                    + "(Gross-/Kleinschreibung egal); null/leer = alle Karten") String tag) {
-        log.info("MCP: board_list_stacks boardId={} tag={} mandat={}", boardId, tag, security.getMandat());
-        return demaskiert("board_list_stacks",
-                () -> service.stacks(board(boardId), security.getMandat(),
-                        tag == null || tag.isBlank() ? null : tag.trim()));
+                    description = "Ein Tag, z. B. 'Rizenbach' (Gross-/Kleinschreibung egal); mehrere mit tags")
+                    String tag,
+            @McpToolParam(required = false,
+                    description = "Mehrere Tags (siehe board_list_tags): nur Karten, die alle tragen") List<String> tags,
+            @McpToolParam(required = false,
+                    description = "true = eines der Tags genuegt; Vorgabe false = alle noetig") Boolean einTagGenuegt,
+            @McpToolParam(required = false, description = "Nur diese Spalte (Titel), z. B. 'todo'") String spalte,
+            @McpToolParam(required = false, description = "Nur Karten mit diesem Label (Titel), z. B. 'Blockiert'")
+                    String label,
+            @McpToolParam(required = false,
+                    description = "Text, der woertlich in Titel oder Beschreibung vorkommt (Gross-/Kleinschreibung "
+                    + "egal). Mehrere Woerter gelten als eine zusammenhaengende Stelle") String suche,
+            @McpToolParam(required = false, description = "true = auch Karten der Spalte done; Vorgabe false")
+                    Boolean mitDone,
+            @McpToolParam(required = false, description = "naechsteSeite aus der vorigen Antwort; leer = erste Seite")
+                    String seite,
+            @McpToolParam(required = false, description = "Karten je Seite, 1 bis 100, Vorgabe 50") Integer limit) {
+        log.info("MCP: board_list_stacks boardId={} tag={} tags={} spalte={} label={} seite={} limit={} mandat={}",
+                boardId, tag, tags, spalte, label, seite, limit, security.getMandat());
+        return demaskiert("board_list_stacks", () -> {
+            List<String> alleTags = new ArrayList<>(tags == null ? List.of() : tags);
+            alleTags.add(tag);
+            return listeService.liste(board(boardId), new Filter(spalte, alleTags, Boolean.TRUE.equals(einTagGenuegt),
+                    label, suche, Boolean.TRUE.equals(mitDone)), seite, limit, security.getMandat());
+        });
     }
 
     @McpTool(name = "board_list_tags",
