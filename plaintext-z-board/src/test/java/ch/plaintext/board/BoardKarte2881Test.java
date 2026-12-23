@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Karte 2881: frei definierbare Tags — on the fly anlegen beim Setzen, je Board ein Namensraum,
- * getrennt von den Status-Labels; Gruppieren nach Tag in board_list_stacks (UI und MCP).
+ * getrennt von den Status-Labels. Filtern nach Tag: {@link BoardListeServiceTest}.
  */
 class BoardKarte2881Test extends BaseIntegrationTest {
 
@@ -69,8 +69,7 @@ class BoardKarte2881Test extends BaseIntegrationTest {
 
         List<BoardDeckJson.TagJson> tags = service.tags(boardId, "TEST");
         assertEquals(1, tags.size());
-        assertEquals(2, service.stacks(boardId, "TEST", "RIZENBACH").stream()
-                .mapToInt(s -> s.cards.size()).sum());
+        assertEquals(tags.get(0).id, service.card(b, "TEST").tags.get(0).id);
     }
 
     @Test
@@ -85,23 +84,6 @@ class BoardKarte2881Test extends BaseIntegrationTest {
         assertTrue(service.card(a, "TEST").tags.isEmpty());
         assertEquals(List.of("Rizenbach"), service.card(b, "TEST").tags.stream().map(t -> t.title).toList());
         assertEquals(1, service.tags(boardId, "TEST").size());
-    }
-
-    @Test
-    void stacksMitTag_filtertKarten_alleBeiLeer() {
-        long a = service.createCard(todo, "a", null, null, null, "TEST").id;
-        long b = service.createCard(todo, "b", null, null, null, "TEST").id;
-        long c = service.createCard(done, "c", null, null, null, "TEST").id;
-        service.setTag(a, "Rizenbach", "TEST");
-        service.setTag(c, "Rizenbach", "TEST");
-
-        List<BoardDeckJson.StackJson> gefiltert = service.stacks(boardId, "TEST", "Rizenbach");
-        assertEquals(List.of(a), ids(gefiltert, todo));
-        assertEquals(List.of(c), ids(gefiltert, done));
-
-        List<BoardDeckJson.StackJson> alle = service.stacks(boardId, "TEST", null);
-        assertEquals(List.of(a, b), ids(alle, todo));
-        assertEquals(List.of(c), ids(alle, done));
     }
 
     @Test
@@ -128,10 +110,5 @@ class BoardKarte2881Test extends BaseIntegrationTest {
         assertEquals(List.of("Rizenbach"), json.tags.stream().map(t -> t.title).toList());
         assertEquals(1, service.tags(boardId, "TEST").size());
         assertEquals(1, labelRepository.findByBoardId(boardId).size());
-    }
-
-    private List<Long> ids(List<BoardDeckJson.StackJson> stapel, long stapelId) {
-        return stapel.stream().filter(s -> s.id == stapelId).findFirst()
-                .map(s -> s.cards.stream().map(k -> k.id).toList()).orElse(List.of());
     }
 }

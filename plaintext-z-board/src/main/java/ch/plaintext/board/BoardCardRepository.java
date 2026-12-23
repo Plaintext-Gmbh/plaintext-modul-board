@@ -5,6 +5,7 @@ package ch.plaintext.board;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 
@@ -15,4 +16,25 @@ public interface BoardCardRepository extends JpaRepository<BoardCard, Long> {
     List<BoardCard> findByStackIdOrderBySortIndex(Long stackId);
 
     List<BoardCard> findByBoardId(Long boardId);
+
+    /**
+     * Karte 3082: Treffer der kompakten Liste, ohne die langen Texte zu laden. {@code muster} fuer LIKE, maskiert mit
+     * «!»; {@code label} leer = alle; {@code tags} klein geschrieben, davon mindestens {@code noetig}.
+     */
+    @Query("select k.id as id, k.stack.id as stackId, k.sortIndex as sortIndex from BoardCard k "
+            + "where k.board.id = :boardId and k.archived = false "
+            + "and (lower(coalesce(k.title, '')) like lower(:muster) escape '!' "
+            + "or lower(coalesce(k.description, '')) like lower(:muster) escape '!') "
+            + "and (:label = '' or exists (select l.id from k.labels l where lower(l.title) = lower(:label))) "
+            + "and (select count(distinct lower(t.title)) from k.cardTags t where lower(t.title) in :tags) >= :noetig")
+    List<Zeile> findZeilen(@Param("boardId") Long boardId, @Param("muster") String muster, @Param("label") String label,
+                           @Param("tags") List<String> tags, @Param("noetig") long noetig);
+
+    interface Zeile {
+        Long getId();
+
+        Long getStackId();
+
+        int getSortIndex();
+    }
 }
