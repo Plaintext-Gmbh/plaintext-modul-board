@@ -1,6 +1,7 @@
 <ui:composition xmlns:h="http://java.sun.com/jsf/html"
                 xmlns:ui="http://java.sun.com/jsf/facelets"
                 xmlns:p="http://primefaces.org/ui"
+                xmlns:pt="http://plaintext.ch/ui"
                 xmlns:f="http://xmlns.jcp.org/jsf/core"
                 xmlns="http://www.w3.org/1999/xhtml"
                 template="/includes/template.xhtml">
@@ -15,7 +16,10 @@
         <h:form id="fm">
             <input type="hidden" name="_csrf" value="#{_csrf.token}"/>
             <h:outputStylesheet library="board" name="board.css"/>
-            <h:outputText value="#{i18n.t('Noch kein Briefing abgelegt.')}" rendered="#{empty briefingBean.eintraege}"/>
+            <pt:seitenkopf titel="#{i18n.t('Briefings')}"/>
+            <h:panelGroup layout="block" styleClass="pt-leer" rendered="#{empty briefingBean.eintraege}">
+                <p class="pt-leer-text">#{i18n.t('Noch kein Briefing abgelegt.')}</p>
+            </h:panelGroup>
             <ui:repeat value="#{briefingBean.eintraege}" var="b">
                 <h:panelGroup layout="block" styleClass="pt-briefing">
                     <h2>#{b.titel()}</h2>
