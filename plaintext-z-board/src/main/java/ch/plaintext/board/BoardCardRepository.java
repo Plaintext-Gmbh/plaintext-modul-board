@@ -15,4 +15,23 @@ public interface BoardCardRepository extends JpaRepository<BoardCard, Long> {
     List<BoardCard> findByStackIdOrderBySortIndex(Long stackId);
 
     List<BoardCard> findByBoardId(Long boardId);
+
+    /** Karte 3079: nur Karten mit Diagramm und nur diese Felder, nicht der ganze Bestand mit seinen langen Texten. */
+    @Query("select k.id as id, k.title as title, k.kurzname as kurzname, k.stack.id as stackId, k.description as description "
+            + "from BoardCard k where k.board.id = ?1 and k.archived = false and k.description like '%{drawio:%' order by k.id")
+    List<MitDiagramm> findMitDiagramm(Long boardId);
+
+    long countByStackIdAndArchivedFalse(Long stackId);
+
+    interface MitDiagramm {
+        Long getId();
+
+        String getTitle();
+
+        String getKurzname();
+
+        Long getStackId();
+
+        String getDescription();
+    }
 }

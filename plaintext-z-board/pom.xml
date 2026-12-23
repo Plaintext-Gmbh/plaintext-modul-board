@@ -26,6 +26,13 @@
             <scope>provided</scope>
         </dependency>
         <!-- Karte 2926: Board-POC der Projektplanung (BoardProjektQuelle); Vertrag provided, liefert die Huelle/der Lader. -->
+        <!-- Karte 3079: eigener Vertrag, feste Version (ci/vertrag-regel.groovy). -->
+        <dependency>
+            <groupId>ch.plaintext</groupId>
+            <artifactId>plaintext-modul-board-api</artifactId>
+            <version>1.0.0</version>
+            <scope>provided</scope>
+        </dependency>
         <dependency>
             <groupId>ch.plaintext</groupId>
             <artifactId>plaintext-modul-projekt-api</artifactId>

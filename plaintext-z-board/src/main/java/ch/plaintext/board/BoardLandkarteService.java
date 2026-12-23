@@ -115,8 +115,11 @@ public class BoardLandkarteService {
 
     /** Kurzname, sonst der Titel ohne die angehaengte Nummer. */
     private static String name(BoardCard k) {
-        return k.getKurzname() != null ? k.getKurzname()
-                : String.valueOf(k.getTitle()).replaceFirst("-" + k.getId() + "$", "");
+        return name(k.getId(), k.getKurzname(), k.getTitle());
+    }
+
+    static String name(Long id, String kurzname, String titel) {
+        return kurzname != null ? kurzname : String.valueOf(titel).replaceFirst("-" + id + "$", "");
     }
 
     private int version(long boardId) {
