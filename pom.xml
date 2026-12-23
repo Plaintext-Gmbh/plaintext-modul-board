@@ -46,6 +46,7 @@
     </dependencies>
 
     <modules>
+        <module>plaintext-z-board-api</module>
         <module>plaintext-z-board</module>
     </modules>
 
@@ -83,6 +84,7 @@
                         <configuration>
                             <scripts>
                                 <script>${maven.multiModuleProjectDirectory}/ci/huellen-regel.groovy</script>
+                                <script>${maven.multiModuleProjectDirectory}/ci/vertrag-regel.groovy</script>
                             </scripts>
                         </configuration>
                     </execution>

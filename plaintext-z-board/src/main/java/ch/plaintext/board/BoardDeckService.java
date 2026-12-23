@@ -86,6 +86,7 @@ public class BoardDeckService {
 
     @Transactional(readOnly = true)
     public List<CardJson> cards(long boardId, long stackId, String mandat) {
+        zugriff.board(boardId, mandat);
         zugriff.stack(boardId, stackId);
         List<CardJson> karten = cardRepository.findByStackIdOrderBySortIndex(stackId).stream()
                 .map(CardJson::of).toList();
@@ -166,6 +167,7 @@ public class BoardDeckService {
     @Transactional
     public CardJson createCard(long boardId, long stackId, String title, String description, Integer order,
                                String duedate, String mandat) {
+        zugriff.board(boardId, mandat);
         BoardStack s = zugriff.stack(boardId, stackId);
         BoardCard karte = new BoardCard();
         karte.setBoard(s.getBoard());

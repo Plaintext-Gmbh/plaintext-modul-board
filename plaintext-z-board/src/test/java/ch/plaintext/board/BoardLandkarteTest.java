@@ -11,6 +11,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.time.Instant;
@@ -24,23 +25,17 @@ import static org.mockito.Mockito.when;
 class BoardLandkarteTest extends BaseIntegrationTest {
 
     @Autowired
+    JdbcTemplate jdbc;
+    @Autowired
     BoardDeckService service;
     @Autowired
     BoardLandkarteService landkarte;
     @Autowired
     BoardLiveService live;
     @Autowired
-    BoardRepository boardRepository;
-    @Autowired
-    BoardStackRepository stackRepository;
-    @Autowired
-    BoardCardRepository cardRepository;
-    @Autowired
     BoardGruppeRepository gruppeRepository;
     @Autowired
     BoardLandkarteRepository landkarteRepository;
-    @Autowired
-    BoardBriefingRepository briefingRepository;
     @MockitoBean
     PlaintextSecurity security;
 
@@ -63,12 +58,7 @@ class BoardLandkarteTest extends BaseIntegrationTest {
 
     @AfterEach
     void leeren() {
-        briefingRepository.deleteAll();
-        landkarteRepository.deleteAll();
-        cardRepository.deleteAll();
-        gruppeRepository.deleteAll();
-        stackRepository.deleteAll();
-        boardRepository.deleteAll();
+        BoardTestDaten.leeren(jdbc);
     }
 
     private GruppeNeu gruppe(String name, KarteNeu... karten) {

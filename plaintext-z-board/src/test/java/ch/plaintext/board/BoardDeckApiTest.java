@@ -14,14 +14,17 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.NoSuchElementException;
 
 import static io.restassured.RestAssured.given;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -62,6 +65,10 @@ class BoardDeckApiTest extends BaseIntegrationTest {
     int port;
 
     @Autowired
+    JdbcTemplate jdbc;
+    @Autowired
+    BoardDeckService service;
+    @Autowired
     BoardRepository boardRepository;
     @Autowired
     BoardStackRepository stackRepository;
@@ -69,8 +76,6 @@ class BoardDeckApiTest extends BaseIntegrationTest {
     BoardCardRepository cardRepository;
     @Autowired
     BoardCommentRepository commentRepository;
-    @Autowired
-    BoardLabelRepository labelRepository;
 
     long boardId;
     long vorrat;
@@ -83,11 +88,7 @@ class BoardDeckApiTest extends BaseIntegrationTest {
         RestAssured.basePath = "";
 
         // Der Kontext (und die DB) lebt ueber alle Tests — jeder Test beginnt leer.
-        commentRepository.deleteAll();
-        cardRepository.deleteAll();
-        stackRepository.deleteAll();
-        labelRepository.deleteAll();
-        boardRepository.deleteAll();
+        BoardTestDaten.leeren(jdbc);
 
         Board b = new Board();
         b.setTitle("Plaintext-Backlog");
@@ -202,6 +203,14 @@ class BoardDeckApiTest extends BaseIntegrationTest {
         fremd.setMandat("ANDERS");
         fremd = boardRepository.save(fremd);
         api().get("/api/deck/v1/boards/" + fremd.getId()).then().statusCode(404);
+
+        // Karte 3052: auch die Kartenliste und das Anlegen (mit Board- oder nur mit Stapel-Id)
+        long stapel = stapel(fremd, "todo", 0);
+        String karten = "/api/deck/v1/boards/" + fremd.getId() + "/stacks/" + stapel + "/cards";
+        api().get(karten).then().statusCode(404);
+        api().body(Map.of("title", "x")).post(karten).then().statusCode(404);
+        assertThrows(NoSuchElementException.class, () -> service.createCard(stapel, "x", null, null, null, "test"));
+        assertEquals(0, cardRepository.count());
     }
 
     /**
