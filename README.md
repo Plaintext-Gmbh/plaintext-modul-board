@@ -33,6 +33,19 @@ Offen, MPL-2.0.
 3. **Zugriff für Skripte/Agenten:** API-Token (ADMIN-Scope) als
    `Authorization: Bearer <token>`, wie die anderen MCP-/REST-Werkzeuge der App.
 
+## Karten suchen und auflisten per MCP (Karte 3082)
+
+`board_list_stacks` liefert eine kompakte Liste: `spalten` (Id, Titel, Treffer), `gesamt`, `karten` (Id, Titel, Spalte,
+Labels, Tags, Kurzstand) und `naechsteSeite`. Die Beschreibung liefert nur `board_get_card`.
+
+- **Seiten:** `limit` (Vorgabe 50, höchstens 100). Den Wert `naechsteSeite` als `seite` mitgeben, bis er fehlt. Kommt
+  dabei eine andere Karte dazu oder weg, fehlt nichts und nichts ist doppelt. Nur eine Karte, die selbst den Platz wechselt,
+  kann zweimal oder gar nicht erscheinen.
+- **Filter, gelten zusammen:** `tag` oder `tags` (alle, mit `einTagGenuegt` eines), `spalte`, `label`, `suche` (wörtlich in
+  Titel oder Beschreibung).
+- **«done»** nur mit `spalte: done` oder `mitDone`. Archivierte Karten fehlen immer.
+- **Kurzstand:** Anfang des letzten Abschnitts `## …`, ohne «Messung» und «Kontext-Diagramm».
+
 ## Entscheidungs-Fluss (Karte 2824, ab 1.1.0)
 
 Agenten stellen Daniel Entscheidungsfragen an einer Karte; Daniel antwortet auf dem Handy

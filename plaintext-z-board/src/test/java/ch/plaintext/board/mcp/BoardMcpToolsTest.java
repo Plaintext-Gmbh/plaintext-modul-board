@@ -9,6 +9,8 @@ import ch.plaintext.board.BoardDeckJson.CardJson;
 import ch.plaintext.board.BoardDeckJson.CommentJson;
 import ch.plaintext.board.BoardDeckService;
 import ch.plaintext.board.BoardFrageService;
+import ch.plaintext.board.BoardListeService;
+import ch.plaintext.board.BoardListeService.Filter;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -36,6 +38,7 @@ import static org.mockito.Mockito.when;
 class BoardMcpToolsTest {
 
     @Mock private BoardDeckService service;
+    @Mock private BoardListeService listeService;
     @Mock private BoardFrageService frageService;
     @Mock private PlaintextSecurity security;
     @Mock private ch.plaintext.board.BoardProzessService prozessService;
@@ -68,15 +71,15 @@ class BoardMcpToolsTest {
     }
 
     @Test
-    void listStacks_ohneBoardId_nutztEinzigesBoard() {
+    void listStacks_ohneBoardId_nutztEinzigesBoard_undGibtAllesWeiter() {
         BoardJson b = new BoardJson();
         b.id = 7;
         when(service.boards("m1")).thenReturn(List.of(b));
-        when(service.stacks(7L, "m1", null)).thenReturn(List.of());
 
-        tools.listStacks(null, null);
+        tools.listStacks(null, "Rizenbach", List.of("Termine"), true, "todo", "Blockiert", "mcp", true, "0:1:2", 10);
 
-        verify(service).stacks(7L, "m1", null);
+        verify(listeService).liste(7L, new Filter("todo", List.of("Termine", "Rizenbach"), true, "Blockiert", "mcp",
+                true), "0:1:2", 10, "m1");
     }
 
     @Test
@@ -87,28 +90,17 @@ class BoardMcpToolsTest {
         b.id = 8;
         when(service.boards("m1")).thenReturn(List.of(a, b));
 
-        assertThatThrownBy(() -> tools.listStacks(null, null))
+        assertThatThrownBy(() -> tools.listStacks(null, null, null, null, null, null, null, null, null, null))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("boardId angeben");
     }
 
     @Test
     void listStacks_mitBoardId_nutztDieses() {
-        when(service.stacks(8L, "m1", null)).thenReturn(List.of());
+        tools.listStacks(8L, null, null, null, null, null, null, null, null, null);
 
-        tools.listStacks(8L, null);
-
-        verify(service).stacks(8L, "m1", null);
+        verify(listeService).liste(eq(8L), any(), isNull(), isNull(), eq("m1"));
         verify(service, never()).boards(any());
-    }
-
-    @Test
-    void listStacks_mitTag_filtertKarten() {
-        when(service.stacks(8L, "m1", "Rizenbach")).thenReturn(List.of());
-
-        tools.listStacks(8L, " Rizenbach ");
-
-        verify(service).stacks(8L, "m1", "Rizenbach");
     }
 
     // ---- board_get_card ----
