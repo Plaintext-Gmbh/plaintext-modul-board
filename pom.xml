@@ -119,7 +119,7 @@
                     <artifactId>maven-surefire-plugin</artifactId>
                     <configuration>
                         <!-- Mockito-Inline-Agent auf JDK 25 (wie plaintext-app). -->
-                        <argLine>@{argLine} -XX:+EnableDynamicAgentLoading -Xshare:off</argLine>
+                        <argLine>@{argLine} -Xmx1500m -XX:+EnableDynamicAgentLoading -Xshare:off</argLine>
                         <!-- Karte 1604: root-archtests gegen dieses Repo laufen lassen. -->
                         <dependenciesToScan>
                             <dependency>ch.plaintext:plaintext-root-archtests</dependency>
