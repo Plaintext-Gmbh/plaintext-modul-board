@@ -9,6 +9,7 @@ import ch.plaintext.boot.BaseIntegrationTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -25,6 +26,8 @@ import static org.mockito.Mockito.when;
 class BoardProzessTest extends BaseIntegrationTest {
 
     @Autowired
+    JdbcTemplate jdbc;
+    @Autowired
     BoardDeckService service;
     @Autowired
     BoardProzessService prozesse;
@@ -40,8 +43,6 @@ class BoardProzessTest extends BaseIntegrationTest {
     BoardCommentRepository commentRepository;
     @Autowired
     BoardTagRepository tagRepository;
-    @Autowired
-    BoardLabelRepository labelRepository;
     @Autowired
     BoardProzessRepository prozessRepository;
     @Autowired
@@ -70,14 +71,7 @@ class BoardProzessTest extends BaseIntegrationTest {
 
     @org.junit.jupiter.api.AfterEach
     void leeren() {
-        regelRepository.deleteAll();
-        prozessRepository.deleteAll();
-        commentRepository.deleteAll();
-        cardRepository.deleteAll();
-        tagRepository.deleteAll();
-        labelRepository.deleteAll();
-        stackRepository.deleteAll();
-        boardRepository.deleteAll();
+        BoardTestDaten.leeren(jdbc);
     }
 
     /** Anmeldung mit diesen Authorities; ROLE_* beantwortet ifGranted wie in der Huelle. */

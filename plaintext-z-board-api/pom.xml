@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>ch.plaintext</groupId>
+        <artifactId>plaintext-modul-board-parent</artifactId>
+        <version>1.0.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>plaintext-modul-board-api</artifactId>
+    <!-- Karte 2908: eigene feste Version, nur bei geändertem Vertrag anheben (ci/vertrag-regel.groovy prüft es). -->
+    <version>1.0.0</version>
+    <name>plaintext-modul-board-api</name>
+    <description>Lesender Vertrag des Board-Moduls (IBoardDiagrammKarten) für das Diagramm-Modul</description>
+
+    <properties>
+        <!-- Karte 2908: nur ci/release.sh veröffentlicht die -api, und nur eine neue Version. -->
+        <maven.deploy.skip>true</maven.deploy.skip>
+        <!-- Keine eigenen Tests. Die Architekturtests lesen das ganze Repo und laufen in plaintext-z-board; hier fehlen ihnen
+             die root-Texte im Klassenpfad (PlaintextI18nSeedTest). -->
+        <skipTests>true</skipTests>
+        <!-- Nur ein Interface mit Records, keine Logik. -->
+        <jacoco.coverage.minimum>0</jacoco.coverage.minimum>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>ch.plaintext</groupId>
+            <artifactId>plaintext-root-interfaces</artifactId>
+            <scope>provided</scope>
+        </dependency>
+    </dependencies>
+    <build>
+        <plugins>
+            <!-- Wie plaintext-app-interfaces (Karte 1405): Schnittstellen-Katalog
+                 (META-INF/plaintext-katalog/plaintext-modul-board-api.json) fuer MCP list/get/suche_modul_schnittstellen.
+                 Katalog VOR Lombok, sonst schreibt der Prozessor einen leeren Katalog. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <configuration>
+                    <annotationProcessorPaths combine.self="override">
+                        <path>
+                            <groupId>ch.plaintext</groupId>
+                            <artifactId>plaintext-root-katalog</artifactId>
+                            <version>${plaintext-root.version}</version>
+                        </path>
+                        <path>
+                            <groupId>org.projectlombok</groupId>
+                            <artifactId>lombok</artifactId>
+                            <version>${lombok.version}</version>
+                        </path>
+                    </annotationProcessorPaths>
+                    <compilerArgs combine.children="append">
+                        <arg>-Aplaintext.katalog.modul=${project.artifactId}</arg>
+                        <arg>-Aplaintext.katalog.streng=true</arg>
+                    </compilerArgs>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>

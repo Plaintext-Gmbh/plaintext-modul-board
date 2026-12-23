@@ -14,6 +14,7 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.time.Instant;
 import java.util.List;
@@ -64,6 +65,8 @@ class BoardDeckApiTest extends BaseIntegrationTest {
     int port;
 
     @Autowired
+    JdbcTemplate jdbc;
+    @Autowired
     BoardDeckService service;
     @Autowired
     BoardRepository boardRepository;
@@ -73,8 +76,6 @@ class BoardDeckApiTest extends BaseIntegrationTest {
     BoardCardRepository cardRepository;
     @Autowired
     BoardCommentRepository commentRepository;
-    @Autowired
-    BoardLabelRepository labelRepository;
 
     long boardId;
     long vorrat;
@@ -87,11 +88,7 @@ class BoardDeckApiTest extends BaseIntegrationTest {
         RestAssured.basePath = "";
 
         // Der Kontext (und die DB) lebt ueber alle Tests — jeder Test beginnt leer.
-        commentRepository.deleteAll();
-        cardRepository.deleteAll();
-        stackRepository.deleteAll();
-        labelRepository.deleteAll();
-        boardRepository.deleteAll();
+        BoardTestDaten.leeren(jdbc);
 
         Board b = new Board();
         b.setTitle("Plaintext-Backlog");

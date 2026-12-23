@@ -10,6 +10,7 @@ import ch.plaintext.boot.BaseIntegrationTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -28,6 +29,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class BoardFrageServiceTest extends BaseIntegrationTest {
 
     @Autowired
+    JdbcTemplate jdbc;
+    @Autowired
     BoardFrageService frageService;
     @Autowired
     BoardDeckService deckService;
@@ -35,23 +38,13 @@ class BoardFrageServiceTest extends BaseIntegrationTest {
     BoardRepository boardRepository;
     @Autowired
     BoardStackRepository stackRepository;
-    @Autowired
-    BoardCardRepository cardRepository;
-    @Autowired
-    BoardCommentRepository commentRepository;
-    @Autowired
-    BoardLabelRepository labelRepository;
 
     long boardId;
     long stapelId;
 
     @BeforeEach
     void setup() {
-        commentRepository.deleteAll();
-        cardRepository.deleteAll();
-        stackRepository.deleteAll();
-        labelRepository.deleteAll();
-        boardRepository.deleteAll();
+        BoardTestDaten.leeren(jdbc);
 
         Board b = new Board();
         b.setTitle("Plaintext-Backlog");
