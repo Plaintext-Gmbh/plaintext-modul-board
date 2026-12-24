@@ -129,6 +129,19 @@
             <version>6.3.0</version>
             <scope>test</scope>
         </dependency>
+        <!-- Regeln für die JSF-Seiten, geprüft von PlaintextPrimeUnitTest (Karte 3166). -->
+        <dependency>
+            <groupId>ch.plaintext</groupId>
+            <artifactId>plaintext-primeunit</artifactId>
+            <version>0.2.0</version>
+            <scope>test</scope>
+        </dependency>
+        <!-- Bringt die pt-Bausteine, gegen die PrimeUnit die Seiten prüft. -->
+        <dependency>
+            <groupId>ch.plaintext</groupId>
+            <artifactId>plaintext-root-template</artifactId>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <!-- Karte 2882: arc42-Doku im Jar, angezeigt von der Modulverwaltung -->
