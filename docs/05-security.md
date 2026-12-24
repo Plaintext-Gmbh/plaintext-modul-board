@@ -32,6 +32,8 @@
 - Projektplanung (Karte 2926): `BoardProjektQuelle` liefert nur Karten und Themen der Boards im Mandat des
   Benutzers; `element(ref)` prüft das Mandat über `BoardZugriff`. Der Rückfluss schreibt nur mit
   `plaintext.board.projekt-rueckfluss=true` (Vorgabe aus) und nur in Karten des Mandats aus dem Ereignis.
+- `BoardWiderspruchKarte` (Karte 3190) schreibt ohne Benutzer, aber nur auf das Board des eingestellten Stapels und in dessen Mandat.
+  Auf die Karte kommen nur Texte aus den Übersetzungsdateien, Datei- und Modulnamen.
 - `BoardDiagrammKarten` (Karte 3079) liefert nur mit Zugang zur Board-Seite (Rollen aus `BoardMenu`, Modulrolle `board`) und nur
   aus dem Mandat des Benutzers. Verweise auf andere als die angefragten Diagramme bleiben weg.
 

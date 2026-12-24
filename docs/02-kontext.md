@@ -11,5 +11,6 @@
 | drawio-Modul | lose, im Browser | Bild `drawio/api/diagramme/<id>/bild`, Betrachter `nosec/drawio/betrachter.js`. Fehlt es, bleibt das Board benutzbar |
 | PostgreSQL | liest/schreibt | Tabellen `board*` (Flyway im Modul) |
 | Projektplanung (`plaintext-modul-projekt-api`) | lose, über den Vertrag | `BoardProjektQuelle` bietet Karten und Themen zum Einplanen an; das Ereignis `VorgangTermineGeaendert` setzt die Fälligkeit, nur mit `plaintext.board.projekt-rueckfluss=true` (Karte 2926) |
+| Übersetzungen (`plaintext-admin-i18n` in root) | ein, über den Bus | `I18nSeedsRead` nach jedem Start: `BoardWiderspruchKarte` führt eine einzige offene Karte mit den Widersprüchen und vermerkt aufgelöste, nur mit `plaintext.board.widerspruch-stapel=<Stapel-Id>` (Karte 3190) |
 | drawio-Modul, Seite «Projekt im Raum» (`plaintext-modul-board-api`) | lose, über den Vertrag | `BoardDiagrammKarten` liefert Karten mit `{drawio:<id>}` und die Spalten mit Anzahl, nur lesend (Karte 3079) |
 | Pushover | aus | Sammelmeldung offener Entscheide |
