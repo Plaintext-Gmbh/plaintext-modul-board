@@ -12,7 +12,6 @@
 0 el-geschlossen *
 0 el-im-kommentar *
 0 fester-text *
-1 fester-text plaintext-z-board/src/main/resources/META-INF/resources/board.xhtml | img alt
 0 formular-csrf *
 0 formular-id *
 0 formular-id-eindeutig *

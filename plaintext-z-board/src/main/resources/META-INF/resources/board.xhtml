@@ -419,7 +419,7 @@
                       header="#{i18n.t('Bild')}" styleClass="pt-board-bild-dlg mobile-safe">
                 <h:panelGroup layout="block" id="bildInhalt" styleClass="pt-board-bild-inhalt">
                     <ui:repeat value="#{boardBean.detailBildIds}" var="bildId">
-                        <span data-drawio-betrachter="true"><img src="drawio/api/diagramme/#{bildId}/bild" alt="draw.io-Diagramm #{bildId}"/></span>
+                        <span data-drawio-betrachter="true"><img src="drawio/api/diagramme/#{bildId}/bild" alt="#{i18n.t('draw.io-Diagramm %1').replace('%1', '' += (bildId))}"/></span>
                     </ui:repeat>
                 </h:panelGroup>
             </p:dialog>
