@@ -22,6 +22,11 @@ public interface BoardCardRepository extends JpaRepository<BoardCard, Long> {
             + "from BoardCard k where k.board.id = ?1 and k.archived = false and k.description like '%{drawio:%' order by k.id")
     List<MitDiagramm> findMitDiagramm(Long boardId);
 
+    /** Karte 3190: offene Karten (nicht archiviert, nicht im Stapel «done»), deren Beschreibung zum LIKE-Muster passt. */
+    @Query("select k from BoardCard k where k.board.id = ?1 and k.archived = false and lower(k.stack.title) <> 'done' "
+            + "and k.description like ?2 order by k.id")
+    List<BoardCard> findOffeneMitText(Long boardId, String muster);
+
     long countByStackIdAndArchivedFalse(Long stackId);
 
     interface MitDiagramm {
