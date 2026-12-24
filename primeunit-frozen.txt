@@ -1,0 +1,45 @@
+# Frozen violations, written by PrimeUnit: <count> <rule> <file> | <component> <attribute>. "0 <rule> *" marks a rule as frozen.
+# Numbers only go down. A rule is frozen once, on purpose: -Dprimeunit.freeze=<rule> (or: all), never in CI.
+0 ajax-ziel-container *
+0 ajax-ziel-in-tabelle *
+0 bild-alt *
+0 dialog-breite *
+0 dialog-mobile-safe *
+0 dialog-process *
+0 echte-umlaute *
+0 ein-growl *
+0 el-anfuehrungszeichen *
+0 el-geschlossen *
+0 el-im-kommentar *
+0 fester-text *
+1 fester-text plaintext-z-board/src/main/resources/META-INF/resources/board.xhtml | img alt
+0 formular-csrf *
+0 formular-id *
+0 formular-id-eindeutig *
+0 kein-inline-handler *
+0 kein-inline-script *
+0 kein-resources-pfad *
+0 kein-style *
+1 kein-style plaintext-z-board/src/main/resources/META-INF/resources/board.xhtml | h:outputText style
+1 kein-style plaintext-z-board/src/main/resources/META-INF/resources/board.xhtml | p:commandButton style
+1 kein-style plaintext-z-board/src/main/resources/META-INF/resources/board.xhtml | span style
+0 keine-media-query *
+0 knopf-nur-symbol *
+0 nosec-static *
+0 onchange-submit *
+0 script-cdata *
+0 sri-crossorigin *
+0 sri-hash *
+0 tabelle-mobil *
+0 tag-erbt-attribut *
+0 tag-reservierter-name *
+0 taglib-attribut *
+0 taglib-dateien *
+0 taglib-element *
+0 taglib-vorhanden *
+0 turnier-ohne-primefaces *
+0 uebersetzung-en *
+0 uebersetzung-fr *
+0 uebersetzung-it *
+0 wohlgeformt *
+0 wortliste *
