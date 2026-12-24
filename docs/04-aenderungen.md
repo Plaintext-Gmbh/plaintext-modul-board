@@ -4,6 +4,7 @@ Neueste oben, ein Eintrag je PR. Ältere Änderungen stehen im Git-Verlauf.
 
 | Datum | Karte | Änderung |
 |-------|-------|----------|
+| 24.12.2026 | 3166 | Test `PlaintextPrimeUnitTest` prüft die JSF-Seiten beim Bauen gegen die gemeinsamen Regeln (plaintext-primeunit 0.2.0). Der Bestand ist in `primeunit-frozen.txt` eingefroren. Keine Änderung zur Laufzeit. |
 | 23.12.2026 | 3079 | Test-JVM auf 1.5 GB Heap begrenzt. Ohne Grenze nahm sie im Release-Lauf auf dem NAS bis 9.6 GB. Nur der Bau, kein Code. |
 | 23.12.2026 | 3082 | `board_list_stacks` liefert eine kompakte Liste in Seiten statt aller Karten mit Beschreibung. Neue Angaben `tags`, `einTagGenuegt`, `spalte`, `label`, `suche`, `mitDone`, `seite`, `limit`; `boardId` und `tag` wie bisher. **Antwort geändert:** `spalten`, `gesamt`, `karten`, `naechsteSeite`. Die deck-kompatible REST-API bleibt gleich. Erschien zuerst als 1.8.4 auf `linie-1.8` (ohne `plaintext-modul-board-api`) |
 | 23.12.2026 | 3079 | Neues Vertragsmodul `plaintext-modul-board-api` 1.0.0 mit `IBoardDiagrammKarten`, umgesetzt in `BoardDiagrammKarten`: Karten mit Diagramm und Spalten mit Anzahl. `ci/release.sh` und `ci/vertrag-regel.groovy` wie im Diagramm-Modul (eigene feste Version der -api) |
