@@ -243,3 +243,18 @@ Board löschen;it;Elimina board
 Board mit allen Karten endgültig löschen?;en;Delete the board with all its cards for good?
 Board mit allen Karten endgültig löschen?;fr;Supprimer définitivement le tableau avec toutes ses cartes ?
 Board mit allen Karten endgültig löschen?;it;Eliminare definitivamente il board con tutte le schede?
+Beschreibung;en;Description
+Beschreibung;fr;Description
+Beschreibung;it;Descrizione
+Speichern;en;Save
+Speichern;fr;Enregistrer
+Speichern;it;Salva
+Löschen;en;Delete
+Löschen;fr;Supprimer
+Löschen;it;Elimina
+Schliessen;en;Close
+Schliessen;fr;Fermer
+Schliessen;it;Chiudi
+draw.io-Diagramm %1;en;draw.io diagram %1
+draw.io-Diagramm %1;fr;Diagramme draw.io %1
+draw.io-Diagramm %1;it;Diagramma draw.io %1
