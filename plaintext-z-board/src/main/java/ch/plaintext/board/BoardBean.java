@@ -559,6 +559,15 @@ public class BoardBean implements Serializable {
         return prozessService.darfEinrichten();
     }
 
+    /** Karte 3173: Das Ziel steht in der Sitzung, ein zweiter Tab kann es gewechselt haben. Gelöscht wird nur, was der Knopf zeigte. */
+    public void boardLoeschenBySchluessel() {
+        if (ZeilenSchluessel.ist(boardId)) {
+            boardLoeschen();
+        } else {
+            ZeilenSchluessel.fehltMeldung();
+        }
+    }
+
     /** Loescht das gezeigte Board (nach Rueckfrage im Browser) und zeigt danach das aelteste (Karte 2920). */
     public void boardLoeschen() {
         if (boardId == null) {
@@ -592,6 +601,20 @@ public class BoardBean implements Serializable {
             org.primefaces.PrimeFaces.current().ajax().addCallbackParam("gesperrt", true);
         }
         laden();
+    }
+
+    /** Karte 3173: Das Ziel steht in der Sitzung, ein zweiter Tab kann es gewechselt haben. Es gilt nur, was der Knopf zeigte. */
+    public void ausnahmeMachenBySchluessel() {
+        if (ZeilenSchluessel.ist(getSperreSchluessel())) {
+            ausnahmeMachen();
+        } else {
+            ausnahmeGrund = null;
+            ZeilenSchluessel.fehltMeldung();
+        }
+    }
+
+    public String getSperreSchluessel() {
+        return sperre == null ? "" : sperre.karteId() + "|" + sperre.ziel();
     }
 
     /** «Trotzdem verschieben» im Sperr-Dialog. */
@@ -874,6 +897,23 @@ public class BoardBean implements Serializable {
         laden();
     }
 
+    /** Karte 3173: Das Ziel steht in der Sitzung, ein zweiter Tab kann es gewechselt haben. Es gilt nur, was der Knopf zeigte. */
+    public void entscheidSendenBySchluessel() {
+        if (ZeilenSchluessel.ist(getEntscheidSchluessel())) {
+            entscheidSenden();
+        } else {
+            if (detailKarteId != null) {
+                detailOeffnen(detailKarteId);   // die Eingaben gehören zur anderen Karte
+            }
+            ZeilenSchluessel.fehltMeldung();
+        }
+    }
+
+    /** Mit Zeit der Frage: Eine neue Frage derselben Karte bekommt nicht die Antwort auf die alte. */
+    public String getEntscheidSchluessel() {
+        return detailFrage == null ? "" : detailKarteId + "|" + detailFrage.zeit();
+    }
+
     /** Antwort auf die offene Rückfrage aus dem Dialog (Karte 2824): wie die Seite «Entscheide». */
     public void entscheidSenden() {
         if (detailKarteId == null || detailFrage == null || antwortOption < 1) {
@@ -905,6 +945,15 @@ public class BoardBean implements Serializable {
         neuerKommentar = null;
         detailKommentare = service.comments(detailKarteId, security.getMandat());
         detailVerlauf = BoardVerlauf.aus(detailBasis, detailKommentare);
+    }
+
+    /** Karte 3173: Das Ziel steht in der Sitzung, ein zweiter Tab kann es gewechselt haben. Gelöscht wird nur, was der Knopf zeigte. */
+    public void detailLoeschenBySchluessel() {
+        if (ZeilenSchluessel.ist(detailKarteId)) {
+            detailLoeschen();
+        } else {
+            ZeilenSchluessel.fehltMeldung();
+        }
     }
 
     public void detailLoeschen() {

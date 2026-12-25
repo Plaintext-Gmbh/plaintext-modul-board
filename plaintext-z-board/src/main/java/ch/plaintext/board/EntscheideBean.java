@@ -86,7 +86,7 @@ public class EntscheideBean implements Serializable {
      * des Knopfs steht, gehört die Antwort dazu. Sonst nichts senden und neu laden, das verwirft die verrutschte Wahl.
      */
     public void sendenBySchluessel(Eintrag eintragDerZeile) {
-        if (ZeilenSchluessel.ist(eintragDerZeile.getKarteId())) {
+        if (ZeilenSchluessel.ist(eintragDerZeile.getSchluessel())) {
             senden(eintragDerZeile);
             return;
         }
@@ -116,6 +116,11 @@ public class EntscheideBean implements Serializable {
 
         public long getKarteId() {
             return offen.karteId();
+        }
+
+        /** Mit Zeit: Eine neue Frage auf derselben Karte bekommt keine Antwort aus einem alten Tab. */
+        public String getSchluessel() {
+            return offen.karteId() + "|" + getZeitText();
         }
 
         public String getKarteTitel() {

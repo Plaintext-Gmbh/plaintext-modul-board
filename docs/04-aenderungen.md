@@ -4,6 +4,7 @@ Neueste oben, ein Eintrag je PR. Ältere Änderungen stehen im Git-Verlauf.
 
 | Datum | Karte | Änderung |
 |-------|-------|----------|
+| 25.12.2026 | 3173 | «Board löschen» und «Löschen» im Kartendialog wirken nur noch auf das, was der Knopf zeigte. Dasselbe gilt für «Entscheid senden» im Kartendialog und «Trotzdem verschieben». Hat ein zweiter Tab inzwischen etwas anderes gewählt, passiert nichts ausser einer Meldung. Eine Antwort unter «Entscheide» geht nicht mehr an eine neuere Frage derselben Karte. |
 | 25.12.2026 | 3173 | Klicks in Listen treffen immer den angeklickten Eintrag, auch wenn ein zweiter Tab die Liste inzwischen geändert hat. Umschalter setzen den Zustand, den der Knopf zeigte. Eine Antwort unter «Entscheide» geht nur an die Karte, zu der sie eingegeben wurde. Fehlt der Eintrag, passiert nichts und die Seite meldet es. |
 | 25.12.2026 | 3234 | Der Knopf «Bild» heisst in anderen Sprachen «Image» und «Immagine» statt «Diagram», wie im Messenger. |
 | 25.12.2026 | 3196 | Neue Karten aus dem Kalender: `BoardVerbindungsQuelle.anlegen` legt sie in «backlog» an, ohne diese Spalte in der gewählten, nie in todo, inprogress oder done. Titel und Tag, dazu ein Kommentar mit der Person. Derselbe Eintrag ergibt nie eine zweite Karte (Migration `extern_key`, je Board eindeutig). Braucht root mit `VerbindungsQuelle.anlegen` |
