@@ -134,9 +134,10 @@
                               styleClass="#{boardBean.mobilStackId == null ? 'pt-board-m-uebersicht' : 'pt-board-m-spalte'}">
                 <h:panelGroup layout="block" styleClass="pt-board-uebersicht">
                     <ui:repeat value="#{boardBean.stapel}" var="stapel">
-                        <p:commandLink action="#{boardBean.mobilOeffnen(stapel.id)}" process="@this"
+                        <p:commandLink action="#{boardBean.mobilOeffnenBySchluessel()}" process="@this"
                                        update=":bf:spalten"
                                        styleClass="pt-board-uebersicht-zeile#{boardBean.wipUeberschritten(stapel) ? ' pt-board-wip' : ''}">
+                            <f:param name="ptZeilenSchluessel" value="#{stapel.id}"/>
                             <span class="pt-board-uebersicht-titel">#{stapel.title}</span>
                             <span class="pt-board-anzahl">#{stapel.cards.size()}<h:outputText value=" / #{stapel.wipLimit}" rendered="#{stapel.wipLimit != null}"/></span>
                             <span class="pt-board-balken"><span style="width: #{boardBean.maxAnzahl == 0 ? 0 : stapel.cards.size() * 100 / boardBean.maxAnzahl}%"></span></span>
@@ -151,9 +152,10 @@
                      Modus «Ohne Lanes» genau eine Lane ohne Kopf, also das Board wie bisher. -->
                 <h:panelGroup layout="block" styleClass="pt-lanes">
                     <ui:repeat value="#{boardBean.lanes}" var="lane">
-                        <p:commandLink action="#{boardBean.laneUmschalten(lane.schluessel())}" process="@this"
+                        <p:commandLink action="#{boardBean.laneUmschaltenBySchluessel()}" process="@this"
                                        update=":bf:spalten" rendered="#{lane.titel() != null}"
                                        styleClass="pt-lane-kopf" a:aria-expanded="#{lane.offen()}">
+                            <f:param name="ptZeilenSchluessel" value="#{lane.schluessel()}|#{not lane.offen()}"/>
                             <span class="pi #{lane.offen() ? 'pi-chevron-down' : 'pi-chevron-right'}"></span>
                             <h:outputText value="#{lane.tagId() == null ? i18n.t('Ohne Thema') : lane.titel()}"/>
                             <span class="pt-board-anzahl">#{lane.anzahl()}</span>
@@ -177,10 +179,12 @@
                                                           a:draggable="true" a:data-pt-karte="#{karte.id}"
                                                           a:data-pt-gruppe="#{karte.gruppe}">
                                                 <p:commandLink value="#{karte.title}"
-                                                               action="#{boardBean.detailOeffnen(karte.id)}"
+                                                               action="#{boardBean.detailOeffnenBySchluessel()}"
                                                                update=":bf:karteDetail"
-                                                               oncomplete="PF('karteDlg').show()"
-                                                               styleClass="pt-board-kartentitel"/>
+                                                               oncomplete="if (args &amp;&amp; !args.validationFailed) { PF('karteDlg').show(); }"
+                                                               styleClass="pt-board-kartentitel">
+                                                    <f:param name="ptZeilenSchluessel" value="#{karte.id}"/>
+                                                </p:commandLink>
                                                 <h:panelGroup layout="block" styleClass="pt-board-meta"
                                                               rendered="#{karte.gruppe != null or not empty karte.labels or not empty karte.tags or karte.duedate != null}">
                                                     <h:outputText value="#{karte.gruppe}" styleClass="pt-board-gruppe"
@@ -201,11 +205,13 @@
                                         </ui:repeat>
                                     </h:panelGroup>
                                     <h:panelGroup layout="block" styleClass="pt-board-neu">
-                                        <p:commandButton icon="pi pi-plus" action="#{boardBean.neuOeffnen(stapel.id, lane.schluessel())}"
+                                        <p:commandButton icon="pi pi-plus" action="#{boardBean.neuOeffnenBySchluessel()}"
                                                          process="@this" update=":bf:karteDetail"
-                                                         oncomplete="PF('karteDlg').show()"
+                                                         oncomplete="if (args &amp;&amp; !args.validationFailed) { PF('karteDlg').show(); }"
                                                          styleClass="ui-button-outlined"
-                                                         title="#{i18n.t('Karte anlegen')}"/>
+                                                         title="#{i18n.t('Karte anlegen')}">
+                                            <f:param name="ptZeilenSchluessel" value="#{stapel.id}|#{lane.schluessel()}"/>
+                                        </p:commandButton>
                                     </h:panelGroup>
                                 </h:panelGroup>
                             </ui:repeat>
@@ -321,10 +327,12 @@
                             <h:panelGroup layout="block" styleClass="pt-board-label-wahl">
                                 <ui:repeat value="#{boardBean.labels}" var="label">
                                     <p:commandButton value="#{label.title}"
-                                                     action="#{boardBean.labelUmschalten(label.id)}"
+                                                     action="#{boardBean.labelUmschaltenBySchluessel()}"
                                                      process="@this" update=":bf:karteDetail :bf:spalten"
                                                      styleClass="pt-board-label-schalter#{boardBean.detailLabelIds.contains(label.id) ? ' pt-board-label-an' : ''}"
-                                                     style="border-color: ##{label.color};"/>
+                                                     style="border-color: ##{label.color};">
+                                        <f:param name="ptZeilenSchluessel" value="#{boardBean.detailKarteId}|#{label.id}|#{not boardBean.detailLabelIds.contains(label.id)}"/>
+                                    </p:commandButton>
                                 </ui:repeat>
                             </h:panelGroup>
                         </h:panelGroup>
@@ -348,9 +356,11 @@
                             <h:panelGroup layout="block" styleClass="pt-board-label-wahl">
                                 <ui:repeat value="#{boardBean.tags}" var="tag">
                                     <p:commandButton value="##{tag.title}"
-                                                     action="#{boardBean.tagUmschalten(tag.id)}"
+                                                     action="#{boardBean.tagUmschaltenBySchluessel()}"
                                                      process="@this" update=":bf:karteDetail :bf:spalten :bf:laneSchalter"
-                                                     styleClass="pt-board-tag-schalter#{boardBean.detailTagIds.contains(tag.id) ? ' pt-board-tag-an' : ''}"/>
+                                                     styleClass="pt-board-tag-schalter#{boardBean.detailTagIds.contains(tag.id) ? ' pt-board-tag-an' : ''}">
+                                        <f:param name="ptZeilenSchluessel" value="#{boardBean.detailKarteId}|#{tag.id}|#{not boardBean.detailTagIds.contains(tag.id)}"/>
+                                    </p:commandButton>
                                 </ui:repeat>
                             </h:panelGroup>
                         </h:panelGroup>
@@ -405,11 +415,13 @@
                             </p:commandButton>
                             <ui:repeat value="#{boardBean.stapel}" var="ziel">
                                 <p:commandButton value="#{ziel.title}" icon="pi pi-arrow-right"
-                                                 action="#{boardBean.verschieben(boardBean.detailKarteId, ziel.id)}"
+                                                 action="#{boardBean.verschiebenBySchluessel()}"
                                                  process="@this" update=":bf:karteDetail :bf:spalten :bf:sperreInhalt"
                                                  oncomplete="if(args.gesperrt){PF('sperreDlg').show();}"
                                                  styleClass="ui-button-outlined"
-                                                 rendered="#{boardBean.detailKarteId != null and ziel.id != boardBean.detailStackId}"/>
+                                                 rendered="#{boardBean.detailKarteId != null and ziel.id != boardBean.detailStackId}">
+                                    <f:param name="ptZeilenSchluessel" value="#{boardBean.detailKarteId}|#{ziel.id}"/>
+                                </p:commandButton>
                             </ui:repeat>
                             <p:commandButton value="#{i18n.t('Schliessen')}" icon="pi pi-times"
                                              action="#{boardBean.schliessen()}" process="@this"

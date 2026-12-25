@@ -63,9 +63,11 @@
                                              styleClass="pt-entscheid-detail"
                                              placeholder="#{i18n.t('Detail (optional)')}"/>
                             <p:commandButton value="#{i18n.t('Entscheid senden')}" icon="pi pi-check"
-                                             action="#{entscheideBean.senden(e)}"
-                                             process="@form" update=":ef:liste"
-                                             styleClass="pt-entscheid-senden"/>
+                                             action="#{entscheideBean.sendenBySchluessel(e)}"
+                                             process="@parent" update=":ef:liste"
+                                             styleClass="pt-entscheid-senden">
+                                <f:param name="ptZeilenSchluessel" value="#{e.karteId}"/>
+                            </p:commandButton>
                         </h:panelGroup>
                     </h:panelGroup>
                 </ui:repeat>
