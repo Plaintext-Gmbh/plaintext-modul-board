@@ -65,6 +65,7 @@ class BoardProjektQuelleTest {
         board.setId(1L);
         board.setMandat("m1");
         when(boards.findByMandat("m1")).thenReturn(List.of(board));
+        when(modulRolle.darf("board")).thenReturn(true);
     }
 
     private BoardProjektQuelle quelle(boolean rueckfluss) {
@@ -110,6 +111,15 @@ class BoardProjektQuelleTest {
         when(zugriff.board(1L, "m1")).thenThrow(new NoSuchElementException("fremd"));
         assertThat(quelle(false).element("5")).isNull();
         assertThat(quelle(false).element("abc")).isNull();
+    }
+
+    @Test
+    void ohneRolleFuersBoardWederSucheNochElement() {
+        when(modulRolle.darf("board")).thenReturn(false);
+        when(karten.findByBoardId(1L)).thenReturn(List.of(karte(5, "Geheim", false, null)));
+        when(zugriff.card(5L)).thenReturn(karte(5, "Geheim", false, null));
+        assertThatThrownBy(() -> quelle(false).elemente("")).isInstanceOf(SecurityException.class).hasMessageContaining("Rolle");
+        assertThatThrownBy(() -> quelle(false).element("5")).isInstanceOf(SecurityException.class).hasMessageNotContaining("Geheim");
     }
 
     private BoardStack spalte(long id, String titel) {
@@ -161,6 +171,7 @@ class BoardProjektQuelleTest {
     void linkNurMitRolleUndNurAufKartenDesMandats() {
         when(zugriff.card(5L)).thenReturn(karte(5, "x", false, null));
         when(links.buildRelativeLink("boardkarte", "m1", "5")).thenReturn("go");
+        when(modulRolle.darf("board")).thenReturn(false);
         assertThat(quelle(false).link("5")).isNull();
         when(modulRolle.darf("board")).thenReturn(true);
         assertThat(quelle(false).link("5")).isEqualTo("go");

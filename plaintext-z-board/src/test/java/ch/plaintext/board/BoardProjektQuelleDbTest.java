@@ -42,6 +42,7 @@ class BoardProjektQuelleDbTest extends BaseIntegrationTest {
         leeren();
         when(security.getMandat()).thenReturn("test");
         when(security.getUser()).thenReturn("anna");
+        when(modulRolle.darf("board")).thenReturn(true);
         when(modulRolle.darfBearbeiten("board")).thenReturn(true);
         backlog = String.valueOf(service.createStack(service.createBoard("Werkstatt", "test").id, "backlog", "test").id);
     }
@@ -68,7 +69,6 @@ class BoardProjektQuelleDbTest extends BaseIntegrationTest {
     void einAnderesMandatLegtNichtsAnUndSiehtNichts() {
         String ref = quelle.anlegen(backlog, "Vermessen", TAG, "projekt-vorgang:5");
         when(security.getMandat()).thenReturn("fremd");
-        when(modulRolle.darf("board")).thenReturn(true);
         assertThat(quelle.orteFuerNeue()).isEmpty();
         assertThatThrownBy(() -> quelle.anlegen(backlog, "X", TAG, "projekt-vorgang:7")).isInstanceOf(IllegalArgumentException.class);
         assertThat(quelle.link(ref)).isNull();
