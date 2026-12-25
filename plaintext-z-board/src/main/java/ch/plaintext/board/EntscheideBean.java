@@ -6,6 +6,7 @@ package ch.plaintext.board;
 import ch.plaintext.PlaintextSecurity;
 import ch.plaintext.board.BoardFrageService.Frage;
 import ch.plaintext.board.BoardFrageService.OffeneFrage;
+import ch.plaintext.boot.plugins.jsf.ZeilenSchluessel;
 import jakarta.faces.model.SelectItem;
 import lombok.Getter;
 import lombok.Setter;
@@ -81,6 +82,19 @@ public class EntscheideBean implements Serializable {
     }
 
     /**
+     * Karte 3173: Option und Detail landen über die Zeilennummer im Eintrag. Nur wenn an dieser Stelle noch die Karte
+     * des Knopfs steht, gehört die Antwort dazu. Sonst nichts senden und neu laden, das verwirft die verrutschte Wahl.
+     */
+    public void sendenBySchluessel(Eintrag eintragDerZeile) {
+        if (ZeilenSchluessel.ist(eintragDerZeile.getSchluessel())) {
+            senden(eintragDerZeile);
+            return;
+        }
+        laden();
+        ZeilenSchluessel.fehltMeldung();
+    }
+
+    /**
      * Ein offener Entscheid auf der Seite. Alle Anzeigefelder sind Bean-Getter (kein EL-Zugriff
      * auf das {@link Frage}-Record — Record-Accessoren sind nicht ueberall als EL-Properties lesbar).
      */
@@ -102,6 +116,11 @@ public class EntscheideBean implements Serializable {
 
         public long getKarteId() {
             return offen.karteId();
+        }
+
+        /** Mit Zeit: Eine neue Frage auf derselben Karte bekommt keine Antwort aus einem alten Tab. */
+        public String getSchluessel() {
+            return offen.karteId() + "|" + getZeitText();
         }
 
         public String getKarteTitel() {

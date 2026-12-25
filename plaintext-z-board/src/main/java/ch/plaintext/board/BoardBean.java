@@ -8,6 +8,7 @@ import ch.plaintext.board.BoardDeckJson.BoardJson;
 import ch.plaintext.board.BoardDeckJson.CardJson;
 import ch.plaintext.board.BoardDeckJson.CommentJson;
 import ch.plaintext.board.BoardDeckJson.StackJson;
+import ch.plaintext.boot.plugins.jsf.ZeilenSchluessel;
 import ch.plaintext.boot.table.TableState;
 import ch.plaintext.boot.table.TableStateStore;
 import ch.plaintext.verbindung.Verbindungen;
@@ -558,6 +559,15 @@ public class BoardBean implements Serializable {
         return prozessService.darfEinrichten();
     }
 
+    /** Karte 3173: Das Ziel steht in der Sitzung, ein zweiter Tab kann es gewechselt haben. Gelöscht wird nur, was der Knopf zeigte. */
+    public void boardLoeschenBySchluessel() {
+        if (ZeilenSchluessel.ist(boardId)) {
+            boardLoeschen();
+        } else {
+            ZeilenSchluessel.fehltMeldung();
+        }
+    }
+
     /** Loescht das gezeigte Board (nach Rueckfrage im Browser) und zeigt danach das aelteste (Karte 2920). */
     public void boardLoeschen() {
         if (boardId == null) {
@@ -591,6 +601,20 @@ public class BoardBean implements Serializable {
             org.primefaces.PrimeFaces.current().ajax().addCallbackParam("gesperrt", true);
         }
         laden();
+    }
+
+    /** Karte 3173: Das Ziel steht in der Sitzung, ein zweiter Tab kann es gewechselt haben. Es gilt nur, was der Knopf zeigte. */
+    public void ausnahmeMachenBySchluessel() {
+        if (ZeilenSchluessel.ist(getSperreSchluessel())) {
+            ausnahmeMachen();
+        } else {
+            ausnahmeGrund = null;
+            ZeilenSchluessel.fehltMeldung();
+        }
+    }
+
+    public String getSperreSchluessel() {
+        return sperre == null ? "" : sperre.karteId() + "|" + sperre.ziel();
     }
 
     /** «Trotzdem verschieben» im Sperr-Dialog. */
@@ -873,6 +897,23 @@ public class BoardBean implements Serializable {
         laden();
     }
 
+    /** Karte 3173: Das Ziel steht in der Sitzung, ein zweiter Tab kann es gewechselt haben. Es gilt nur, was der Knopf zeigte. */
+    public void entscheidSendenBySchluessel() {
+        if (ZeilenSchluessel.ist(getEntscheidSchluessel())) {
+            entscheidSenden();
+        } else {
+            if (detailKarteId != null) {
+                detailOeffnen(detailKarteId);   // die Eingaben gehören zur anderen Karte
+            }
+            ZeilenSchluessel.fehltMeldung();
+        }
+    }
+
+    /** Mit Zeit der Frage: Eine neue Frage derselben Karte bekommt nicht die Antwort auf die alte. */
+    public String getEntscheidSchluessel() {
+        return detailFrage == null ? "" : detailKarteId + "|" + detailFrage.zeit();
+    }
+
     /** Antwort auf die offene Rückfrage aus dem Dialog (Karte 2824): wie die Seite «Entscheide». */
     public void entscheidSenden() {
         if (detailKarteId == null || detailFrage == null || antwortOption < 1) {
@@ -906,6 +947,15 @@ public class BoardBean implements Serializable {
         detailVerlauf = BoardVerlauf.aus(detailBasis, detailKommentare);
     }
 
+    /** Karte 3173: Das Ziel steht in der Sitzung, ein zweiter Tab kann es gewechselt haben. Gelöscht wird nur, was der Knopf zeigte. */
+    public void detailLoeschenBySchluessel() {
+        if (ZeilenSchluessel.ist(detailKarteId)) {
+            detailLoeschen();
+        } else {
+            ZeilenSchluessel.fehltMeldung();
+        }
+    }
+
     public void detailLoeschen() {
         if (detailKarteId == null) {
             return;
@@ -928,5 +978,71 @@ public class BoardBean implements Serializable {
     /** Stack der geoefneten Karte — die Verschieben-Buttons blenden den aktuellen Stapel ab. */
     public long getDetailStackId() {
         return detailStackId;
+    }
+
+    // ── Karte 3173: Klicks treffen den angeklickten Eintrag ─
+    // Der Knopf schickt seinen Schlüssel mit, gesucht wird nur in dem, was die Seite gerade zeigt. Im Kartendialog
+    // gehört die Karte zum Schlüssel, weil ein zweiter Tab inzwischen eine andere geöffnet haben kann.
+
+    public void mobilOeffnenBySchluessel() {
+        stapel.stream().filter(s -> ZeilenSchluessel.ist(s.id)).findFirst()
+                .ifPresentOrElse(s -> mobilOeffnen(s.id), ZeilenSchluessel::fehltMeldung);
+    }
+
+    /** Schlüssel «lane|ziel»: auf- oder zugeklappt, wie der Knopf es zeigte. */
+    public void laneUmschaltenBySchluessel() {
+        schalten(lanes.stream().map(l -> l.schluessel()).toList(), "",
+                s -> lanes.stream().anyMatch(l -> l.offen() && l.schluessel().equals(s)), this::laneUmschalten);
+    }
+
+    public void detailOeffnenBySchluessel() {
+        stapel.stream().flatMap(s -> s.cards.stream()).filter(k -> ZeilenSchluessel.ist(k.id)).findFirst()
+                .ifPresentOrElse(k -> detailOeffnen(k.id), ZeilenSchluessel::fehltMeldung);
+    }
+
+    /** Schlüssel «spalte|lane». */
+    public void neuOeffnenBySchluessel() {
+        for (Lane l : lanes) {
+            for (StackJson s : l.stapel()) {
+                if (ZeilenSchluessel.ist(s.id + "|" + l.schluessel())) {
+                    neuOeffnen(s.id, l.schluessel());
+                    return;
+                }
+            }
+        }
+        ZeilenSchluessel.fehltMeldung();
+    }
+
+    /** Schlüssel «karte|label|ziel». */
+    public void labelUmschaltenBySchluessel() {
+        schalten(labels.stream().map(BoardLabel::getId).toList(), detailKarteId + "|", detailLabelIds::contains,
+                this::labelUmschalten);
+    }
+
+    /** Schlüssel «karte|tag|ziel». */
+    public void tagUmschaltenBySchluessel() {
+        schalten(tags.stream().map(BoardTag::getId).toList(), detailKarteId + "|", detailTagIds::contains,
+                this::tagUmschalten);
+    }
+
+    /** Schlüssel «karte|spalte». */
+    public void verschiebenBySchluessel() {
+        stapel.stream().filter(s -> detailKarteId != null && ZeilenSchluessel.ist(detailKarteId + "|" + s.id)).findFirst()
+                .ifPresentOrElse(s -> verschieben(detailKarteId, s.id), ZeilenSchluessel::fehltMeldung);
+    }
+
+    /** Der Knopf nennt den Zustand, den er setzt. Gilt der schon, bleibt alles, wie es ist. */
+    private static <T> void schalten(List<T> sichtbar, String vorne, java.util.function.Predicate<T> ein,
+                                     java.util.function.Consumer<T> umschalten) {
+        for (T t : sichtbar) {
+            if (ZeilenSchluessel.ist(vorne + t + "|" + !ein.test(t))) {
+                umschalten.accept(t);
+                return;
+            }
+            if (ZeilenSchluessel.ist(vorne + t + "|" + ein.test(t))) {
+                return;
+            }
+        }
+        ZeilenSchluessel.fehltMeldung();
     }
 }
