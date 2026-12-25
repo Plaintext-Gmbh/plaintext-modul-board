@@ -9,7 +9,7 @@
     <parent>
         <groupId>ch.plaintext</groupId>
         <artifactId>plaintext-root-parent</artifactId>
-        <version>3.196.0</version>
+        <version>3.208.0</version>
         <relativePath/>
     </parent>
 
@@ -32,7 +32,7 @@
 
     <properties>
         <!-- PFLICHT, gleich der Parent-Version: der root-Parent setzt sie sonst auf project.version. -->
-        <plaintext-root.version>3.196.0</plaintext-root.version>
+        <plaintext-root.version>3.208.0</plaintext-root.version>
     </properties>
 
     <!-- Karte 1604: die geteilten Architektur-Tests laufen in jedem Modul dieses Repos. -->

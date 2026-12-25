@@ -4,6 +4,7 @@ Neueste oben, ein Eintrag je PR. Ältere Änderungen stehen im Git-Verlauf.
 
 | Datum | Karte | Änderung |
 |-------|-------|----------|
+| 25.12.2026 | Karte 3189 | Gründe in Fehlermeldungen erscheinen in der Sprache der Benutzer. Technische Texte (Datenbank, Bibliotheken) stehen nur noch im Log, die Seite zeigt einen neutralen Satz. |
 | 24.12.2026 | Karte 3154 | Texte der Seiten laufen über `i18n.t`, Seeds für Englisch, Französisch und Italienisch in `i18n/*.csv`. Texte aus Java-Code bleiben deutsch (Karte 3189). |
 | 24.12.2026 | 3190 | `BoardWiderspruchKarte`: Karte aus widersprüchlichen Übersetzungen der Module, höchstens eine offene, gleichzeitige Meldungen sperren sich über den Stapel; Einstellung `plaintext.board.widerspruch-stapel` (Stapel-Id, Vorgabe aus). Braucht root ab der Version mit `I18nSeedsRead` |
 | 24.12.2026 | 3166 | Test `PlaintextPrimeUnitTest` prüft die JSF-Seiten beim Bauen gegen die gemeinsamen Regeln (plaintext-primeunit 0.2.0). Der Bestand ist in `primeunit-frozen.txt` eingefroren. Keine Änderung zur Laufzeit. |

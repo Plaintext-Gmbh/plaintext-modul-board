@@ -140,7 +140,7 @@ public class BoardEinrichtenBean implements Serializable {
         try {
             aktion.run();
         } catch (IllegalArgumentException | IllegalStateException e) {
-            FacesMessages.error(e.getMessage());
+            FacesMessages.error(FacesMessages.grund(e));
             return;
         }
         oeffnen();
