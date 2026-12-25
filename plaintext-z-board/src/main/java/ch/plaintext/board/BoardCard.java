@@ -48,6 +48,9 @@ public class BoardCard extends SuperModel {
 
     private boolean archived;
 
+    /** Kennung des Eintrags beim Abonnenten, aus dem die Karte entstand (Karte 3196), je Board eindeutig; sonst null. */
+    private String externKey;
+
     @ManyToMany(fetch = FetchType.EAGER)
     private Set<BoardLabel> labels = new LinkedHashSet<>();
 

@@ -11,6 +11,7 @@ import ch.plaintext.verbindung.AenderungAbgelehnt;
 import ch.plaintext.verbindung.ElementAenderung;
 import ch.plaintext.verbindung.VerbindungsAngebot;
 import ch.plaintext.verbindung.VerbindungsKontext;
+import ch.plaintext.verbindung.VerbindungsQuelle;
 import ch.plaintext.verbindung.VerbundenesElement;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -161,6 +162,16 @@ class BoardVerbindungsQuelleTest extends BaseIntegrationTest {
         verifyNoInteractions(security);
     }
 
+    /** Karte 3197: Name und Link verrieten sonst das Mandat der veröffentlichenden Person. */
+    @Test
+    void einAnderesMandatErfaehrtDenNamenDesMandatsNicht() {
+        karte(todo, "Vertrag prüfen", "2027-03-01");
+        assertThat(quelle.elemente("" + board, new VerbindungsKontext("test", "anna", "anderes", null))).singleElement().satisfies(e -> {
+            assertThat(e.link()).isNull();
+            assertThat(e.beschreibung()).contains("Board: Backlog").doesNotContain("Mandat", "test");
+        });
+    }
+
     @Test
     void derStandWechseltNurMitEinerAenderung() {
         long k = karte(todo, "a", "2027-03-01");
@@ -261,5 +272,77 @@ class BoardVerbindungsQuelleTest extends BaseIntegrationTest {
         assertThat(q.rollen()).containsExactlyInAnyOrder("KANBAN", "ADMIN");
         p.setOhneAdminUmgehung(List.of("board"));
         assertThat(q.rollen()).containsExactly("KANBAN");
+    }
+
+    // ---- Neue Karten (Karte 3196, Schritt 3)
+
+    private String anlegen(String ref, long spalte, ElementAenderung neu, String schluessel, String mandat) {
+        return quelle.anlegen(ref, "" + spalte, neu, schluessel, new VerbindungsKontext(mandat, "anna", mandat, "beat"));
+    }
+
+    private ElementAenderung termin(String titel) {
+        return new ElementAenderung(titel, tag("2027-03-28").plusSeconds(36000), tag("2027-03-28").plusSeconds(39600), null);
+    }
+
+    private List<String> orte(String ref) {
+        return quelle.orteFuerNeue(ref, "test").stream().map(VerbindungsQuelle.Ort::name).toList();
+    }
+
+    private int anzahl() {
+        return jdbc.queryForObject("SELECT count(*) FROM board_card", Integer.class);
+    }
+
+    @Test
+    void neueKartenNurNachBacklogOhneBacklogNieNachTodoOderInprogress() {
+        service.createStack(board, "In Progress", "test");
+        long vorrat = service.createStack(board, "vorrat", "test").id;
+        assertThat(orte("" + board)).containsExactly("vorrat");
+        assertThat(orte(board + ":spalte:" + todo)).isEmpty();
+        assertThat(orte(board + ":spalte:" + vorrat)).containsExactly("vorrat");
+        service.createStack(board, "Backlog", "test");
+        assertThat(orte("" + board)).containsExactly("Backlog");
+        assertThat(orte(board + ":spalte:" + vorrat)).isEmpty();
+        assertThat(quelle.orteFuerNeue("" + board, "anderes")).isEmpty();
+        lehntAb(() -> anlegen("" + board, todo, termin("x"), "uid", "test"));
+        lehntAb(() -> anlegen("" + board, vorrat, termin("x"), "uid", "test"));
+        assertThat(anzahl()).isZero();
+    }
+
+    @Test
+    void eintragWirdEineKarteAuchWennErNochmalsKommt() {
+        long backlog = service.createStack(board, "backlog", "test").id;
+        String id = anlegen("" + board, backlog, termin(" Zahnarzt "), "uid-1", "test");
+        assertThat(anlegen("" + board, backlog, termin("Zahnarzt"), "uid-1", "test")).isEqualTo(id);
+        assertThat(anzahl()).isOne();
+        assertThat(lies("" + board, "test")).singleElement().satisfies(e -> {
+            assertThat(e.ref()).isEqualTo(id);
+            assertThat(e.titel()).isEqualTo("Zahnarzt-" + id);
+            assertThat(e.start()).isEqualTo(tag("2027-03-28"));
+        });
+        assertThat(service.comments(Long.parseLong(id), "test")).singleElement().satisfies(c -> {
+            assertThat(c.actorDisplayName).isEqualTo("beat");
+            assertThat(c.message).contains("Verbindung angelegt");
+        });
+        assertThat(anlegen("" + board, backlog, termin("Zahnarzt"), "uid-2", "test")).isNotEqualTo(id);
+    }
+
+    @Test
+    void einLabelAngebotGibtDerNeuenKarteSeinLabel() {
+        long backlog = service.createStack(board, "backlog", "test").id;
+        String ref = board + ":label:" + service.createLabel(board, "Privat", "d32f2f", "test").id;
+        String id = anlegen(ref, backlog, termin("a"), "uid", "test");
+        assertThat(refs(ref)).containsExactly(id);
+    }
+
+    @Test
+    void legtNichtsAnWasNichtPasst() {
+        long backlog = service.createStack(board, "backlog", "test").id;
+        lehntAb(() -> anlegen("" + board, backlog, termin("x"), "uid", "anderes"));
+        lehntAb(() -> anlegen("" + board, backlog, termin(" "), "uid", "test"));
+        lehntAb(() -> anlegen("" + board, backlog, termin("x".repeat(240)), "uid", "test"));
+        lehntAb(() -> anlegen("" + board, backlog, new ElementAenderung("ohne Datum", null, null, null), "uid", "test"));
+        lehntAb(() -> anlegen("" + board, backlog, new ElementAenderung("x", tag("2027-03-01"), tag("2027-03-04"), null), "uid", "test"));
+        lehntAb(() -> anlegen(board + ":label:999999", backlog, termin("x"), "uid", "test"));
+        assertThat(anzahl()).isZero();
     }
 }

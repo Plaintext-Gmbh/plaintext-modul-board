@@ -41,6 +41,9 @@ public interface BoardCardRepository extends JpaRepository<BoardCard, Long> {
     @Query("select k from BoardCard k where k.id = ?1")
     Optional<BoardCard> sperre(Long id);
 
+    /** Karte 3196: Karte, die aus diesem Eintrag eines Abonnenten entstand. */
+    Optional<BoardCard> findByBoardIdAndExternKey(Long boardId, String externKey);
+
     interface MitDiagramm {
         Long getId();
 
