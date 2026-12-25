@@ -7,6 +7,7 @@ import ch.plaintext.boot.plugins.jsf.FacesMessages;
 import ch.plaintext.boot.plugins.jsf.ZeilenSchluessel;
 import ch.plaintext.projekt.api.ProjektInfo;
 import ch.plaintext.projekt.api.VorgangPaare;
+import jakarta.faces.context.FacesContext;
 import lombok.Getter;
 import lombok.Setter;
 import org.springframework.beans.factory.ObjectProvider;
@@ -16,6 +17,7 @@ import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
 
 import java.io.Serializable;
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -49,7 +51,12 @@ public class BoardProjektBean implements Serializable {
 
     public void einplanen(Long karteId) {
         if (!ZeilenSchluessel.ist(karteId)) {
-            ZeilenSchluessel.fehltMeldung(); // ein zweiter Tab hat inzwischen eine andere Karte geöffnet
+            // Ein zweiter Tab hat inzwischen eine andere Karte geöffnet. Nur die Meldung kommt neu, sonst zeigte dieser Tab
+            // die fremde Karte und der zweite Klick träfe sie.
+            ZeilenSchluessel.fehltMeldung();
+            Collection<String> neu = FacesContext.getCurrentInstance().getPartialViewContext().getRenderIds();
+            neu.clear();
+            neu.add("bf:detailMeldung");
             return;
         }
         VorgangPaare p = paare.getIfAvailable();
