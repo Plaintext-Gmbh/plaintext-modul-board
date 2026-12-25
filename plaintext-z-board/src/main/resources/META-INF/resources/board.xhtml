@@ -336,7 +336,7 @@
                             </ui:repeat>
                             <h:panelGroup layout="block" rendered="#{not empty boardProjektBean.projekte}">
                                 <p:selectOneMenu id="projektWahl" value="#{boardProjektBean.projektId}" converter="jakarta.faces.Long"
-                                                 ariaLabel="#{i18n.t('Projekt')}">
+                                                 aria-label="#{i18n.t('Projekt')}">
                                     <f:selectItem itemLabel="#{i18n.t('bitte wählen')}" itemValue="#{null}" noSelectionOption="true"/>
                                     <f:selectItems value="#{boardProjektBean.projekte}" var="p" itemValue="#{p.id()}" itemLabel="#{p.name()}"/>
                                 </p:selectOneMenu>
