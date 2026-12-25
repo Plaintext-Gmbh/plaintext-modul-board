@@ -4,6 +4,7 @@ Neueste oben, ein Eintrag je PR. Ältere Änderungen stehen im Git-Verlauf.
 
 | Datum | Karte | Änderung |
 |-------|-------|----------|
+| 25.12.2026 | 3173 | Kartendialog und «Board einrichten» schreiben nur in die Karte und das Board, die der Tab zeigt. Hat ein zweiter Tab inzwischen einen anderen Eintrag geöffnet, wird nichts geschrieben, eine Meldung erscheint und der getippte Text bleibt stehen (`pt:formularEintrag`). Das gilt auch, wenn der zweite Tab dieselbe Karte neu geöffnet hat, während hier ein Text bearbeitet wird. Filter und Lanes zeichnen auch die Auswahl des Boards neu, damit ihr Name zu den gezeigten Karten passt. |
 | 25.12.2026 | 3173 | Setzt root 3.213.0 voraus (vorher 3.210.0). Erst ab dieser Version zeichnet ein abgewiesener Klick in Dialog oder Leiste nicht den Eintrag des anderen Tabs. |
 | 25.12.2026 | 3173 | «Board löschen» und «Löschen» im Kartendialog wirken nur noch auf das, was der Knopf zeigte. Dasselbe gilt für «Entscheid senden» im Kartendialog und «Trotzdem verschieben». Hat ein zweiter Tab inzwischen etwas anderes gewählt, passiert nichts ausser einer Meldung. Eine Antwort unter «Entscheide» geht nicht mehr an eine neuere Frage derselben Karte. |
 | 25.12.2026 | 3173 | Klicks in Listen treffen immer den angeklickten Eintrag, auch wenn ein zweiter Tab die Liste inzwischen geändert hat. Umschalter setzen den Zustand, den der Knopf zeigte. Eine Antwort unter «Entscheide» geht nur an die Karte, zu der sie eingegeben wurde. Fehlt der Eintrag, passiert nichts und die Seite meldet es. |

@@ -244,7 +244,7 @@ public class BoardBean implements Serializable {
                 filterLabelId = null; // Labels gehoerten zum alten Board
                 filterTagId = null; // Tags ebenso (Karte 2881)
                 filterGruppe = null;
-                detailKarteId = null;
+                detailZu();
             }
             boardId = boards.stream().mapToLong(b -> b.id).min().orElseThrow();
         }
@@ -539,7 +539,7 @@ public class BoardBean implements Serializable {
         liveNr = 0;
         filterLabelId = null;
         filterTagId = null;
-        detailKarteId = null;
+        detailZu();
         mobilStackId = null;
         laden();
     }
@@ -753,15 +753,27 @@ public class BoardBean implements Serializable {
     /** Neumodus: der zu fuellende Stapel (Kartendetail als Anlage-Dialog genutzt). */
     private long neuStackId;
 
+    /** Karte 3173: haelt zwei Tabs mit einer neuen Karte auseinander. */
+    private String neuKennung;
+
     /** Lane, in der «+» gedrueckt wurde (Karte 2914): die neue Karte bekommt deren Thema. */
     private String neuLane;
 
     /** Legt eine Karte im Stapel neu an (Detail-Dialog im Neumodus, Karte 2193 Phase 4). */
+    /** Karte 3173: was der Kartendialog zeigt. Eine neue Karte hat noch keine Id, dort zaehlt die Kennung. */
+    public String getDetailSchluessel() {
+        // Bearbeiten-Modus und Stand der Beschreibung gehoeren dazu: Oeffnet ein zweiter Tab dieselbe Karte, laese JSF
+        // den getippten Text sonst nicht mehr, oder er ueberschriebe inzwischen angehaengte Abschnitte.
+        return detailKarteId == null ? "neu|" + neuKennung
+                : detailKarteId + "|" + detailRoh + "|" + Objects.hashCode(detailBasis);
+    }
+
     public void neuOeffnen(long stackId) {
         neuOeffnen(stackId, "");
     }
 
     public void neuOeffnen(long stackId, String lane) {
+        neuKennung = java.util.UUID.randomUUID().toString();
         neuStackId = stackId;
         neuLane = lane;
         detailThemaId = null;
@@ -961,12 +973,18 @@ public class BoardBean implements Serializable {
             return;
         }
         service.deleteCard(boardId, detailStackId, detailKarteId, security.getMandat());
-        detailKarteId = null;
+        detailZu();
         laden();
     }
 
     public void schliessen() {
+        detailZu();
+    }
+
+    /** Karte 3173: Mit der Kennung, sonst passte der Schluessel einer neuen Karte in einem anderen Tab wieder. */
+    private void detailZu() {
         detailKarteId = null;
+        neuKennung = null;
     }
 
     /** Faelligkeit an der Karte als TT.MM.JJJJ in Zuercher Zeit (Karte 2920: vorher roh in UTC, ein Tag zu frueh). */
