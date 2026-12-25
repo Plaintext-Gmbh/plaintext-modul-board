@@ -7,6 +7,7 @@ import ch.plaintext.PlaintextSecurity;
 import ch.plaintext.board.BoardDeckJson.StackJson;
 import ch.plaintext.board.BoardProzessService.ProzessInfo;
 import ch.plaintext.boot.plugins.jsf.FacesMessages;
+import ch.plaintext.boot.plugins.jsf.ZeilenSchluessel;
 import lombok.Getter;
 import lombok.Setter;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -133,6 +134,37 @@ public class BoardEinrichtenBean implements Serializable {
 
     public void regelLoeschen(long id) {
         tun(() -> dienst.regelLoeschen(id, security.getMandat()));
+    }
+
+    // Karte 3173: Der Knopf schickt seinen Eintrag mit, gesucht wird nur in den angezeigten Spalten, Prozessen und Regeln.
+
+    /** Schlüssel «id|richtung». */
+    public void spalteSchiebenBySchluessel() {
+        spalten.stream().filter(s -> ZeilenSchluessel.ist(s.id + "|-1") || ZeilenSchluessel.ist(s.id + "|1")).findFirst()
+                .ifPresentOrElse(s -> spalteSchieben(s.id, ZeilenSchluessel.ist(s.id + "|1") ? 1 : -1),
+                        ZeilenSchluessel::fehltMeldung);
+    }
+
+    public void spalteLoeschenBySchluessel() {
+        spalten.stream().filter(s -> ZeilenSchluessel.ist(s.id)).findFirst()
+                .ifPresentOrElse(s -> spalteLoeschen(s.id), ZeilenSchluessel::fehltMeldung);
+    }
+
+    /** Schlüssel «id|ziel»: Der Knopf nennt den Zustand, den er setzt. */
+    public void prozessSchaltenBySchluessel() {
+        prozesse.stream().filter(p -> ZeilenSchluessel.ist(p.id() + "|true") || ZeilenSchluessel.ist(p.id() + "|false"))
+                .findFirst().ifPresentOrElse(p -> prozessSchalten(p.id(), ZeilenSchluessel.ist(p.id() + "|true")),
+                        ZeilenSchluessel::fehltMeldung);
+    }
+
+    public void prozessLoeschenBySchluessel() {
+        prozesse.stream().filter(p -> ZeilenSchluessel.ist(p.id())).findFirst()
+                .ifPresentOrElse(p -> prozessLoeschen(p.id()), ZeilenSchluessel::fehltMeldung);
+    }
+
+    public void regelLoeschenBySchluessel() {
+        prozesse.stream().flatMap(p -> p.regeln().stream()).filter(r -> ZeilenSchluessel.ist(r.id())).findFirst()
+                .ifPresentOrElse(r -> regelLoeschen(r.id()), ZeilenSchluessel::fehltMeldung);
     }
 
     /** Fuehrt aus und liest neu; bei einem Bedienfehler bleibt die Eingabe stehen und die Meldung erscheint. */

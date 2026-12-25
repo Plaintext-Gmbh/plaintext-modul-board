@@ -18,16 +18,22 @@
                                  placeholder="WIP" title="#{i18n.t('WIP-Limit')}"/>
                     <span class="pt-board-anzahl">#{s.karten}</span>
                     <p:commandButton icon="pi pi-arrow-left" title="#{i18n.t('Nach links')}" disabled="#{st.first}"
-                                     action="#{boardEinrichtenBean.spalteSchieben(s.id, -1)}" process="@this"
-                                     update=":bf:einrichtenInhalt :bf:spalten" styleClass="ui-button-outlined"/>
+                                     action="#{boardEinrichtenBean.spalteSchiebenBySchluessel()}" process="@this"
+                                     update=":bf:einrichtenInhalt :bf:spalten" styleClass="ui-button-outlined">
+                        <f:param name="ptZeilenSchluessel" value="#{s.id}|-1"/>
+                    </p:commandButton>
                     <p:commandButton icon="pi pi-arrow-right" title="#{i18n.t('Nach rechts')}" disabled="#{st.last}"
-                                     action="#{boardEinrichtenBean.spalteSchieben(s.id, 1)}" process="@this"
-                                     update=":bf:einrichtenInhalt :bf:spalten" styleClass="ui-button-outlined"/>
+                                     action="#{boardEinrichtenBean.spalteSchiebenBySchluessel()}" process="@this"
+                                     update=":bf:einrichtenInhalt :bf:spalten" styleClass="ui-button-outlined">
+                        <f:param name="ptZeilenSchluessel" value="#{s.id}|1"/>
+                    </p:commandButton>
                     <p:commandButton icon="pi pi-trash" title="#{i18n.t('Leere Spalte löschen')}"
                                      disabled="#{s.karten gt 0}"
-                                     action="#{boardEinrichtenBean.spalteLoeschen(s.id)}" process="@this"
+                                     action="#{boardEinrichtenBean.spalteLoeschenBySchluessel()}" process="@this"
                                      update=":bf:einrichtenInhalt :bf:spalten"
-                                     styleClass="ui-button-danger ui-button-outlined"/>
+                                     styleClass="ui-button-danger ui-button-outlined">
+                        <f:param name="ptZeilenSchluessel" value="#{s.id}"/>
+                    </p:commandButton>
                 </h:panelGroup>
             </ui:repeat>
             <h:panelGroup layout="block" styleClass="pt-board-zeile">
@@ -55,12 +61,15 @@
                         <span>#{p.aktiv() ? i18n.t('eingeschaltet') : i18n.t('ausgeschaltet')}</span>
                         <p:commandButton value="#{p.aktiv() ? i18n.t('Ausschalten') : i18n.t('Einschalten')}"
                                          icon="pi pi-power-off" process="@this" update=":bf:einrichtenInhalt"
-                                         action="#{boardEinrichtenBean.prozessSchalten(p.id(), not p.aktiv())}"
-                                         styleClass="ui-button-outlined"/>
+                                         action="#{boardEinrichtenBean.prozessSchaltenBySchluessel()}"
+                                         styleClass="ui-button-outlined">
+                            <f:param name="ptZeilenSchluessel" value="#{p.id()}|#{not p.aktiv()}"/>
+                        </p:commandButton>
                         <p:commandButton icon="pi pi-trash" title="#{i18n.t('Prozess löschen')}" process="@this"
                                          update=":bf:einrichtenInhalt"
-                                         action="#{boardEinrichtenBean.prozessLoeschen(p.id())}"
+                                         action="#{boardEinrichtenBean.prozessLoeschenBySchluessel()}"
                                          styleClass="ui-button-danger ui-button-outlined">
+                            <f:param name="ptZeilenSchluessel" value="#{p.id()}"/>
                             <p:confirm message="#{i18n.t('Prozess wirklich löschen?')}"/>
                         </p:commandButton>
                     </h:panelGroup>
@@ -69,8 +78,10 @@
                             <span>→ #{r.spalte()}: #{r.text()}</span>
                             <p:commandButton icon="pi pi-times" title="#{i18n.t('Regel löschen')}" process="@this"
                                              update=":bf:einrichtenInhalt"
-                                             action="#{boardEinrichtenBean.regelLoeschen(r.id())}"
-                                             styleClass="ui-button-outlined"/>
+                                             action="#{boardEinrichtenBean.regelLoeschenBySchluessel()}"
+                                             styleClass="ui-button-outlined">
+                                <f:param name="ptZeilenSchluessel" value="#{r.id()}"/>
+                            </p:commandButton>
                         </h:panelGroup>
                     </ui:repeat>
                 </h:panelGroup>
