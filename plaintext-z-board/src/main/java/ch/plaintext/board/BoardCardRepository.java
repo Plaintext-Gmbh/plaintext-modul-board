@@ -3,11 +3,14 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 package ch.plaintext.board;
 
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface BoardCardRepository extends JpaRepository<BoardCard, Long> {
 
@@ -32,6 +35,11 @@ public interface BoardCardRepository extends JpaRepository<BoardCard, Long> {
     /** Karte 3196: Karten mit Fälligkeit, auch archivierte (sie gelten als erledigt). */
     @Query("select k from BoardCard k where k.board.id = ?1 and k.dueDate is not null order by k.id")
     List<BoardCard> findMitFaelligkeit(Long boardId);
+
+    /** Karte 3196: hält die Zeile bis zum Ende der Transaktion, damit zwischen Vergleich und Schreiben niemand ändert. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select k from BoardCard k where k.id = ?1")
+    Optional<BoardCard> sperre(Long id);
 
     interface MitDiagramm {
         Long getId();

@@ -7,6 +7,8 @@ import ch.plaintext.PlaintextSecurity;
 import ch.plaintext.boot.BaseIntegrationTest;
 import ch.plaintext.boot.menu.ModuleRoleProperties;
 import ch.plaintext.security.ModulRolle;
+import ch.plaintext.verbindung.AenderungAbgelehnt;
+import ch.plaintext.verbindung.ElementAenderung;
 import ch.plaintext.verbindung.VerbindungsAngebot;
 import ch.plaintext.verbindung.VerbindungsKontext;
 import ch.plaintext.verbindung.VerbundenesElement;
@@ -24,6 +26,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
@@ -167,6 +170,73 @@ class BoardVerbindungsQuelleTest extends BaseIntegrationTest {
         assertThat(lies("" + board, "test").getFirst().stand()).isNotEqualTo(vorher);
     }
 
+    // ------------------------------------------------------------------ Rückweg
+
+    private void aendere(String ref, long karte, ElementAenderung neu, String stand, String mandat) {
+        quelle.aendere(ref, "" + karte, neu, stand, new VerbindungsKontext(mandat, "anna", mandat, "beat"));
+    }
+
+    private void aendere(long karte, ElementAenderung neu) {
+        aendere("" + board, karte, neu, element(karte).stand(), "test");
+    }
+
+    private VerbundenesElement element(long karte) {
+        return lies("" + board, "test").stream().filter(e -> e.ref().equals("" + karte)).findFirst().orElseThrow();
+    }
+
+    private void lehntAb(Runnable r) {
+        assertThatThrownBy(r::run).isInstanceOf(AenderungAbgelehnt.class);
+    }
+
+    private static Instant tag(String tag) {
+        return LocalDate.parse(tag).atStartOfDay(BoardFrageService.ZONE).toInstant();
+    }
+
+    @Test
+    void titelUndTagKommenZurueckUndStehenMitPersonAnDerKarte() {
+        long k = karte(todo, "alt", "2027-03-01");
+        aendere(k, new ElementAenderung("neu", tag("2027-03-28"), tag("2027-03-29"), false)); // 23-Stunden-Tag
+        assertThat(element(k).titel()).isEqualTo("neu-" + k);
+        assertThat(element(k).start()).isEqualTo(tag("2027-03-28"));
+        assertThat(service.comments(k, "test")).singleElement().satisfies(c -> {
+            assertThat(c.actorDisplayName).isEqualTo("beat");
+            assertThat(c.message).contains("«alt-" + k + "» → «neu-" + k + "»", "01.03.2027 → 28.03.2027").doesNotContain("Label");
+        });
+        VerbundenesElement e = element(k);
+        aendere(k, new ElementAenderung(e.titel(), e.start(), e.ende(), e.erledigt()));
+        assertThat(service.comments(k, "test")).as("ohne Unterschied kein Eintrag, sonst dreht sich der Abgleich im Kreis").hasSize(1);
+    }
+
+    @Test
+    void abhakenSetztNurDasLabelUndLaesstSichZuruecknehmen() {
+        long k = karte(todo, "a", "2027-03-01");
+        aendere(k, new ElementAenderung(null, null, null, true));
+        assertThat(element(k).erledigt()).isTrue();
+        assertThat(service.card(k, "test").stackId).as("bleibt in ihrer Spalte").isEqualTo(todo);
+        assertThat(service.card(k, "test").labels).extracting(l -> l.title).containsExactly("Teil erledigt");
+        aendere(k, new ElementAenderung(null, null, null, false));
+        assertThat(element(k).erledigt()).isFalse();
+        assertThat(service.comments(k, "test")).hasSize(2);
+
+        long fertig = karte(done, "b", heute.toString());
+        lehntAb(() -> aendere(fertig, new ElementAenderung(null, null, null, false)));
+    }
+
+    @Test
+    void lehntAbOhneTeilaenderung() {
+        long k = karte(todo, "a", "2027-03-01");
+        String stand = element(k).stand();
+        ElementAenderung neu = new ElementAenderung("neu", null, null, null);
+        lehntAb(() -> aendere("" + board, k, neu, "veraltet", "test"));
+        lehntAb(() -> aendere("" + board, k, neu, stand, "anderes"));
+        lehntAb(() -> aendere(board + ":spalte:" + done, k, neu, stand, "test")); // Karte ist nicht in diesem Angebot
+        lehntAb(() -> aendere(k, new ElementAenderung("neu", tag("2027-03-01"), tag("2027-03-04"), null)));
+        lehntAb(() -> aendere(k, new ElementAenderung(" ", null, null, true)));
+        lehntAb(() -> aendere(k, new ElementAenderung("x".repeat(256), null, null, true)));
+        assertThat(element(k).stand()).isEqualTo(stand);
+        assertThat(service.comments(k, "test")).isEmpty();
+    }
+
     @Test
     void direktlinkBrauchtRolleUndMandat() {
         String k = "" + karte(todo, "a", null);
@@ -182,7 +252,7 @@ class BoardVerbindungsQuelleTest extends BaseIntegrationTest {
     void nenntDieRollenDerInstanzFuerJedesLesen() {
         @SuppressWarnings("unchecked")
         ObjectProvider<ModuleRoleProperties> provider = mock(ObjectProvider.class);
-        BoardVerbindungsQuelle q = new BoardVerbindungsQuelle(null, null, null, null, null, null, provider);
+        BoardVerbindungsQuelle q = new BoardVerbindungsQuelle(null, null, null, null, null, null, null, null, provider);
         assertThat(q.rollen()).as("ohne Konfiguration frei").isEmpty();
         ModuleRoleProperties p = new ModuleRoleProperties();
         when(provider.getIfAvailable()).thenReturn(p);
