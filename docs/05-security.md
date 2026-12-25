@@ -36,6 +36,12 @@
   Auf die Karte kommen nur Texte aus den Übersetzungsdateien, Datei- und Modulnamen.
 - `BoardDiagrammKarten` (Karte 3079) liefert nur mit Zugang zur Board-Seite (Rollen aus `BoardMenu`, Modulrolle `board`) und nur
   aus dem Mandat des Benutzers. Verweise auf andere als die angefragten Diagramme bleiben weg.
+- `BoardVerbindungsQuelle` (Karte 3196) läuft ohne Anmeldung (CalDAV, iCal) und nimmt das Mandat nur aus dem Kontext der
+  Verbindung. Stufe, Pause, Mitgliedschaft und Modulrolle prüft plaintext-modul-freigabe vor jedem Lesen, `rollen()` nennt
+  die Rolle aus `plaintext.menu.module-roles` und ADMIN (ausser bei `ohne-admin-umgehung`). ROOT darf immer lesen, das legt
+  der Vertrag fest. Hinaus gehen Titel, Spalte, Labels und der Kurzstand (höchstens 160 Zeichen), nie die ganze
+  Beschreibung. Auch das kann intern sein, darum der Hinweis am Knopf und im Kalender vor dem Teilen.
+- Direktlink auf eine Karte: gewährt kein Recht, prüft Modulrolle und Mandat, die Seite prüft das Mandat nochmals.
 
 ## Geheimnisse
 

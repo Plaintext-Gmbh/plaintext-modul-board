@@ -14,6 +14,7 @@
     <f:metadata>
         <f:viewParam name="board" value="#{boardBean.boardId}"/>
         <f:viewAction action="#{boardBean.laden}"/>
+        <f:viewAction action="#{boardBean.direktlinkOeffnen}"/>
     </f:metadata>
 
     <ui:define name="title">#{i18n.t('Board')}</ui:define>
@@ -46,6 +47,10 @@
                                  rendered="#{boardBean.boardTitel != null and boardEinrichtenBean.erlaubt}"
                                  action="#{boardEinrichtenBean.oeffnen}" process="@this" update=":bf:einrichtenInhalt"
                                  oncomplete="PF('einrichtenDlg').show()" styleClass="ui-button-outlined"/>
+                <!-- Karte 3196: Karten mit Fälligkeit im Kalender, eingerichtet auf der Seite «Verbindungen» -->
+                <p:linkButton id="verbindungen" value="#{i18n.t('In Kalender veröffentlichen')}" icon="pi pi-calendar-plus" href="verbindungen.html"
+                              title="#{i18n.t('Titel und kurzer Stand der Karten erscheinen im gewählten Kalender. Wer ihn sieht, sieht auch sie.')}"
+                              styleClass="ui-button-outlined" rendered="#{boardBean.boardTitel != null and boardBean.verbindungenMoeglich}"/>
                 <!-- Karte 2920: Board mit allen Karten loeschen, nur Administratoren, mit Rueckfrage -->
                 <p:commandButton id="boardLoeschen" value="#{i18n.t('Board löschen')}" icon="pi pi-trash"
                                  rendered="#{boardBean.boardTitel != null and boardBean.darfBoardLoeschen}"

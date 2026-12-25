@@ -1,0 +1,195 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
+package ch.plaintext.board;
+
+import ch.plaintext.PlaintextSecurity;
+import ch.plaintext.boot.BaseIntegrationTest;
+import ch.plaintext.boot.menu.ModuleRoleProperties;
+import ch.plaintext.security.ModulRolle;
+import ch.plaintext.verbindung.VerbindungsAngebot;
+import ch.plaintext.verbindung.VerbindungsKontext;
+import ch.plaintext.verbindung.VerbundenesElement;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+/** Karte 3196: Welche Karten ein Board an Abonnenten liefert, und dass Rolle und Mandat gelten. */
+class BoardVerbindungsQuelleTest extends BaseIntegrationTest {
+
+    @Autowired
+    JdbcTemplate jdbc;
+    @Autowired
+    BoardDeckService service;
+    @Autowired
+    BoardCardRepository cardRepository;
+    @Autowired
+    BoardVerbindungsQuelle quelle;
+    @Autowired
+    KarteDeepLinkTarget link;
+    @MockitoBean
+    PlaintextSecurity security;
+    @MockitoBean
+    ModulRolle modulRolle;
+
+    private final LocalDate heute = LocalDate.now(BoardFrageService.ZONE);
+    long board;
+    long todo;
+    long done;
+
+    @BeforeEach
+    void setup() {
+        leeren();
+        when(modulRolle.darf("board")).thenReturn(true);
+        board = service.createBoard("Backlog", "test").id;
+        todo = service.createStack(board, "todo", "test").id;
+        done = service.createStack(board, "Done", "test").id;
+    }
+
+    @AfterEach
+    void leeren() {
+        BoardTestDaten.leeren(jdbc);
+    }
+
+    private long karte(long spalte, String titel, String faellig) {
+        return service.createCard(spalte, titel, "## Auftrag\ngeheime Einzelheit\n\n## Stand\nwartet", null, faellig, "test").id;
+    }
+
+    private List<VerbundenesElement> lies(String ref, String mandat) {
+        return quelle.elemente(ref, new VerbindungsKontext(mandat, "anna", mandat, null));
+    }
+
+    private List<String> refs(String ref) {
+        return lies(ref, "test").stream().map(VerbundenesElement::ref).toList();
+    }
+
+    @Test
+    void bietetBoardSpaltenUndLabelsNurMitModulrolleAn() {
+        long label = service.createLabel(board, "Wartet auf Daniel", "d32f2f", "test").id;
+        assertThat(quelle.angebote("test", "anna")).extracting(VerbindungsAngebot::ref, VerbindungsAngebot::name).containsExactly(
+                tuple("" + board, "Backlog"),
+                tuple(board + ":spalte:" + todo, "Backlog, Spalte todo"),
+                tuple(board + ":spalte:" + done, "Backlog, Spalte Done"),
+                tuple(board + ":label:" + label, "Backlog, Label Wartet auf Daniel"));
+        assertThat(quelle.angebote("anderes", "eva")).isEmpty();
+        when(modulRolle.darf("board")).thenReturn(false);
+        assertThat(quelle.angebote("test", "anna")).isEmpty();
+    }
+
+    @Test
+    void liefertKartenMitFaelligkeitAlsGanzenTagOhneBeschreibung() {
+        long k = karte(todo, "Vertrag prüfen", "2027-03-28"); // Umstellung auf Sommerzeit: der Tag hat 23 Stunden
+        karte(todo, "ohne Datum", null);
+        service.setLabel(k, "Zu überprüfen", null, "test");
+        assertThat(lies("" + board, "test")).singleElement().satisfies(e -> {
+            assertThat(e.ref()).isEqualTo("" + k);
+            assertThat(e.titel()).isEqualTo("Vertrag prüfen-" + k);
+            assertThat(e.start()).isEqualTo(Instant.parse("2027-03-27T23:00:00Z"));
+            assertThat(e.ende()).isEqualTo(Instant.parse("2027-03-28T22:00:00Z"));
+            assertThat(e.ganztags()).isTrue();
+            assertThat(e.erledigt()).isFalse();
+            assertThat(e.beschreibung()).contains("Board: Backlog", "Spalte: todo", "Labels: Zu überprüfen", "Stand: Stand: wartet",
+                    "Mandat: test").doesNotContain("geheime Einzelheit");
+            assertThat(e.link()).contains("boardkarte", "" + k);
+        });
+    }
+
+    @Test
+    void uhrzeitDerFaelligkeitZaehltAlsDerTagInZuerich() {
+        karte(todo, "spät", "2027-01-10T23:30:00Z");
+        assertThat(lies("" + board, "test").getFirst().start()).isEqualTo(Instant.parse("2027-01-10T23:00:00Z"));
+    }
+
+    @Test
+    void doneUndArchiviertSindErledigtUndVerschwindenNach90Tagen() {
+        long fertig = karte(done, "fertig", heute.minusDays(BoardVerbindungsQuelle.ERLEDIGT_TAGE).toString());
+        karte(done, "lange fertig", heute.minusDays(BoardVerbindungsQuelle.ERLEDIGT_TAGE + 1).toString());
+        long offen = karte(todo, "lange offen", heute.minusDays(400).toString());
+        long weg = karte(todo, "archiviert", heute.toString());
+        BoardCard archiviert = cardRepository.findById(weg).orElseThrow();
+        archiviert.setArchived(true);
+        cardRepository.save(archiviert);
+        assertThat(lies("" + board, "test")).extracting(VerbundenesElement::ref, VerbundenesElement::erledigt).containsExactly(
+                tuple("" + fertig, true), tuple("" + offen, false),
+                tuple("" + weg, true));
+    }
+
+    @Test
+    void spalteUndLabelSchraenkenEin() {
+        long a = karte(todo, "a", "2027-03-01");
+        long b = karte(done, "b", "2027-03-01");
+        service.setLabel(b, "Wartet auf Daniel", null, "test");
+        long label = service.board(board, "test").labels.getFirst().id;
+        assertThat(refs("" + board)).containsExactly("" + a, "" + b);
+        assertThat(refs(board + ":spalte:" + todo)).containsExactly("" + a);
+        assertThat(refs(board + ":label:" + label)).containsExactly("" + b);
+        service.moveCard(a, done, 0, "test");
+        assertThat(refs(board + ":spalte:" + todo)).isEmpty();
+        assertThat(refs(board + ":label:99999")).isEmpty();
+        assertThat(refs(board + ":unsinn")).isEmpty();
+        assertThat(refs("unsinn")).isEmpty();
+    }
+
+    @Test
+    void fremdesMandatLiefertNichtsUndDasLesenBrauchtKeineAnmeldung() {
+        long k = karte(todo, "geheim", "2027-03-01");
+        long fremd = service.createBoard("Fremd", "anderes").id;
+        clearInvocations(security);
+        assertThat(lies("" + board, "anderes")).isEmpty();
+        assertThat(lies(board + ":spalte:" + todo, "anderes")).isEmpty();
+        assertThat(lies("" + fremd, "test")).isEmpty();
+        assertThat(refs("" + board)).containsExactly("" + k);
+        verifyNoInteractions(security);
+    }
+
+    @Test
+    void derStandWechseltNurMitEinerAenderung() {
+        long k = karte(todo, "a", "2027-03-01");
+        String vorher = lies("" + board, "test").getFirst().stand();
+        assertThat(lies("" + board, "test").getFirst().stand()).isEqualTo(vorher);
+        service.setDueDate(k, "2027-03-02", "test");
+        assertThat(lies("" + board, "test").getFirst().stand()).isNotEqualTo(vorher);
+    }
+
+    @Test
+    void direktlinkBrauchtRolleUndMandat() {
+        String k = "" + karte(todo, "a", null);
+        assertThat(link.isAccessible("test", k)).isTrue();
+        assertThat(link.isAccessible("anderes", k)).isFalse();
+        assertThat(link.isAccessible("test", "99999999")).isFalse();
+        assertThat(link.isAccessible("test", "x")).isFalse();
+        when(modulRolle.darf("board")).thenReturn(false);
+        assertThat(link.isAccessible("test", k)).isFalse();
+    }
+
+    @Test
+    void nenntDieRollenDerInstanzFuerJedesLesen() {
+        @SuppressWarnings("unchecked")
+        ObjectProvider<ModuleRoleProperties> provider = mock(ObjectProvider.class);
+        BoardVerbindungsQuelle q = new BoardVerbindungsQuelle(null, null, null, null, null, null, provider);
+        assertThat(q.rollen()).as("ohne Konfiguration frei").isEmpty();
+        ModuleRoleProperties p = new ModuleRoleProperties();
+        when(provider.getIfAvailable()).thenReturn(p);
+        assertThat(q.rollen()).as("ohne Zuordnung frei").isEmpty();
+        p.setModuleRoles(Map.of("board", "kanban"));
+        assertThat(q.rollen()).containsExactlyInAnyOrder("KANBAN", "ADMIN");
+        p.setOhneAdminUmgehung(List.of("board"));
+        assertThat(q.rollen()).containsExactly("KANBAN");
+    }
+}
