@@ -66,7 +66,7 @@
                                              action="#{entscheideBean.sendenBySchluessel(e)}"
                                              process="@parent" update=":ef:liste"
                                              styleClass="pt-entscheid-senden">
-                                <f:param name="ptZeilenSchluessel" value="#{e.karteId}"/>
+                                <f:param name="ptZeilenSchluessel" value="#{e.schluessel}"/>
                             </p:commandButton>
                         </h:panelGroup>
                     </h:panelGroup>

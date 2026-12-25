@@ -26,6 +26,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -219,12 +220,31 @@ class ZeilenklickTest {
         entscheide.laden();
         entscheide.getEintraege().get(0).setOption(2);
 
-        klick(11L, false, () -> entscheide.sendenBySchluessel(entscheide.getEintraege().get(0)));
+        String schluessel = entscheide.getEintraege().get(0).getSchluessel();
+        klick(schluessel.replace("10|", "11|"), false, () -> entscheide.sendenBySchluessel(entscheide.getEintraege().get(0)));
+        klick(schluessel.replace("45", "44"), false, () -> entscheide.sendenBySchluessel(entscheide.getEintraege().get(0)));   // ältere Frage derselben Karte
         verify(fragen, never()).entscheiden(anyLong(), anyInt(), any(), any());
         assertThat(entscheide.getEintraege().get(0).getOption()).isEqualTo(1);
 
         entscheide.getEintraege().get(0).setOption(2);
-        klick(10L, true, () -> entscheide.sendenBySchluessel(entscheide.getEintraege().get(0)));
+        klick(schluessel, true, () -> entscheide.sendenBySchluessel(entscheide.getEintraege().get(0)));
         verify(fragen).entscheiden(10L, 2, null, "m1");
+    }
+
+    /** Ein zweiter Tab hat Board oder Karte gewechselt: Gelöscht wird nur, was der Knopf zeigte. */
+    @Test
+    void loeschtNurDasGezeigteBoardUndDieGezeigteKarte() {
+        setze(bean, "boardId", 1L);
+        setze(bean, "detailKarteId", 10L);
+        klick(2L, false, bean::boardLoeschenBySchluessel);
+        klick(11L, false, bean::detailLoeschenBySchluessel);
+        verify(service, never()).deleteBoard(anyLong(), any());
+        verify(service, never()).deleteCard(anyLong(), anyLong(), anyLong(), any());
+
+        klick(10L, true, bean::detailLoeschenBySchluessel);
+        verify(service).deleteCard(anyLong(), anyLong(), eq(10L), any());
+        setze(bean, "boardId", 1L);
+        klick(1L, true, bean::boardLoeschenBySchluessel);
+        verify(service).deleteBoard(1L, "m1");
     }
 }

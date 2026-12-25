@@ -54,8 +54,9 @@
                 <!-- Karte 2920: Board mit allen Karten loeschen, nur Administratoren, mit Rueckfrage -->
                 <p:commandButton id="boardLoeschen" value="#{i18n.t('Board löschen')}" icon="pi pi-trash"
                                  rendered="#{boardBean.boardTitel != null and boardBean.darfBoardLoeschen}"
-                                 action="#{boardBean.boardLoeschen}" process="@this" update="@form"
+                                 action="#{boardBean.boardLoeschenBySchluessel()}" process="@this" update="@form"
                                  styleClass="ui-button-danger ui-button-outlined">
+                    <f:param name="ptZeilenSchluessel" value="#{boardBean.boardId}"/>
                     <p:confirm header="#{i18n.t('Board löschen')}"
                                message="«#{boardBean.boardTitel}»: #{i18n.t('Board mit allen Karten endgültig löschen?')}"/>
                 </p:commandButton>
@@ -407,10 +408,11 @@
                                              oncomplete="if(!args.validationFailed){PF('karteDlg').hide();}"
                                              styleClass="ui-button-outlined"/>
                             <p:commandButton value="#{i18n.t('Löschen')}" icon="pi pi-trash"
-                                             action="#{boardBean.detailLoeschen()}" process="@this"
+                                             action="#{boardBean.detailLoeschenBySchluessel()}" process="@this"
                                              update=":bf:spalten" styleClass="ui-button-danger ui-button-outlined"
                                              oncomplete="PF('karteDlg').hide()"
                                              rendered="#{boardBean.detailKarteId != null}">
+                                <f:param name="ptZeilenSchluessel" value="#{boardBean.detailKarteId}"/>
                                 <p:confirm message="#{i18n.t('Karte wirklich löschen?')}"/>
                             </p:commandButton>
                             <ui:repeat value="#{boardBean.stapel}" var="ziel">

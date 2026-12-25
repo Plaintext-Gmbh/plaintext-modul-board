@@ -559,6 +559,15 @@ public class BoardBean implements Serializable {
         return prozessService.darfEinrichten();
     }
 
+    /** Karte 3173: Das Ziel steht in der Sitzung, ein zweiter Tab kann es gewechselt haben. Gelöscht wird nur, was der Knopf zeigte. */
+    public void boardLoeschenBySchluessel() {
+        if (ZeilenSchluessel.ist(boardId)) {
+            boardLoeschen();
+        } else {
+            ZeilenSchluessel.fehltMeldung();
+        }
+    }
+
     /** Loescht das gezeigte Board (nach Rueckfrage im Browser) und zeigt danach das aelteste (Karte 2920). */
     public void boardLoeschen() {
         if (boardId == null) {
@@ -905,6 +914,15 @@ public class BoardBean implements Serializable {
         neuerKommentar = null;
         detailKommentare = service.comments(detailKarteId, security.getMandat());
         detailVerlauf = BoardVerlauf.aus(detailBasis, detailKommentare);
+    }
+
+    /** Karte 3173: Das Ziel steht in der Sitzung, ein zweiter Tab kann es gewechselt haben. Gelöscht wird nur, was der Knopf zeigte. */
+    public void detailLoeschenBySchluessel() {
+        if (ZeilenSchluessel.ist(detailKarteId)) {
+            detailLoeschen();
+        } else {
+            ZeilenSchluessel.fehltMeldung();
+        }
     }
 
     public void detailLoeschen() {
