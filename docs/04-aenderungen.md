@@ -4,6 +4,7 @@ Neueste oben, ein Eintrag je PR. Ältere Änderungen stehen im Git-Verlauf.
 
 | Datum | Karte | Änderung |
 |-------|-------|----------|
+| 25.12.2026 | 3197 | Paare mit dem Projekt: Im Kartendialog stehen die Vorgänge zur Karte mit Link, dazu «Vorgang aus dieser Karte». Aus einem Vorgang entsteht eine Karte, nur in der Spalte «backlog» und je Vorgang nur einmal. Braucht `plaintext-modul-projekt-api` mit `VorgangPaare`, mit einer älteren fehlt die Projektplanung ganz |
 | 25.12.2026 | 3197 | Spalten und Labels nennen als Verbindungsangebot ihr Board (`gehoertZu`): Die Seite «Verbindungen» zeigt sie erst nach der Wahl des Boards. Braucht das root mit diesem Feld |
 | 25.12.2026 | 3234 | Der Knopf «Bild» heisst in anderen Sprachen «Image» und «Immagine» statt «Diagram», wie im Messenger. |
 | 25.12.2026 | 3196 | Neue Karten aus dem Kalender: `BoardVerbindungsQuelle.anlegen` legt sie in «backlog» an, ohne diese Spalte in der gewählten, nie in todo, inprogress oder done. Titel und Tag, dazu ein Kommentar mit der Person. Derselbe Eintrag ergibt nie eine zweite Karte (Migration `extern_key`, je Board eindeutig). Braucht root mit `VerbindungsQuelle.anlegen` |

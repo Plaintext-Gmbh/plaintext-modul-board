@@ -4,11 +4,15 @@
 package ch.plaintext.board;
 
 import ch.plaintext.PlaintextSecurity;
+import ch.plaintext.board.BoardDeckJson.CardJson;
+import ch.plaintext.boot.deeplink.DeepLinkService;
 import ch.plaintext.bus.ExecutionScope;
 import ch.plaintext.bus.PlaintextBusEvent;
+import ch.plaintext.projekt.api.ExterneVorgangQuelle;
 import ch.plaintext.projekt.api.ExternesElement;
 import ch.plaintext.projekt.api.VorgangArt;
 import ch.plaintext.projekt.api.VorgangTermineGeaendert;
+import ch.plaintext.security.ModulRolle;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -17,12 +21,16 @@ import java.time.LocalDate;
 import java.util.Date;
 import java.util.List;
 import java.util.NoSuchElementException;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -40,6 +48,9 @@ class BoardProjektQuelleTest {
     private BoardDeckService deck;
     private PlaintextSecurity security;
     private Board board;
+    private final BoardStackRepository spalten = mock(BoardStackRepository.class);
+    private final ModulRolle modulRolle = mock(ModulRolle.class);
+    private final DeepLinkService links = mock(DeepLinkService.class);
 
     @BeforeEach
     void aufbau() {
@@ -57,7 +68,7 @@ class BoardProjektQuelleTest {
     }
 
     private BoardProjektQuelle quelle(boolean rueckfluss) {
-        return new BoardProjektQuelle(boards, karten, tags, zugriff, deck, security, rueckfluss);
+        return new BoardProjektQuelle(boards, karten, tags, zugriff, deck, security, spalten, modulRolle, links, rueckfluss);
     }
 
     private BoardCard karte(long id, String titel, boolean archiviert, Date faellig) {
@@ -99,6 +110,63 @@ class BoardProjektQuelleTest {
         when(zugriff.board(1L, "m1")).thenThrow(new NoSuchElementException("fremd"));
         assertThat(quelle(false).element("5")).isNull();
         assertThat(quelle(false).element("abc")).isNull();
+    }
+
+    private BoardStack spalte(long id, String titel) {
+        BoardStack s = new BoardStack();
+        s.setId(id);
+        s.setTitle(titel);
+        s.setBoard(board);
+        when(spalten.findById(id)).thenReturn(Optional.of(s));
+        return s;
+    }
+
+    private void backlogUndTodo() {
+        board.setTitle("Werkstatt");
+        List<BoardStack> beide = List.of(spalte(7, "Backlog"), spalte(8, "todo"));
+        when(spalten.findByBoardIdOrderBySortIndex(1L)).thenReturn(beide);
+        when(modulRolle.darfBearbeiten("board")).thenReturn(true);
+    }
+
+    @Test
+    void neueKartenNurInsBacklogUndNurMitSchreibrecht() {
+        backlogUndTodo();
+        assertThat(quelle(false).orteFuerNeue()).containsExactly(new ExterneVorgangQuelle.Ort("7", "Werkstatt, Backlog"));
+        LocalDate tag = LocalDate.of(2027, 3, 4);
+        assertThatThrownBy(() -> quelle(false).anlegen("8", "X", tag, "k")).isInstanceOf(IllegalArgumentException.class);
+        when(modulRolle.darfBearbeiten("board")).thenReturn(false);
+        assertThat(quelle(false).orteFuerNeue()).isEmpty();
+        assertThatThrownBy(() -> quelle(false).anlegen("7", "X", tag, "k")).isInstanceOf(IllegalArgumentException.class);
+        verify(deck, never()).createCard(anyLong(), anyLong(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void derselbeVorgangErgibtNurEineKarte() {
+        backlogUndTodo();
+        BoardCard neu = karte(42, "Vermessen", false, null);
+        neu.setStack(spalte(7, "Backlog"));
+        CardJson antwort = CardJson.of(neu);
+        when(security.getUser()).thenReturn("anna");
+        when(karten.findById(42L)).thenReturn(Optional.of(neu));
+        when(deck.createCard(1L, 7L, "Vermessen", "", null, "2027-03-04", "m1")).thenReturn(antwort);
+        assertThat(quelle(false).anlegen("7", "Vermessen", LocalDate.of(2027, 3, 4), "projekt-vorgang:5")).isEqualTo("42");
+        assertThat(neu.getExternKey()).isEqualTo("projekt-vorgang:5");
+
+        when(karten.findByBoardIdAndExternKey(1L, "projekt-vorgang:5")).thenReturn(Optional.of(neu));
+        assertThat(quelle(false).anlegen("7", "Vermessen", LocalDate.of(2027, 3, 4), "projekt-vorgang:5")).isEqualTo("42");
+        verify(deck, times(1)).createCard(anyLong(), anyLong(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void linkNurMitRolleUndNurAufKartenDesMandats() {
+        when(zugriff.card(5L)).thenReturn(karte(5, "x", false, null));
+        when(links.buildRelativeLink("boardkarte", "m1", "5")).thenReturn("go");
+        assertThat(quelle(false).link("5")).isNull();
+        when(modulRolle.darf("board")).thenReturn(true);
+        assertThat(quelle(false).link("5")).isEqualTo("go");
+        assertThat(quelle(false).link("thema:9")).isNull();
+        when(zugriff.board(1L, "m1")).thenThrow(new NoSuchElementException("fremd"));
+        assertThat(quelle(false).link("5")).isNull();
     }
 
     @Test

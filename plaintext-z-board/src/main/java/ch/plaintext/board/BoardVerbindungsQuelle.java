@@ -188,7 +188,7 @@ public class BoardVerbindungsQuelle implements VerbindungsQuelle {
     }
 
     /** «In Progress», «in-progress» und «inprogress» sind dieselbe Spalte. */
-    private static String name(BoardStack s) {
+    static String name(BoardStack s) {
         return Objects.requireNonNullElse(s.getTitle(), "").toLowerCase(Locale.ROOT).replaceAll("[^a-z]", "");
     }
 
