@@ -286,6 +286,9 @@ class ZeilenklickTest {
         assertThat(neu).startsWith("neu|");
         bean.neuOeffnen(1L, "7");
         assertThat(bean.getDetailSchluessel()).as("zwei Tabs mit einer neuen Karte").isNotEqualTo(neu);
+        neu = bean.getDetailSchluessel();
+        bean.schliessen();
+        assertThat(bean.getDetailSchluessel()).as("geschlossen ist nicht «Neu»").isNotEqualTo(neu);
         assertThat(einrichten.getSchluessel()).isEqualTo("1|2,1");
     }
 }

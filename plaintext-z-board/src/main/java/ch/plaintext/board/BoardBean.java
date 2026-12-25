@@ -244,7 +244,7 @@ public class BoardBean implements Serializable {
                 filterLabelId = null; // Labels gehoerten zum alten Board
                 filterTagId = null; // Tags ebenso (Karte 2881)
                 filterGruppe = null;
-                detailKarteId = null;
+                detailZu();
             }
             boardId = boards.stream().mapToLong(b -> b.id).min().orElseThrow();
         }
@@ -539,7 +539,7 @@ public class BoardBean implements Serializable {
         liveNr = 0;
         filterLabelId = null;
         filterTagId = null;
-        detailKarteId = null;
+        detailZu();
         mobilStackId = null;
         laden();
     }
@@ -973,12 +973,18 @@ public class BoardBean implements Serializable {
             return;
         }
         service.deleteCard(boardId, detailStackId, detailKarteId, security.getMandat());
-        detailKarteId = null;
+        detailZu();
         laden();
     }
 
     public void schliessen() {
+        detailZu();
+    }
+
+    /** Karte 3173: Mit der Kennung, sonst passte der Schluessel einer neuen Karte in einem anderen Tab wieder. */
+    private void detailZu() {
         detailKarteId = null;
+        neuKennung = null;
     }
 
     /** Faelligkeit an der Karte als TT.MM.JJJJ in Zuercher Zeit (Karte 2920: vorher roh in UTC, ein Tag zu frueh). */
