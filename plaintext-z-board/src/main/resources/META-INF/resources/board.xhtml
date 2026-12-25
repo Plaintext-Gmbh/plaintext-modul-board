@@ -307,9 +307,11 @@
                                              autoResize="true" styleClass="pt-entscheid-detail"
                                              placeholder="#{i18n.t('Detail (optional)')}"/>
                             <p:commandButton value="#{i18n.t('Entscheid senden')}" icon="pi pi-check"
-                                             action="#{boardBean.entscheidSenden()}"
+                                             action="#{boardBean.entscheidSendenBySchluessel()}"
                                              process="karteDetail" update=":bf:karteDetail :bf:spalten"
-                                             styleClass="pt-entscheid-senden"/>
+                                             styleClass="pt-entscheid-senden">
+                                <f:param name="ptZeilenSchluessel" value="#{boardBean.entscheidSchluessel}"/>
+                            </p:commandButton>
                         </h:panelGroup>
                         <!-- Faelligkeit und Labels (Karte 2824): natives Datumsfeld (iPhone-Tastatur)
                              und Label-Schalter direkt im Dialog. -->
@@ -460,9 +462,11 @@
                             <p:inputTextarea id="ausnahmeGrund" value="#{boardBean.ausnahmeGrund}" rows="3"
                                              autoResize="true" styleClass="pt-board-detail-text"/>
                             <p:commandButton id="ausnahme" value="#{i18n.t('Trotzdem verschieben')}" icon="pi pi-unlock"
-                                             action="#{boardBean.ausnahmeMachen}" process="@this ausnahmeGrund"
+                                             action="#{boardBean.ausnahmeMachenBySchluessel()}" process="@this ausnahmeGrund"
                                              update=":bf:sperreInhalt :bf:spalten :bf:karteDetail"
-                                             oncomplete="if(!args.validationFailed){PF('sperreDlg').hide();}"/>
+                                             oncomplete="if(!args.validationFailed){PF('sperreDlg').hide();}">
+                                <f:param name="ptZeilenSchluessel" value="#{boardBean.sperreSchluessel}"/>
+                            </p:commandButton>
                         </h:panelGroup>
                     </h:panelGroup>
                 </h:panelGroup>

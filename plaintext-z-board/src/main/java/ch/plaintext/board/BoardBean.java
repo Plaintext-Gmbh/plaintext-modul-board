@@ -603,6 +603,20 @@ public class BoardBean implements Serializable {
         laden();
     }
 
+    /** Karte 3173: Das Ziel steht in der Sitzung, ein zweiter Tab kann es gewechselt haben. Es gilt nur, was der Knopf zeigte. */
+    public void ausnahmeMachenBySchluessel() {
+        if (ZeilenSchluessel.ist(getSperreSchluessel())) {
+            ausnahmeMachen();
+        } else {
+            ausnahmeGrund = null;
+            ZeilenSchluessel.fehltMeldung();
+        }
+    }
+
+    public String getSperreSchluessel() {
+        return sperre == null ? "" : sperre.karteId() + "|" + sperre.ziel();
+    }
+
     /** «Trotzdem verschieben» im Sperr-Dialog. */
     public void ausnahmeMachen() {
         if (sperre == null) {
@@ -881,6 +895,23 @@ public class BoardBean implements Serializable {
         neuesTag = null;
         tagsNachladen();
         laden();
+    }
+
+    /** Karte 3173: Das Ziel steht in der Sitzung, ein zweiter Tab kann es gewechselt haben. Es gilt nur, was der Knopf zeigte. */
+    public void entscheidSendenBySchluessel() {
+        if (ZeilenSchluessel.ist(getEntscheidSchluessel())) {
+            entscheidSenden();
+        } else {
+            if (detailKarteId != null) {
+                detailOeffnen(detailKarteId);   // die Eingaben gehören zur anderen Karte
+            }
+            ZeilenSchluessel.fehltMeldung();
+        }
+    }
+
+    /** Mit Zeit der Frage: Eine neue Frage derselben Karte bekommt nicht die Antwort auf die alte. */
+    public String getEntscheidSchluessel() {
+        return detailFrage == null ? "" : detailKarteId + "|" + detailFrage.zeit();
     }
 
     /** Antwort auf die offene Rückfrage aus dem Dialog (Karte 2824): wie die Seite «Entscheide». */

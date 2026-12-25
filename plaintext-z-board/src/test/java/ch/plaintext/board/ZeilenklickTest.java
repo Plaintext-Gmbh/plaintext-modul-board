@@ -247,4 +247,28 @@ class ZeilenklickTest {
         klick(1L, true, bean::boardLoeschenBySchluessel);
         verify(service).deleteBoard(1L, "m1");
     }
+
+    /** Ein zweiter Tab hat die Karte gewechselt oder eine neuere Frage geladen: Die Antwort geht nirgendwohin. */
+    @Test
+    void entscheidUndAusnahmeNurFuerDasGezeigte() {
+        LocalDateTime zeit = LocalDateTime.of(2026, 12, 25, 8, 0);
+        setze(bean, "detailFrage", new BoardFrageService.Frage("a", zeit, "Frage?", List.of("x", "y"), 1));
+        setze(bean, "antwortOption", 2);
+        klick("11|" + zeit, false, bean::entscheidSendenBySchluessel);
+        setze(bean, "detailFrage", new BoardFrageService.Frage("a", zeit, "Frage?", List.of("x", "y"), 1));
+        klick("10|" + zeit.minusHours(1), false, bean::entscheidSendenBySchluessel);
+        verify(fragen, never()).entscheiden(anyLong(), anyInt(), any(), any());
+        setze(bean, "detailFrage", new BoardFrageService.Frage("a", zeit, "Frage?", List.of("x", "y"), 1));
+        setze(bean, "antwortOption", 2);
+        klick("10|" + zeit, true, bean::entscheidSendenBySchluessel);
+        verify(fragen).entscheiden(eq(10L), eq(2), any(), eq("m1"));
+
+        setze(bean, "sperre", new BoardBean.Sperre(10L, 2L, null, null, "Fertig", List.of()));
+        setze(bean, "ausnahmeGrund", "eilt");
+        klick("11|2", false, bean::ausnahmeMachenBySchluessel);
+        verify(service, never()).einreihenMitAusnahme(anyLong(), anyLong(), any(), any(), any());
+        setze(bean, "ausnahmeGrund", "eilt");
+        klick("10|2", true, bean::ausnahmeMachenBySchluessel);
+        verify(service).einreihenMitAusnahme(10L, 2L, null, "eilt", "m1");
+    }
 }
