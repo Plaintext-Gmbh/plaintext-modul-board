@@ -77,6 +77,12 @@ public class BoardEinrichtenBean implements Serializable {
         regelWert = null;
     }
 
+    /** Karte 3173: Board und Spalten in gezeigter Reihenfolge. Titel und Limit gehen nach Zeilennummer zurueck. */
+    public String getSchluessel() {
+        return board.getBoardId() + "|" + spalten.stream().map(s -> String.valueOf(s.id))
+                .collect(java.util.stream.Collectors.joining(","));
+    }
+
     private Spalte zeile(StackJson s) {
         Spalte z = new Spalte();
         z.id = s.id;

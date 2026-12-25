@@ -271,4 +271,24 @@ class ZeilenklickTest {
         klick("10|2", true, bean::ausnahmeMachenBySchluessel);
         verify(service).einreihenMitAusnahme(10L, 2L, null, "eilt", "m1");
     }
+
+    @Test
+    void schluesselDerDialogeNennenKarteSpalteUndBoard() {
+        String ansicht = bean.getDetailSchluessel();
+        assertThat(ansicht).startsWith("10|");
+        bean.rohUmschalten();
+        assertThat(bean.getDetailSchluessel()).as("im Bearbeiten-Modus ist der Text ein Feld").isNotEqualTo(ansicht);
+        bean.rohUmschalten();
+        setze(bean, "detailBasis", "inzwischen angehaengt");
+        assertThat(bean.getDetailSchluessel()).as("anderer Stand der Beschreibung").isNotEqualTo(ansicht);
+        bean.neuOeffnen(1L, "7");
+        String neu = bean.getDetailSchluessel();
+        assertThat(neu).startsWith("neu|");
+        bean.neuOeffnen(1L, "7");
+        assertThat(bean.getDetailSchluessel()).as("zwei Tabs mit einer neuen Karte").isNotEqualTo(neu);
+        neu = bean.getDetailSchluessel();
+        bean.schliessen();
+        assertThat(bean.getDetailSchluessel()).as("geschlossen ist nicht «Neu»").isNotEqualTo(neu);
+        assertThat(einrichten.getSchluessel()).isEqualTo("1|2,1");
+    }
 }

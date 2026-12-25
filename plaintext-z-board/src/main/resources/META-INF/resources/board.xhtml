@@ -75,7 +75,7 @@
                     <h:outputText value="#{i18n.t('Filter')}" styleClass="pt-board-filter-label"/>
                     <p:inputText id="filterText" value="#{boardBean.filterText}"
                                  placeholder="#{i18n.t('Suche in Titel und Beschreibung')}" styleClass="pt-board-filter-text">
-                        <p:ajax event="keyup" delay="300" process="@this" update=":bf:spalten"
+                        <p:ajax event="keyup" delay="300" process="@this" update=":bf:spalten :bf:boardAuswahl"
                                 listener="#{boardBean.filtern}"/>
                     </p:inputText>
                     <p:selectOneMenu id="filterLabel" value="#{boardBean.filterLabelId}"
@@ -83,7 +83,7 @@
                         <f:selectItem itemLabel="#{i18n.t('Alle Labels')}" itemValue=""/>
                         <f:selectItems value="#{boardBean.labels}" var="label"
                                        itemLabel="#{label.title}" itemValue="#{label.id}"/>
-                        <p:ajax process="@this" update=":bf:spalten" listener="#{boardBean.filtern}"/>
+                        <p:ajax process="@this" update=":bf:spalten :bf:boardAuswahl" listener="#{boardBean.filtern}"/>
                     </p:selectOneMenu>
                     <!-- Karte 2881: Gruppieren nach frei definierbarem Tag -->
                     <h:panelGroup id="tagWahl">
@@ -93,7 +93,7 @@
                         <f:selectItem itemLabel="#{i18n.t('Alle Tags')}" itemValue=""/>
                         <f:selectItems value="#{boardBean.tags}" var="tag"
                                        itemLabel="##{tag.title}" itemValue="#{tag.id}"/>
-                        <p:ajax process="@this" update=":bf:spalten" listener="#{boardBean.filtern}"/>
+                        <p:ajax process="@this" update=":bf:spalten :bf:boardAuswahl" listener="#{boardBean.filtern}"/>
                     </p:selectOneMenu>
                     </h:panelGroup>
                     <!-- Karte 2913: Hauptgruppen der Landkarte, gepflegt nur von der KI -->
@@ -101,10 +101,10 @@
                                      rendered="#{not empty boardBean.gruppen}">
                         <f:selectItem itemLabel="#{i18n.t('Alle Gruppen')}" itemValue=""/>
                         <f:selectItems value="#{boardBean.gruppen}" var="g" itemLabel="#{g}" itemValue="#{g}"/>
-                        <p:ajax process="@this" update=":bf:spalten" listener="#{boardBean.filtern}"/>
+                        <p:ajax process="@this" update=":bf:spalten :bf:boardAuswahl" listener="#{boardBean.filtern}"/>
                     </p:selectOneMenu>
                     <p:selectBooleanCheckbox id="live" value="#{boardBean.live}" itemLabel="#{i18n.t('Briefing live')}">
-                        <p:ajax process="@this" update=":bf:spalten :bf:liveTakt" listener="#{boardBean.liveGewechselt}"/>
+                        <p:ajax process="@this" update=":bf:spalten :bf:boardAuswahl :bf:liveTakt" listener="#{boardBean.liveGewechselt}"/>
                     </p:selectBooleanCheckbox>
                     <h:panelGroup id="liveTakt">
                         <p:poll interval="2" process="@this" listener="#{boardBean.liveLesen}" global="false"
@@ -118,13 +118,13 @@
                         <f:selectItem itemLabel="#{i18n.t('Ohne Lanes')}" itemValue="AUS"/>
                         <f:selectItem itemLabel="#{i18n.t('Eine offen')}" itemValue="EINE"/>
                         <f:selectItem itemLabel="#{i18n.t('Alle offen')}" itemValue="ALLE"/>
-                        <p:ajax process="@this" update=":bf:spalten" listener="#{boardBean.laneModusGewechselt}"/>
+                        <p:ajax process="@this" update=":bf:spalten :bf:boardAuswahl" listener="#{boardBean.laneModusGewechselt}"/>
                     </p:selectOneButton>
                     </h:panelGroup>
                     <!-- Karte 2859: nur Karten mit Diagramm ({drawio:<id>}) -->
                     <p:selectBooleanCheckbox id="filterBild" value="#{boardBean.filterBild}"
                                              itemLabel="#{i18n.t('mit Bild')}">
-                        <p:ajax process="@this" update=":bf:spalten" listener="#{boardBean.filtern}"/>
+                        <p:ajax process="@this" update=":bf:spalten :bf:boardAuswahl" listener="#{boardBean.filtern}"/>
                     </p:selectBooleanCheckbox>
                 </h:panelGroup>
 
@@ -136,7 +136,7 @@
                 <h:panelGroup layout="block" styleClass="pt-board-uebersicht">
                     <ui:repeat value="#{boardBean.stapel}" var="stapel">
                         <p:commandLink action="#{boardBean.mobilOeffnenBySchluessel()}" process="@this"
-                                       update=":bf:spalten"
+                                       update=":bf:spalten :bf:boardAuswahl"
                                        styleClass="pt-board-uebersicht-zeile#{boardBean.wipUeberschritten(stapel) ? ' pt-board-wip' : ''}">
                             <f:param name="ptZeilenSchluessel" value="#{stapel.id}"/>
                             <span class="pt-board-uebersicht-titel">#{stapel.title}</span>
@@ -146,7 +146,7 @@
                     </ui:repeat>
                 </h:panelGroup>
                 <p:commandButton value="#{i18n.t('Alle Spalten')}" icon="pi pi-arrow-left"
-                                 action="#{boardBean.mobilZurueck}" process="@this" update=":bf:spalten"
+                                 action="#{boardBean.mobilZurueck}" process="@this" update=":bf:spalten :bf:boardAuswahl"
                                  styleClass="ui-button-outlined pt-board-zurueck"/>
                 <!-- Das Board: eine Spalte je Stapel, Karten sind per HTML5 dragbar (am Handy: langer Druck) -->
                 <!-- Karte 2914: je Thema eine Swimlane (Akkordeon), jede mit allen Spalten. Ohne Themen oder im
@@ -154,7 +154,7 @@
                 <h:panelGroup layout="block" styleClass="pt-lanes">
                     <ui:repeat value="#{boardBean.lanes}" var="lane">
                         <p:commandLink action="#{boardBean.laneUmschaltenBySchluessel()}" process="@this"
-                                       update=":bf:spalten" rendered="#{lane.titel() != null}"
+                                       update=":bf:spalten :bf:boardAuswahl" rendered="#{lane.titel() != null}"
                                        styleClass="pt-lane-kopf" a:aria-expanded="#{lane.offen()}">
                             <f:param name="ptZeilenSchluessel" value="#{lane.schluessel()}|#{not lane.offen()}"/>
                             <span class="pi #{lane.offen() ? 'pi-chevron-down' : 'pi-chevron-right'}"></span>
@@ -180,7 +180,7 @@
                                                           a:draggable="true" a:data-pt-karte="#{karte.id}"
                                                           a:data-pt-gruppe="#{karte.gruppe}">
                                                 <p:commandLink value="#{karte.title}"
-                                                               action="#{boardBean.detailOeffnenBySchluessel()}"
+                                                               action="#{boardBean.detailOeffnenBySchluessel()}" process="@this"
                                                                update=":bf:karteDetail"
                                                                oncomplete="if (args &amp;&amp; !args.validationFailed) { PF('karteDlg').show(); }"
                                                                styleClass="pt-board-kartentitel">
@@ -232,6 +232,7 @@
             <p:dialog widgetVar="karteDlg" modal="true" closable="true" resizable="true"
                       styleClass="pt-board-dialog mobile-safe" header="#{i18n.t('Karte')}">
                 <h:panelGroup layout="block" id="karteDetail">
+                    <pt:formularEintrag key="#{boardBean.detailSchluessel}"/>
                     <h:panelGroup layout="block">
                         <!-- Karte 2859: Knopf «Bild» nur bei Karten mit Diagramm — zeigt alle gross -->
                         <p:commandButton value="#{i18n.t('Bild')}" icon="pi pi-image" id="bildKnopf"
@@ -434,7 +435,7 @@
                                              styleClass="ui-button-outlined"/>
                             <p:commandButton value="#{i18n.t('Löschen')}" icon="pi pi-trash"
                                              action="#{boardBean.detailLoeschenBySchluessel()}" process="@this"
-                                             update=":bf:spalten" styleClass="ui-button-danger ui-button-outlined"
+                                             update=":bf:spalten :bf:boardAuswahl" styleClass="ui-button-danger ui-button-outlined"
                                              oncomplete="PF('karteDlg').hide()"
                                              rendered="#{boardBean.detailKarteId != null}">
                                 <f:param name="ptZeilenSchluessel" value="#{boardBean.detailKarteId}"/>
@@ -452,7 +453,7 @@
                             </ui:repeat>
                             <p:commandButton value="#{i18n.t('Schliessen')}" icon="pi pi-times"
                                              action="#{boardBean.schliessen()}" process="@this"
-                                             oncomplete="PF('karteDlg').hide()" update=":bf:spalten"
+                                             oncomplete="PF('karteDlg').hide()" update=":bf:spalten :bf:boardAuswahl"
                                              styleClass="ui-button-outlined"/>
                         </h:panelGroup>
                     </h:panelGroup>
