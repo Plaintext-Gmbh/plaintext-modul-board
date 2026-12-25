@@ -29,6 +29,10 @@ public interface BoardCardRepository extends JpaRepository<BoardCard, Long> {
 
     long countByStackIdAndArchivedFalse(Long stackId);
 
+    /** Karte 3196: Karten mit Fälligkeit, auch archivierte (sie gelten als erledigt). */
+    @Query("select k from BoardCard k where k.board.id = ?1 and k.dueDate is not null order by k.id")
+    List<BoardCard> findMitFaelligkeit(Long boardId);
+
     interface MitDiagramm {
         Long getId();
 

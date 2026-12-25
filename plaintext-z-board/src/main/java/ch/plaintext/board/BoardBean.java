@@ -10,9 +10,12 @@ import ch.plaintext.board.BoardDeckJson.CommentJson;
 import ch.plaintext.board.BoardDeckJson.StackJson;
 import ch.plaintext.boot.table.TableState;
 import ch.plaintext.boot.table.TableStateStore;
+import ch.plaintext.verbindung.Verbindungen;
 import jakarta.faces.context.FacesContext;
 import lombok.Getter;
 import lombok.Setter;
+import org.primefaces.PrimeFaces;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
@@ -56,6 +59,10 @@ public class BoardBean implements Serializable {
     private transient BoardLandkarteService landkarteService;
     @Autowired
     private transient BoardLiveService liveService;
+    @Autowired
+    private transient BoardZugriff zugriff;
+    @Autowired
+    private transient ObjectProvider<Verbindungen> verbindungen;
     /** Ablage je Benutzer und Mandat aus root (Karte 2914: Zustand der Swimlanes); in Modul-Tests optional. */
     @Autowired(required = false)
     private transient TableStateStore ablage;
@@ -659,6 +666,33 @@ public class BoardBean implements Serializable {
         BoardDeckJson.TagJson bisher = service.card(karteId, security.getMandat()).thema;
         if (!Objects.equals(bisher == null ? null : (Long) bisher.id, tagId)) {
             service.setThemaId(karteId, tagId, security.getMandat());
+        }
+    }
+
+    /** Ohne plaintext-modul-freigabe gibt es keine Verbindungen und keinen Knopf dorthin (Karte 3196). */
+    public boolean isVerbindungenMoeglich() {
+        return verbindungen.getIfAvailable() != null;
+    }
+
+    /** Direktlink aus Kalender und Erinnerung ({@link KarteDeepLinkTarget}): wählt das Board und öffnet die Karte. */
+    public void direktlinkOeffnen() {
+        String id = FacesContext.getCurrentInstance().getExternalContext().getRequestParameterMap()
+                .get(KarteDeepLinkTarget.PARAMETER);
+        if (id == null) {
+            return;
+        }
+        try {
+            long karteId = Long.parseLong(id);
+            service.card(karteId, security.getMandat()); // prüft das Mandat
+            Long board = zugriff.card(karteId).getBoard().getId();
+            if (!board.equals(boardId)) {
+                boardId = board;
+                boardWechseln();
+            }
+            detailOeffnen(karteId);
+            PrimeFaces.current().executeScript("PF('karteDlg').show()");
+        } catch (NumberFormatException | java.util.NoSuchElementException e) {
+            ch.plaintext.boot.plugins.jsf.FacesMessages.error("Karte nicht gefunden");
         }
     }
 
