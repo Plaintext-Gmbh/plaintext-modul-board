@@ -4,6 +4,8 @@ Neueste oben, ein Eintrag je PR. Ältere Änderungen stehen im Git-Verlauf.
 
 | Datum | Karte | Änderung |
 |-------|-------|----------|
+| 25.12.2026 | 3196 | Neue Karten aus dem Kalender: `BoardVerbindungsQuelle.anlegen` legt sie in «backlog» an, ohne diese Spalte in der gewählten, nie in todo, inprogress oder done. Titel und Tag, dazu ein Kommentar mit der Person. Derselbe Eintrag ergibt nie eine zweite Karte (Migration `extern_key`, je Board eindeutig). Braucht root mit `VerbindungsQuelle.anlegen` |
+| 25.12.2026 | 3196 | Rückweg aufs Board: `BoardVerbindungsQuelle.aendere` nimmt Titel, Tag und «erledigt» an, wenn das Angebot Änderungen erlaubt. Abhaken setzt nur das Label «Teil erledigt», die Karte bleibt in ihrer Spalte. Jede Änderung steht als Kommentar mit altem und neuem Wert an der Karte. Braucht root mit `VerbindungsQuelle.aendere`. Keine Migration |
 | 25.12.2026 | 3196 | `BoardVerbindungsQuelle` veröffentlicht Karten mit Fälligkeit für andere Module, `KarteDeepLinkTarget` und `board.html?karte=<id>` öffnen eine Karte, Knopf «In Kalender veröffentlichen» (nur wenn plaintext-modul-freigabe geladen ist). Braucht root ab 3.207.0. Keine Migration, `-api` unverändert |
 | 25.12.2026 | Karte 3189 | Gründe in Fehlermeldungen erscheinen in der Sprache der Benutzer. Technische Texte (Datenbank, Bibliotheken) stehen nur noch im Log, die Seite zeigt einen neutralen Satz. |
 | 24.12.2026 | Karte 3154 | Texte der Seiten laufen über `i18n.t`, Seeds für Englisch, Französisch und Italienisch in `i18n/*.csv`. Texte aus Java-Code bleiben deutsch (Karte 3189). |

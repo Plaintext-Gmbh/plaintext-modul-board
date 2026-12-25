@@ -41,6 +41,11 @@
   die Rolle aus `plaintext.menu.module-roles` und ADMIN (ausser bei `ohne-admin-umgehung`). ROOT darf immer lesen, das legt
   der Vertrag fest. Hinaus gehen Titel, Spalte, Labels und der Kurzstand (höchstens 160 Zeichen), nie die ganze
   Beschreibung. Auch das kann intern sein, darum der Hinweis am Knopf und im Kalender vor dem Teilen.
+- Rückweg (Karte 3196): Wer schreiben darf, prüft ebenfalls plaintext-modul-freigabe. Das Board prüft, dass die Karte zum Angebot
+  gehört und im erwarteten Stand ist, unter einer Zeilensperre, und ändert ganz oder gar nicht. Löschen gibt es nicht.
+- Liest ein anderes Mandat mit (Karte 3197), fehlen im Eintrag der Name des Mandats und der Link.
+- Neue Karten (Karte 3196) entstehen nur in Spalten, die `orteFuerNeue` nennt, nie in todo oder inprogress, damit kein Agent sie
+  ungeprüft beginnt.
 - Direktlink auf eine Karte: gewährt kein Recht, prüft Modulrolle und Mandat, die Seite prüft das Mandat nochmals.
 
 ## Geheimnisse
