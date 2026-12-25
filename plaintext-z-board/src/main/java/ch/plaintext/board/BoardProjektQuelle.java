@@ -4,6 +4,7 @@
 package ch.plaintext.board;
 
 import ch.plaintext.PlaintextSecurity;
+import ch.plaintext.boot.deeplink.DeepLinkService;
 import ch.plaintext.bus.PlaintextBusEvent;
 import ch.plaintext.bus.PlaintextBusSubscriber;
 import ch.plaintext.modules.ModulApiUmsetzung;
@@ -11,10 +12,12 @@ import ch.plaintext.projekt.api.ExternesElement;
 import ch.plaintext.projekt.api.ExterneVorgangQuelle;
 import ch.plaintext.projekt.api.VorgangArt;
 import ch.plaintext.projekt.api.VorgangTermineGeaendert;
+import ch.plaintext.security.ModulRolle;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -33,13 +36,14 @@ import java.util.NoSuchElementException;
  */
 @Slf4j
 @Component
-@ConditionalOnClass(name = "ch.plaintext.projekt.api.ExterneVorgangQuelle")
+@ConditionalOnClass(name = "ch.plaintext.projekt.api.ExterneVorgangQuelle$Ort") // fehlt in älteren projekt-api, dann ohne Projektplanung
 @ModulApiUmsetzung(
         beschreibung = "Offers the board cards (as task, with due date) and board themes (as section) of the tenant for project planning; optionally writes changed end dates back as due date.",
         seiteneffekte = ModulApiUmsetzung.Seiteneffekte.INTERN,
         hinweise = {
                 "Only boards of the logged-in tenant; archived cards are left out; at most 50 elements per search.",
                 "References: card id, or 'thema:<tag id>' for a theme.",
+                "New cards from a plan entry (card 3197) only go to the column backlog, once per plan entry, and need write access to the board.",
                 "Writing back happens only with plaintext.board.projekt-rueckfluss=true and only for cards of the event's tenant."
         },
         beispiele = {"elemente(\"Gantt\")", "element(\"2926\")"})
@@ -48,6 +52,8 @@ public class BoardProjektQuelle implements ExterneVorgangQuelle, PlaintextBusSub
     static final String QUELLE = "board";
     static final String THEMA = "thema:";
     private static final int MAX = 50;
+    /** 255 in der Datenbank, der Rest ist Platz für die Kartennummer. */
+    private static final int TITEL_MAX = 235;
 
     private final BoardRepository boards;
     private final BoardCardRepository karten;
@@ -55,10 +61,14 @@ public class BoardProjektQuelle implements ExterneVorgangQuelle, PlaintextBusSub
     private final BoardZugriff zugriff;
     private final BoardDeckService deck;
     private final PlaintextSecurity security;
+    private final BoardStackRepository spalten;
+    private final ModulRolle modulRolle;
+    private final DeepLinkService links;
     private final boolean rueckfluss;
 
     public BoardProjektQuelle(BoardRepository boards, BoardCardRepository karten, BoardTagRepository tags,
                               BoardZugriff zugriff, BoardDeckService deck, PlaintextSecurity security,
+                              BoardStackRepository spalten, ModulRolle modulRolle, DeepLinkService links,
                               @Value("${plaintext.board.projekt-rueckfluss:false}") boolean rueckfluss) {
         this.boards = boards;
         this.karten = karten;
@@ -66,6 +76,9 @@ public class BoardProjektQuelle implements ExterneVorgangQuelle, PlaintextBusSub
         this.zugriff = zugriff;
         this.deck = deck;
         this.security = security;
+        this.spalten = spalten;
+        this.modulRolle = modulRolle;
+        this.links = links;
         this.rueckfluss = rueckfluss;
     }
 
@@ -103,6 +116,44 @@ public class BoardProjektQuelle implements ExterneVorgangQuelle, PlaintextBusSub
         } catch (NoSuchElementException | NumberFormatException e) {
             return null;
         }
+    }
+
+    /** Nur die Spalte «backlog» jedes Boards (Entscheid zu Karte 3197), damit kein Agent eine Karte ungeprüft beginnt. */
+    @Override
+    public List<Ort> orteFuerNeue() {
+        if (!modulRolle.darfBearbeiten(QUELLE)) {
+            return List.of();
+        }
+        return boards.findByMandat(security.getMandat()).stream()
+                .flatMap(b -> spalten.findByBoardIdOrderBySortIndex(b.getId()).stream()
+                        .filter(s -> "backlog".equals(BoardVerbindungsQuelle.name(s)))
+                        .map(s -> new Ort(String.valueOf(s.getId()), b.getTitle() + ", " + s.getTitle()))).toList();
+    }
+
+    /** Derselbe Vorgang ergibt je Board eine einzige Karte, auch wenn sie inzwischen verschoben oder archiviert ist. */
+    @Override
+    @Transactional
+    public String anlegen(String ort, String titel, LocalDate faellig, String schluessel) {
+        if (orteFuerNeue().stream().noneMatch(o -> o.ref().equals(ort))) {
+            throw new IllegalArgumentException("Dieser Ort nimmt nichts Neues an");
+        }
+        long spalte = Long.parseLong(ort);
+        spalten.findMitSperre(spalte); // zwei gleiche Anfragen nacheinander, nicht zugleich
+        long boardId = spalten.findById(spalte).orElseThrow().getBoard().getId();
+        return karten.findByBoardIdAndExternKey(boardId, schluessel).map(k -> String.valueOf(k.getId())).orElseGet(() -> {
+            String mandat = security.getMandat();
+            String kurz = titel.length() > TITEL_MAX ? titel.substring(0, TITEL_MAX - 1) + "…" : titel;
+            long id = deck.createCard(boardId, spalte, kurz, "", null, faellig.toString(), mandat).id;
+            karten.findById(id).orElseThrow().setExternKey(schluessel);
+            deck.addComment(id, "Aus einem Vorgang im Projekt angelegt.", security.getUser(), security.getUser(), mandat);
+            return String.valueOf(id);
+        });
+    }
+
+    @Override
+    public String link(String ref) {
+        return ref.startsWith(THEMA) || !modulRolle.darf(QUELLE) || element(ref) == null ? null
+                : links.buildRelativeLink(KarteDeepLinkTarget.TYP, security.getMandat(), ref);
     }
 
     @Override

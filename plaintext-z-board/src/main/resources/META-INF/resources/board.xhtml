@@ -324,6 +324,29 @@
                             <h:inputText a:type="date" value="#{boardBean.detailDueDatum}"
                                          styleClass="pt-board-datum-input"/>
                         </h:panelGroup>
+                        <!-- Karte 3197: Vorgänge zur Karte. Keine Seite ändert die andere, beim Löschen bleibt die andere. -->
+                        <h:panelGroup id="projektPaar" layout="block" styleClass="pt-board-detail-feld"
+                                      rendered="#{boardBean.detailKarteId != null and boardProjektBean != null and (not empty boardProjektBean.projekte or not empty boardProjektBean.paare(boardBean.detailKarteId))}">
+                            <h:outputText value="#{i18n.t('Projekt')}" styleClass="pt-board-filter-label"/>
+                            <ui:repeat value="#{boardProjektBean.paare(boardBean.detailKarteId)}" var="paar">
+                                <h:panelGroup layout="block">
+                                    <i class="pi pi-link" aria-hidden="true"/> #{i18n.t('verbunden mit')}
+                                    <h:outputLink value="#{paar.link()}">#{paar.projekt()}: #{paar.titel()}</h:outputLink>
+                                </h:panelGroup>
+                            </ui:repeat>
+                            <h:panelGroup layout="block" rendered="#{not empty boardProjektBean.projekte}">
+                                <p:selectOneMenu id="projektWahl" value="#{boardProjektBean.projektId}" converter="jakarta.faces.Long"
+                                                 aria-label="#{i18n.t('Projekt')}">
+                                    <f:selectItem itemLabel="#{i18n.t('bitte wählen')}" itemValue="#{null}" noSelectionOption="true"/>
+                                    <f:selectItems value="#{boardProjektBean.projekte}" var="p" itemValue="#{p.id()}" itemLabel="#{p.name()}"/>
+                                </p:selectOneMenu>
+                                <p:commandButton value="#{i18n.t('Vorgang aus dieser Karte')}" icon="pi pi-calendar-plus"
+                                                 action="#{boardProjektBean.einplanen(boardBean.detailKarteId)}"
+                                                 process="@this projektWahl" update="projektPaar detailMeldung" styleClass="ui-button-outlined">
+                                    <f:param name="ptZeilenSchluessel" value="#{boardBean.detailKarteId}"/>
+                                </p:commandButton>
+                            </h:panelGroup>
+                        </h:panelGroup>
                         <h:panelGroup layout="block" styleClass="pt-board-detail-feld"
                                       rendered="#{boardBean.detailKarteId != null and not empty boardBean.labels}">
                             <h:outputText value="#{i18n.t('Labels')}"

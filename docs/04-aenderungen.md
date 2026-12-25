@@ -4,6 +4,8 @@ Neueste oben, ein Eintrag je PR. Ältere Änderungen stehen im Git-Verlauf.
 
 | Datum | Karte | Änderung |
 |-------|-------|----------|
+| 25.12.2026 | 3197 | Paare mit dem Projekt: Im Kartendialog stehen die Vorgänge zur Karte mit Link, dazu «Vorgang aus dieser Karte». Aus einem Vorgang entsteht eine Karte, nur in der Spalte «backlog» und je Vorgang nur einmal. Braucht `plaintext-modul-projekt-api` mit `VorgangPaare`, mit einer älteren fehlt die Projektplanung ganz |
+| 25.12.2026 | 3197 | Spalten und Labels nennen als Verbindungsangebot ihr Board (`gehoertZu`): Die Seite «Verbindungen» zeigt sie erst nach der Wahl des Boards. Braucht das root mit diesem Feld |
 | 25.12.2026 | 3173 | Kartendialog und «Board einrichten» schreiben nur in die Karte und das Board, die der Tab zeigt. Hat ein zweiter Tab inzwischen einen anderen Eintrag geöffnet, wird nichts geschrieben, eine Meldung erscheint und der getippte Text bleibt stehen (`pt:formularEintrag`). Das gilt auch, wenn der zweite Tab dieselbe Karte neu geöffnet hat, während hier ein Text bearbeitet wird. Filter und Lanes zeichnen auch die Auswahl des Boards neu, damit ihr Name zu den gezeigten Karten passt. |
 | 25.12.2026 | 3173 | Setzt root 3.213.0 voraus (vorher 3.210.0). Erst ab dieser Version zeichnet ein abgewiesener Klick in Dialog oder Leiste nicht den Eintrag des anderen Tabs. |
 | 25.12.2026 | 3173 | «Board löschen» und «Löschen» im Kartendialog wirken nur noch auf das, was der Knopf zeigte. Dasselbe gilt für «Entscheid senden» im Kartendialog und «Trotzdem verschieben». Hat ein zweiter Tab inzwischen etwas anderes gewählt, passiert nichts ausser einer Meldung. Eine Antwort unter «Entscheide» geht nicht mehr an eine neuere Frage derselben Karte. |

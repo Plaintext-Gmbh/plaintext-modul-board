@@ -86,11 +86,11 @@ class BoardVerbindungsQuelleTest extends BaseIntegrationTest {
     @Test
     void bietetBoardSpaltenUndLabelsNurMitModulrolleAn() {
         long label = service.createLabel(board, "Wartet auf Daniel", "d32f2f", "test").id;
-        assertThat(quelle.angebote("test", "anna")).extracting(VerbindungsAngebot::ref, VerbindungsAngebot::name).containsExactly(
-                tuple("" + board, "Backlog"),
-                tuple(board + ":spalte:" + todo, "Backlog, Spalte todo"),
-                tuple(board + ":spalte:" + done, "Backlog, Spalte Done"),
-                tuple(board + ":label:" + label, "Backlog, Label Wartet auf Daniel"));
+        assertThat(quelle.angebote("test", "anna")).extracting(VerbindungsAngebot::ref, VerbindungsAngebot::name, VerbindungsAngebot::gehoertZu).containsExactly(
+                tuple("" + board, "Backlog", null),
+                tuple(board + ":spalte:" + todo, "Backlog, Spalte todo", "" + board),
+                tuple(board + ":spalte:" + done, "Backlog, Spalte Done", "" + board),
+                tuple(board + ":label:" + label, "Backlog, Label Wartet auf Daniel", "" + board));
         assertThat(quelle.angebote("anderes", "eva")).isEmpty();
         when(modulRolle.darf("board")).thenReturn(false);
         assertThat(quelle.angebote("test", "anna")).isEmpty();

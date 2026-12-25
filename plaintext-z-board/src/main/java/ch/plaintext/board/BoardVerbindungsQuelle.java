@@ -96,17 +96,18 @@ public class BoardVerbindungsQuelle implements VerbindungsQuelle {
             return l;
         }
         for (Board b : boards.findByMandat(mandat)) {
-            l.add(angebot(String.valueOf(b.getId()), b.getTitle()));
+            String ganzes = String.valueOf(b.getId());
+            l.add(angebot(ganzes, b.getTitle(), null));
             spalten.findByBoardIdOrderBySortIndex(b.getId())
-                    .forEach(s -> l.add(angebot(b.getId() + SPALTE + s.getId(), b.getTitle() + ", Spalte " + s.getTitle())));
+                    .forEach(s -> l.add(angebot(b.getId() + SPALTE + s.getId(), b.getTitle() + ", Spalte " + s.getTitle(), ganzes)));
             labels.findByBoardId(b.getId())
-                    .forEach(x -> l.add(angebot(b.getId() + LABEL + x.getId(), b.getTitle() + ", Label " + x.getTitle())));
+                    .forEach(x -> l.add(angebot(b.getId() + LABEL + x.getId(), b.getTitle() + ", Label " + x.getTitle(), ganzes)));
         }
         return l;
     }
 
-    private static VerbindungsAngebot angebot(String ref, String name) {
-        return new VerbindungsAngebot(ref, name, FreigabeScope.MANDAT);
+    private static VerbindungsAngebot angebot(String ref, String name, String gehoertZu) {
+        return new VerbindungsAngebot(ref, name, FreigabeScope.MANDAT, gehoertZu);
     }
 
     @Override
@@ -187,7 +188,7 @@ public class BoardVerbindungsQuelle implements VerbindungsQuelle {
     }
 
     /** «In Progress», «in-progress» und «inprogress» sind dieselbe Spalte. */
-    private static String name(BoardStack s) {
+    static String name(BoardStack s) {
         return Objects.requireNonNullElse(s.getTitle(), "").toLowerCase(Locale.ROOT).replaceAll("[^a-z]", "");
     }
 
