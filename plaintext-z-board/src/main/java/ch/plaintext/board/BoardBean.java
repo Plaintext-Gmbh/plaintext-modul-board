@@ -753,15 +753,27 @@ public class BoardBean implements Serializable {
     /** Neumodus: der zu fuellende Stapel (Kartendetail als Anlage-Dialog genutzt). */
     private long neuStackId;
 
+    /** Karte 3173: haelt zwei Tabs mit einer neuen Karte auseinander. */
+    private String neuKennung;
+
     /** Lane, in der «+» gedrueckt wurde (Karte 2914): die neue Karte bekommt deren Thema. */
     private String neuLane;
 
     /** Legt eine Karte im Stapel neu an (Detail-Dialog im Neumodus, Karte 2193 Phase 4). */
+    /** Karte 3173: was der Kartendialog zeigt. Eine neue Karte hat noch keine Id, dort zaehlt die Kennung. */
+    public String getDetailSchluessel() {
+        // Bearbeiten-Modus und Stand der Beschreibung gehoeren dazu: Oeffnet ein zweiter Tab dieselbe Karte, laese JSF
+        // den getippten Text sonst nicht mehr, oder er ueberschriebe inzwischen angehaengte Abschnitte.
+        return detailKarteId == null ? "neu|" + neuKennung
+                : detailKarteId + "|" + detailRoh + "|" + Objects.hashCode(detailBasis);
+    }
+
     public void neuOeffnen(long stackId) {
         neuOeffnen(stackId, "");
     }
 
     public void neuOeffnen(long stackId, String lane) {
+        neuKennung = java.util.UUID.randomUUID().toString();
         neuStackId = stackId;
         neuLane = lane;
         detailThemaId = null;

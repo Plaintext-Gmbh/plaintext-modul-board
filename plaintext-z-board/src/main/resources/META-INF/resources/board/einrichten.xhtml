@@ -2,6 +2,7 @@
                 xmlns:ui="http://java.sun.com/jsf/facelets"
                 xmlns:p="http://primefaces.org/ui"
                 xmlns:f="http://xmlns.jcp.org/jsf/core"
+                xmlns:pt="http://plaintext.ch/ui"
                 xmlns="http://www.w3.org/1999/xhtml">
     <!-- Karte 2914: Dialog «Board einrichten» (Spalten, Prozesse), eingebunden im Formular bf von board.xhtml -->
     <p:dialog widgetVar="einrichtenDlg" modal="true" closable="true" closeOnEscape="true"
@@ -9,6 +10,7 @@
               styleClass="pt-board-dialog pt-board-einrichten mobile-safe">
         <h:panelGroup layout="block" id="einrichtenInhalt">
             <h:panelGroup layout="block" rendered="#{boardEinrichtenBean.erlaubt}">
+                <pt:formularEintrag key="#{boardEinrichtenBean.schluessel}"/>
             <p:messages id="einrichtenMeldung" closable="true"/>
             <h3>#{i18n.t('Spalten')}</h3>
             <ui:repeat value="#{boardEinrichtenBean.spalten}" var="s" varStatus="st">
