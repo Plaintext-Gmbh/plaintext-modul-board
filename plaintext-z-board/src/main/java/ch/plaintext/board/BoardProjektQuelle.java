@@ -89,6 +89,7 @@ public class BoardProjektQuelle implements ExterneVorgangQuelle, PlaintextBusSub
 
     @Override
     public List<ExternesElement> elemente(String suche) {
+        pruefeRolle();
         String s = suche == null ? "" : suche.trim().toLowerCase(Locale.ROOT);
         List<ExternesElement> l = new ArrayList<>();
         for (Board b : boards.findByMandat(security.getMandat())) {
@@ -103,6 +104,7 @@ public class BoardProjektQuelle implements ExterneVorgangQuelle, PlaintextBusSub
 
     @Override
     public ExternesElement element(String ref) {
+        pruefeRolle();
         String mandat = security.getMandat();
         try {
             if (ref.startsWith(THEMA)) {
@@ -115,6 +117,13 @@ public class BoardProjektQuelle implements ExterneVorgangQuelle, PlaintextBusSub
             return karte(k);
         } catch (NoSuchElementException | NumberFormatException e) {
             return null;
+        }
+    }
+
+    /** Mit Text statt leerer Liste, damit die Projektplanung den Grund nennen kann (Karte 3197). */
+    private void pruefeRolle() {
+        if (!modulRolle.darf(QUELLE)) {
+            throw new SecurityException("Für Karten und Themen fehlt dir die Rolle für das Board");
         }
     }
 

@@ -4,6 +4,7 @@ Neueste oben, ein Eintrag je PR. Ältere Änderungen stehen im Git-Verlauf.
 
 | Datum | Karte | Änderung |
 |-------|-------|----------|
+| 25.12.2026 | 3197 | Die Projektplanung findet und liest Karten und Themen nur noch mit der Rolle für das Board. Bisher genügte das Projektmodul, um Titel und Fälligkeit aller Karten des Mandats zu suchen. |
 | 25.12.2026 | 3197 | Paare mit dem Projekt: Im Kartendialog stehen die Vorgänge zur Karte mit Link, dazu «Vorgang aus dieser Karte». Aus einem Vorgang entsteht eine Karte, nur in der Spalte «backlog» und je Vorgang nur einmal. Braucht `plaintext-modul-projekt-api` mit `VorgangPaare`, mit einer älteren fehlt die Projektplanung ganz |
 | 25.12.2026 | 3197 | Spalten und Labels nennen als Verbindungsangebot ihr Board (`gehoertZu`): Die Seite «Verbindungen» zeigt sie erst nach der Wahl des Boards. Braucht das root mit diesem Feld |
 | 25.12.2026 | 3173 | Kartendialog und «Board einrichten» schreiben nur in die Karte und das Board, die der Tab zeigt. Hat ein zweiter Tab inzwischen einen anderen Eintrag geöffnet, wird nichts geschrieben, eine Meldung erscheint und der getippte Text bleibt stehen (`pt:formularEintrag`). Das gilt auch, wenn der zweite Tab dieselbe Karte neu geöffnet hat, während hier ein Text bearbeitet wird. Filter und Lanes zeichnen auch die Auswahl des Boards neu, damit ihr Name zu den gezeigten Karten passt. |
