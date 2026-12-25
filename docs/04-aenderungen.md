@@ -4,6 +4,7 @@ Neueste oben, ein Eintrag je PR. Ältere Änderungen stehen im Git-Verlauf.
 
 | Datum | Karte | Änderung |
 |-------|-------|----------|
+| 25.12.2026 | 3234 | Der Knopf «Bild» heisst in anderen Sprachen «Image» und «Immagine» statt «Diagram», wie im Messenger. |
 | 25.12.2026 | 3196 | Neue Karten aus dem Kalender: `BoardVerbindungsQuelle.anlegen` legt sie in «backlog» an, ohne diese Spalte in der gewählten, nie in todo, inprogress oder done. Titel und Tag, dazu ein Kommentar mit der Person. Derselbe Eintrag ergibt nie eine zweite Karte (Migration `extern_key`, je Board eindeutig). Braucht root mit `VerbindungsQuelle.anlegen` |
 | 25.12.2026 | 3196 | Rückweg aufs Board: `BoardVerbindungsQuelle.aendere` nimmt Titel, Tag und «erledigt» an, wenn das Angebot Änderungen erlaubt. Abhaken setzt nur das Label «Teil erledigt», die Karte bleibt in ihrer Spalte. Jede Änderung steht als Kommentar mit altem und neuem Wert an der Karte. Braucht root mit `VerbindungsQuelle.aendere`. Keine Migration |
 | 25.12.2026 | 3196 | `BoardVerbindungsQuelle` veröffentlicht Karten mit Fälligkeit für andere Module, `KarteDeepLinkTarget` und `board.html?karte=<id>` öffnen eine Karte, Knopf «In Kalender veröffentlichen» (nur wenn plaintext-modul-freigabe geladen ist). Braucht root ab 3.207.0. Keine Migration, `-api` unverändert |
