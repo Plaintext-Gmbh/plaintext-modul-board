@@ -198,6 +198,35 @@
         }
     }
 
+    /** Karte 3343: ohne await vor writeText, Safari erlaubt das Kopieren nur direkt im Klick. */
+    document.addEventListener('click', function (e) {
+        var knopf = naechste(e.target, '.pt-board-kopieren-knopf');
+        if (!knopf) {
+            return;
+        }
+        var status = knopf.parentNode.querySelector('[role="status"]');
+        var feld = knopf.parentNode.querySelector('input');
+        function vonHand() {
+            status.textContent = status.getAttribute('data-fehler');
+            feld.hidden = false;
+            feld.focus();
+            feld.setSelectionRange(0, feld.value.length);
+        }
+        if (!navigator.clipboard) { // fehlt ohne https
+            vonHand();
+            return;
+        }
+        navigator.clipboard.writeText(feld.value).then(function () {
+            feld.hidden = true;
+            status.textContent = status.getAttribute('data-ok');
+            window.setTimeout(function () {
+                if (feld.hidden) {
+                    status.textContent = '';
+                }
+            }, 2000);
+        }, vonHand);
+    });
+
     function gleich(a, b) {
         return String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
     }

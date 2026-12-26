@@ -14,6 +14,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
 
@@ -194,6 +195,19 @@ class BoardBeanTest {
         assertThat(bean.getDetailTitel()).isEqualTo("Gamma mit Label");
         assertThat(bean.getDetailHtml()).isEqualTo("<p>x</p>");
         assertThat(bean.getDetailStackId()).isEqualTo(2L);
+    }
+
+    @Test
+    void claudeText_nenntNummerUndTitelInEinerZeile() {
+        ReflectionTestUtils.setField(bean, "detailKarteId", 3342L);
+        bean.setDetailTitel("deck: Etikett\n «Prüfen & \"läuft\"»-3342");
+        assertThat(bean.getDetailClaudeText()).isEqualTo("Zu Karte 3342 («deck: Etikett «Prüfen & \"läuft\"»»): ");
+        bean.setDetailTitel("ä".repeat(80) + "-3342");
+        assertThat(bean.getDetailClaudeText()).isEqualTo("Zu Karte 3342 («" + "ä".repeat(80) + "»): ");
+        bean.setDetailTitel("😀".repeat(81));
+        assertThat(bean.getDetailClaudeText()).isEqualTo("Zu Karte 3342 («" + "😀".repeat(80) + "…»): ");
+        bean.setDetailTitel(null);
+        assertThat(bean.getDetailClaudeText()).isEqualTo("Zu Karte 3342: ");
     }
 
     @Test

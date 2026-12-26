@@ -164,6 +164,8 @@ public class BoardBean implements Serializable {
     @Getter
     private Long detailKarteId;
 
+    private static final int CLAUDE_TITEL_MAX = 80;
+
     @Getter @Setter
     private String detailTitel;
 
@@ -766,6 +768,16 @@ public class BoardBean implements Serializable {
         // den getippten Text sonst nicht mehr, oder er ueberschriebe inzwischen angehaengte Abschnitte.
         return detailKarteId == null ? "neu|" + neuKennung
                 : detailKarteId + "|" + detailRoh + "|" + Objects.hashCode(detailBasis);
+    }
+
+    /** Karte 3343: Anfang einer Nachricht an Claude zur offenen Karte, geschrieben wird direkt dahinter weiter. */
+    public String getDetailClaudeText() {
+        String titel = BoardLandkarteService.name(detailKarteId, null, Objects.toString(detailTitel, ""))
+                .replaceAll("\\s+", " ").strip();
+        if (titel.codePointCount(0, titel.length()) > CLAUDE_TITEL_MAX) {
+            titel = titel.substring(0, titel.offsetByCodePoints(0, CLAUDE_TITEL_MAX)).strip() + "…";
+        }
+        return "Zu Karte " + detailKarteId + (titel.isEmpty() ? ": " : " («" + titel + "»): ");
     }
 
     public void neuOeffnen(long stackId) {

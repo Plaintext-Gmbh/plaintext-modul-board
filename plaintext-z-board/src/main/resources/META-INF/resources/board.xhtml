@@ -240,6 +240,13 @@
                                          process="@this" update=":bf:bildInhalt"
                                          oncomplete="PF('bildDlg').show()"
                                          styleClass="ui-button-outlined pt-board-bild-knopf"/>
+                        <!-- Karte 3343: kopiert den Anfang einer Nachricht an Claude (board.js). Das Feld erscheint nur, wenn es nicht klappt. -->
+                        <h:panelGroup layout="block" styleClass="pt-board-kopieren" rendered="#{boardBean.detailKarteId != null}">
+                            <p:commandButton id="claudeKopieren" type="button" value="#{i18n.t('Für Claude kopieren')}" icon="pi pi-copy"
+                                             styleClass="ui-button-outlined pt-board-kopieren-knopf"/>
+                            <span role="status" data-ok="#{i18n.t('Kopiert')}" data-fehler="#{i18n.t('Bitte von Hand kopieren:')}"></span>
+                            <input type="text" readonly="readonly" hidden="hidden" value="#{boardBean.detailClaudeText}" aria-label="#{i18n.t('Für Claude kopieren')}"/>
+                        </h:panelGroup>
                         <h:panelGroup layout="block" styleClass="pt-board-detail-feld">
                             <h:outputText value="#{i18n.t('Titel')}" styleClass="pt-board-filter-label"/>
                             <p:inputText value="#{boardBean.detailTitel}" styleClass="pt-board-detail-titel"/>
