@@ -544,6 +544,44 @@ class BoardBeanTest {
         assertThat(bean.getSperre()).isNull();
     }
 
+    /** Karte 3354 */
+    @Test
+    void trotzdemVerschieben_behaeltGetipptenText() {
+        when(service.card(10L, "m1")).thenReturn(karte(10L, "a", 1L));
+        org.mockito.Mockito.doThrow(new BoardRegelVerletzung("done", List.of("Beleg fehlt")))
+                .when(service).moveCard(10L, 2L, 2, "m1");
+        bean.laden();
+        bean.detailOeffnen(10L);
+        bean.rohUmschalten();
+        bean.setDetailBeschreibung("getippt");
+        bean.setNeuerKommentar("halb");
+        bean.verschieben(10L, 2L);
+        bean.setAusnahmeGrund("eilt");
+        bean.ausnahmeMachen();
+        assertThat(bean.getDetailBeschreibung()).isEqualTo("getippt");
+        assertThat(bean.getNeuerKommentar()).isEqualTo("halb");
+        assertThat(bean.isDetailRoh()).isTrue();
+        assertThat(bean.getDetailStackId()).isEqualTo(2L);
+    }
+
+    /** Karte 3354: Wer den Kartendialog neu zeichnet, schickt ihn auch mit, sonst ist Getipptes weg. */
+    @Test
+    void knoepfeImKartendialog_schickenDenDialogMit() throws java.io.IOException {
+        String seite;
+        try (var in = getClass().getResourceAsStream("/META-INF/resources/board.xhtml")) {
+            seite = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+        }
+        int von = seite.indexOf("id=\"karteDetail\"");
+        var knopf = java.util.regex.Pattern.compile("process=\"([^\"]*)\"\\s+update=\"([^\"]*karteDetail[^\"]*)\"")
+                .matcher(seite.substring(von, seite.indexOf("</p:dialog>", von)));
+        int anzahl = 0;
+        while (knopf.find()) {
+            anzahl++;
+            assertThat(knopf.group(1)).as(knopf.group()).contains("karteDetail");
+        }
+        assertThat(anzahl).isEqualTo(9);
+    }
+
     @Test
     void briefingLive_folgtNurNeuem_undOeffnetKarteNurEinmal() {
         when(service.card(10L, "m1")).thenReturn(karte(10L, "a", 1L));
