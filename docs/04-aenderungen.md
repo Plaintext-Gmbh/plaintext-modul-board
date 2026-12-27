@@ -4,6 +4,7 @@ Neueste oben, ein Eintrag je PR. Ältere Änderungen stehen im Git-Verlauf.
 
 | Datum | Karte | Änderung |
 |-------|-------|----------|
+| 27.12.2026 | 3354 | Im Kartendialog bleibt Getipptes stehen, wenn man ein Label, Tag oder Thema setzt, die Karte verschiebt (auch «Trotzdem verschieben») oder zwischen «Bearbeiten» und «Ansicht» wechselt. Gespeichert wird weiterhin erst mit «Speichern». |
 | 27.12.2026 | 3343 | Knopf «Für Claude kopieren» in der geöffneten Karte: kopiert `Zu Karte <Nummer> («<Titel>»): `, Titel auf 80 Zeichen gekürzt. Verweigert der Browser das Kopieren, steht der Text markiert da. |
 | 25.12.2026 | 3197 | Die Projektplanung findet und liest Karten und Themen nur noch mit der Rolle für das Board. Bisher genügte das Projektmodul, um Titel und Fälligkeit aller Karten des Mandats zu suchen. |
 | 25.12.2026 | 3197 | Paare mit dem Projekt: Im Kartendialog stehen die Vorgänge zur Karte mit Link, dazu «Vorgang aus dieser Karte». Aus einem Vorgang entsteht eine Karte, nur in der Spalte «backlog» und je Vorgang nur einmal. Braucht `plaintext-modul-projekt-api` mit `VorgangPaare`, mit einer älteren fehlt die Projektplanung ganz |

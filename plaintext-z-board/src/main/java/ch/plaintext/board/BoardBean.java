@@ -637,7 +637,11 @@ public class BoardBean implements Serializable {
         themaAusLane(s.karteId(), s.lane());
         sperre = null;
         if (detailKarteId != null && detailKarteId == s.karteId()) {
-            detailOeffnen(s.karteId());
+            // nicht neu oeffnen: getippter Text im Dialog bliebe nicht stehen (Karte 3354)
+            detailStackId = s.ziel();
+            detailKommentare = service.comments(detailKarteId, security.getMandat());
+            detailVerlauf = BoardVerlauf.aus(detailBasis, detailKommentare);
+            tagsNachladen();
         }
         laden();
     }

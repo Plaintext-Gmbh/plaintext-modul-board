@@ -267,7 +267,7 @@
                                 <p:commandButton value="#{boardBean.detailRoh ? i18n.t('Ansicht') : i18n.t('Bearbeiten')}"
                                                  icon="#{boardBean.detailRoh ? 'pi pi-eye' : 'pi pi-pencil'}"
                                                  action="#{boardBean.rohUmschalten()}"
-                                                 process="@this beschreibungRoh" update="karteDetail"
+                                                 process="karteDetail" update="karteDetail"
                                                  styleClass="ui-button-outlined ui-button-sm"/>
                             </h:panelGroup>
                             <p:inputTextarea id="beschreibungRoh" value="#{boardBean.detailBeschreibung}" rows="14"
@@ -356,13 +356,14 @@
                         </h:panelGroup>
                         <h:panelGroup layout="block" styleClass="pt-board-detail-feld"
                                       rendered="#{boardBean.detailKarteId != null and not empty boardBean.labels}">
+                            <!-- Karte 3354: Knöpfe, die den Dialog neu zeichnen, schicken ihn auch mit. Sonst ist Getipptes weg. -->
                             <h:outputText value="#{i18n.t('Labels')}"
                                           styleClass="pt-board-filter-label"/>
                             <h:panelGroup layout="block" styleClass="pt-board-label-wahl">
                                 <ui:repeat value="#{boardBean.labels}" var="label">
                                     <p:commandButton value="#{label.title}"
                                                      action="#{boardBean.labelUmschaltenBySchluessel()}"
-                                                     process="@this" update=":bf:karteDetail :bf:spalten"
+                                                     process=":bf:karteDetail" update=":bf:karteDetail :bf:spalten"
                                                      styleClass="pt-board-label-schalter#{boardBean.detailLabelIds.contains(label.id) ? ' pt-board-label-an' : ''}"
                                                      style="border-color: ##{label.color};">
                                         <f:param name="ptZeilenSchluessel" value="#{boardBean.detailKarteId}|#{label.id}|#{not boardBean.detailLabelIds.contains(label.id)}"/>
@@ -379,7 +380,7 @@
                                 <f:selectItem itemLabel="#{i18n.t('Ohne Thema')}" itemValue=""/>
                                 <f:selectItems value="#{boardBean.tags}" var="tag"
                                                itemLabel="#{tag.title}" itemValue="#{tag.id}"/>
-                                <p:ajax process="@this" update=":bf:karteDetail :bf:spalten :bf:laneSchalter"
+                                <p:ajax process=":bf:karteDetail" update=":bf:karteDetail :bf:spalten :bf:laneSchalter"
                                         listener="#{boardBean.themaSetzen}"/>
                             </p:selectOneMenu>
                         </h:panelGroup>
@@ -391,7 +392,7 @@
                                 <ui:repeat value="#{boardBean.tags}" var="tag">
                                     <p:commandButton value="##{tag.title}"
                                                      action="#{boardBean.tagUmschaltenBySchluessel()}"
-                                                     process="@this" update=":bf:karteDetail :bf:spalten :bf:laneSchalter"
+                                                     process=":bf:karteDetail" update=":bf:karteDetail :bf:spalten :bf:laneSchalter"
                                                      styleClass="pt-board-tag-schalter#{boardBean.detailTagIds.contains(tag.id) ? ' pt-board-tag-an' : ''}">
                                         <f:param name="ptZeilenSchluessel" value="#{boardBean.detailKarteId}|#{tag.id}|#{not boardBean.detailTagIds.contains(tag.id)}"/>
                                     </p:commandButton>
@@ -451,7 +452,7 @@
                             <ui:repeat value="#{boardBean.stapel}" var="ziel">
                                 <p:commandButton value="#{ziel.title}" icon="pi pi-arrow-right"
                                                  action="#{boardBean.verschiebenBySchluessel()}"
-                                                 process="@this" update=":bf:karteDetail :bf:spalten :bf:sperreInhalt"
+                                                 process=":bf:karteDetail" update=":bf:karteDetail :bf:spalten :bf:sperreInhalt"
                                                  oncomplete="if(args.gesperrt){PF('sperreDlg').show();}"
                                                  styleClass="ui-button-outlined"
                                                  rendered="#{boardBean.detailKarteId != null and ziel.id != boardBean.detailStackId}">
