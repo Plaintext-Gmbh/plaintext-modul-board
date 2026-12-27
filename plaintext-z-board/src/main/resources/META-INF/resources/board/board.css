@@ -235,6 +235,21 @@
     margin-bottom: 0.75rem;
 }
 
+.pt-board-kopieren {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+}
+
+.pt-board-kopieren input {
+    flex: 1 1 100%;
+    min-width: 0;
+    padding: 0.5rem;
+    font-size: 1rem;
+}
+
 .pt-board-bild-dlg {
     width: 96vw !important;
     max-width: 96vw;
