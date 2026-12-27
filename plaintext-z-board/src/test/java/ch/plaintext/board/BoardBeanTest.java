@@ -69,6 +69,7 @@ class BoardBeanTest {
         label.title = "kimi";
         inprogress.cards.get(0).labels.add(label);
         lenient().when(service.stacks(1L, "m1")).thenReturn(List.of(vorrat, inprogress));
+        lenient().when(service.stacksOhneErledigte(1L, "m1")).thenReturn(List.of(vorrat, inprogress));
         lenient().when(service.cards(eq(1L), anyLong(), eq("m1")))
                 .thenAnswer(inv -> inv.getArgument(1).equals(1L) ? vorrat.cards : inprogress.cards);
         lenient().when(labelRepository.findByBoardId(1L)).thenReturn(List.of());
@@ -622,6 +623,96 @@ class BoardBeanTest {
         bean.laden();
         bean.boardLoeschen();
         verify(service).deleteBoard(1L, "m1");
+    }
+
+    @Test
+    void erledigteAusblenden_verschwindetDoneSpalte_undLaedtSieNicht() {
+        when(service.stacksOhneErledigte(1L, "m1")).thenReturn(List.of(vorrat, inprogress, stapel(3, "done", null)));
+        bean.setErledigteAusblenden(true);
+        bean.laden();
+
+        assertThat(bean.getStapel()).extracting(s -> s.title).containsExactly("vorrat", "inprogress");
+        assertThat(bean.getTrefferInDone()).isZero();
+        verify(service, never()).stacks(1L, "m1");
+        verify(service).stacksOhneErledigte(1L, "m1");
+    }
+
+    @Test
+    void erledigteAusblenden_grossKleinSchreibungDoneEgal_undBoardOhneDoneKeinFehler() {
+        // Board ohne «done» (wie im setUp): kein Fehler, nichts zu verstecken
+        bean.setErledigteAusblenden(true);
+        bean.laden();
+        assertThat(bean.getStapel()).hasSize(2);
+
+        when(service.stacksOhneErledigte(1L, "m1")).thenReturn(List.of(vorrat, inprogress, stapel(3, "DONE", null)));
+        bean.laden();
+        assertThat(bean.getStapel()).extracting(s -> s.title).containsExactly("vorrat", "inprogress");
+    }
+
+    @Test
+    void erledigteAusblenden_suche_zaehltTrefferInDone_ohneSpalte() {
+        StackJson done = stapel(3, "done", null, karte(30, "altes Archiv", 3), karte(31, "Beta", 3));
+        when(service.stacks(1L, "m1")).thenReturn(List.of(vorrat, inprogress, done));
+        bean.setErledigteAusblenden(true);
+        bean.setFilterText("archiv");
+        bean.filtern();
+
+        assertThat(bean.getTrefferInDone()).isEqualTo(1);
+        assertThat(bean.getStapel()).extracting(s -> s.title).containsExactly("vorrat", "inprogress");
+        verify(service).stacks(1L, "m1");
+        verify(service, never()).stacksOhneErledigte(1L, "m1");
+    }
+
+    @Test
+    void erledigteAusblenden_karteInDoneLaesstSichTrotzdemOeffnen() {
+        StackJson done = stapel(3, "done", null, karte(30, "Erfüllt", 3));
+        when(service.stacksOhneErledigte(1L, "m1")).thenReturn(List.of(vorrat, inprogress, stapel(3, "done", null)));
+        when(service.card(30L, "m1")).thenReturn(done.cards.get(0));
+        lenient().when(service.comments(30L, "m1")).thenReturn(List.of());
+        bean.setErledigteAusblenden(true);
+        bean.laden();
+        assertThat(bean.getStapel()).extracting(s -> s.title).containsExactly("vorrat", "inprogress");
+
+        // direkter Weg zur Karte (Briefing, «Für Claude kopieren»): Detail oeffnet auch ohne sichtbare done-Spalte
+        bean.detailOeffnen(30L);
+        assertThat(bean.getDetailKarteId()).isEqualTo(30L);
+        assertThat(bean.getDetailTitel()).isEqualTo("Erfüllt");
+    }
+
+    @Test
+    void erledigteGewechselt_merktWahlJePerson() {
+        ch.plaintext.boot.table.TableState[] ablage = {new ch.plaintext.boot.table.TableState()};
+        ch.plaintext.boot.table.TableStateStore store = new ch.plaintext.boot.table.TableStateStore() {
+            @Override
+            public ch.plaintext.boot.table.TableState load(String page) {
+                return ablage[0];
+            }
+
+            @Override
+            public void save(String page, ch.plaintext.boot.table.TableState state) {
+                ablage[0] = state;
+            }
+        };
+        org.springframework.test.util.ReflectionTestUtils.setField(bean, "ablage", store);
+        when(service.stacksOhneErledigte(1L, "m1"))
+                .thenReturn(List.of(vorrat, inprogress));
+
+        bean.setErledigteAusblenden(true);
+        bean.erledigteGewechselt();
+        assertThat(ablage[0].getPageState().get("an")).isEqualTo("an");
+
+        // neue Sitzung: Zustand muss aus der Ablage kommen
+        BoardBean neu = new BoardBean();
+        org.springframework.test.util.ReflectionTestUtils.setField(neu, "service", service);
+        org.springframework.test.util.ReflectionTestUtils.setField(neu, "labelRepository", labelRepository);
+        org.springframework.test.util.ReflectionTestUtils.setField(neu, "tagRepository", tagRepository);
+        org.springframework.test.util.ReflectionTestUtils.setField(neu, "landkarteService", landkarteService);
+        org.springframework.test.util.ReflectionTestUtils.setField(neu, "security", security);
+        org.springframework.test.util.ReflectionTestUtils.setField(neu, "frageService", frageService);
+        org.springframework.test.util.ReflectionTestUtils.setField(neu, "ablage", store);
+        neu.laden();
+        assertThat(neu.isErledigteAusblenden()).isTrue();
+        assertThat(neu.getStapel()).extracting(s -> s.title).containsExactly("vorrat", "inprogress");
     }
 
     @Test
