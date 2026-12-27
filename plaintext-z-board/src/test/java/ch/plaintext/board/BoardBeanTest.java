@@ -664,6 +664,22 @@ class BoardBeanTest {
     }
 
     @Test
+    void erledigteAusblenden_karteInDoneLaesstSichTrotzdemOeffnen() {
+        StackJson done = stapel(3, "done", null, karte(30, "Erfüllt", 3));
+        when(service.stacksOhneErledigte(1L, "m1")).thenReturn(List.of(vorrat, inprogress, stapel(3, "done", null)));
+        when(service.card(30L, "m1")).thenReturn(done.cards.get(0));
+        lenient().when(service.comments(30L, "m1")).thenReturn(List.of());
+        bean.setErledigteAusblenden(true);
+        bean.laden();
+        assertThat(bean.getStapel()).extracting(s -> s.title).containsExactly("vorrat", "inprogress");
+
+        // direkter Weg zur Karte (Briefing, «Für Claude kopieren»): Detail oeffnet auch ohne sichtbare done-Spalte
+        bean.detailOeffnen(30L);
+        assertThat(bean.getDetailKarteId()).isEqualTo(30L);
+        assertThat(bean.getDetailTitel()).isEqualTo("Erfüllt");
+    }
+
+    @Test
     void erledigteGewechselt_merktWahlJePerson() {
         ch.plaintext.boot.table.TableState[] ablage = {new ch.plaintext.boot.table.TableState()};
         ch.plaintext.boot.table.TableStateStore store = new ch.plaintext.boot.table.TableStateStore() {
