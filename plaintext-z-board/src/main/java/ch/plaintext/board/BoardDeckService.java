@@ -67,6 +67,26 @@ public class BoardDeckService {
                 .toList();
     }
 
+    /**
+     * Karte 3374: wie {@link #stacks(long, String)}, laedt aber die Karten der Spalte «done»
+     * (Gross-/Kleinschreibung egal) gar nicht erst — bei Boards mit hunderten erledigten Karten
+     * bleibt die Ladezeit klein. Die Spalte selbst kommt mit leerer Kartenliste zurueck;
+     * ein Board ohne «done»-Spalte bleibt unveraendert.
+     */
+    @Transactional(readOnly = true)
+    public List<StackJson> stacksOhneErledigte(long boardId, String mandat) {
+        Board b = zugriff.board(boardId, mandat);
+        return stackRepository.findByBoardIdOrderBySortIndex(b.getId()).stream()
+                .map(s -> {
+                    List<BoardCard> karten = "done".equalsIgnoreCase(s.getTitle())
+                            ? List.of() : cardRepository.findByStackIdOrderBySortIndex(s.getId());
+                    StackJson j = StackJson.of(s, karten);
+                    kommentarzahlFuellen(j.cards);
+                    return j;
+                })
+                .toList();
+    }
+
     @Transactional(readOnly = true)
     public List<CardJson> cards(long boardId, long stackId, String mandat) {
         zugriff.board(boardId, mandat);

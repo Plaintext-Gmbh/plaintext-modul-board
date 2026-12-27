@@ -150,6 +150,17 @@ public class BoardBean implements Serializable {
     @Getter @Setter
     private String filterGruppe;
 
+    /** Karte 3374: Spalte «done» samt Karten ausblenden; Vorgabe aus, Wahl je Person gemerkt. */
+    @Getter @Setter
+    private boolean erledigteAusblenden;
+
+    /** Karte 3374: Treffer im Filter, die nur in der ausgeblendeten Spalte «done» liegen. */
+    @Getter
+    private int trefferInDone;
+
+    /** Karte 3374: ob der gemerkte Stand schon gelesen wurde (pro Sitzung einmal). */
+    private boolean erledigteGeladen;
+
     /** «Briefing live»: die Seite folgt dem, was die KI zeigt. */
     @Getter @Setter
     private boolean live;
@@ -255,7 +266,25 @@ public class BoardBean implements Serializable {
         labels = labelRepository.findByBoardId(boardId);
         tags = tagRepository.findByBoardId(boardId);
         gruppen = landkarteService.gruppenTitel(boardId, mandat);
-        List<StackJson> roh = service.stacks(boardId, mandat);
+        erledigteZustandLaden();
+        List<StackJson> roh;
+        trefferInDone = 0;
+        if (erledigteAusblenden && !filterAktiv()) {
+            // Karte 3374: «done» gar nicht erst laden — bei hunderten erledigten Karten bleibt es schnell
+            roh = service.stacksOhneErledigte(boardId, mandat);
+        } else {
+            roh = service.stacks(boardId, mandat);
+        }
+        if (erledigteAusblenden) {
+            if (filterAktiv()) {
+                // Treffer nur in «done» duerfen nicht still fehlen — die Spalte bleibt versteckt,
+                // stattdessen zaehlt der Hinweis «n Treffer in done».
+                trefferInDone = roh.stream().filter(s -> istDone(s.title))
+                        .flatMap(s -> s.cards.stream()).filter(this::passtFilter)
+                        .mapToInt(k -> 1).sum();
+            }
+            roh = roh.stream().filter(s -> !istDone(s.title)).toList();
+        }
         anzahlUngefiltert = new HashMap<>();
         for (StackJson s : roh) {
             anzahlUngefiltert.put(s.id, s.cards.size());
@@ -376,6 +405,42 @@ public class BoardBean implements Serializable {
 
     private String ablageSchluessel() {
         return "board-lanes-" + boardId;
+    }
+
+    // ── «Erledigte ausblenden» (Karte 3374) ────────────────
+
+    /** Erkennung der Erledigt-Spalte wie im Modul ({@code BoardLandkarteService}). */
+    static boolean istDone(String titel) {
+        return "done".equalsIgnoreCase(titel);
+    }
+
+    /** Laedt den gemerkten Stand genau einmal pro Sitzung (Vorgabe: aus, wie bisher). */
+    private void erledigteZustandLaden() {
+        if (erledigteGeladen) {
+            return;
+        }
+        erledigteGeladen = true;
+        if (ablage == null) {
+            return;
+        }
+        erledigteAusblenden = "an".equals(ablage.load("board-erledigte").getPageState().get("an"));
+    }
+
+    /** Haekchen gesetzt/entfernt: merken (je Person und Mandat, wie die Lanes) und neu laden. */
+    public void erledigteGewechselt() {
+        if (ablage != null) {
+            TableState s = new TableState();
+            s.getPageState().put("an", erledigteAusblenden ? "an" : "aus");
+            ablage.save("board-erledigte", s);
+        }
+        laden();
+    }
+
+    /** Ist ein Filter aktiv? Dann muss auch «done» durchsucht werden koennen (nur gezaehlt). */
+    private boolean filterAktiv() {
+        return filterBild || filterLabelId != null || filterTagId != null
+                || (filterGruppe != null && !filterGruppe.isBlank())
+                || (filterText != null && !filterText.isBlank());
     }
 
     /** Thema der geoeffneten Karte als Tag-Id; null = «Ohne Thema» (Auswahl im Kartendialog). */

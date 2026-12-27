@@ -595,3 +595,10 @@ body .ui-dialog.pt-board-dialog .ui-dialog-box {
     max-width: min(72rem, 100%) !important;
     max-height: calc(100vh - 1rem);
 }
+
+/* Karte 3374: Hinweis «n Treffer in done» statt der ausgeblendeten Spalte */
+.pt-board-done-treffer {
+    margin: 0.25rem 0;
+    font-size: 0.9rem;
+    opacity: 0.75;
+}

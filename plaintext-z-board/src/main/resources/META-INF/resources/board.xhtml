@@ -126,6 +126,11 @@
                                              itemLabel="#{i18n.t('mit Bild')}">
                         <p:ajax process="@this" update=":bf:spalten :bf:boardAuswahl" listener="#{boardBean.filtern}"/>
                     </p:selectBooleanCheckbox>
+                    <!-- Karte 3374: Spalte «done» samt Zählung verschwindet, Wahl je Person gemerkt -->
+                    <p:selectBooleanCheckbox id="erledigteAusblenden" value="#{boardBean.erledigteAusblenden}"
+                                             itemLabel="#{i18n.t('Erledigte ausblenden')}">
+                        <p:ajax process="@this" update=":bf:spalten" listener="#{boardBean.erledigteGewechselt}"/>
+                    </p:selectBooleanCheckbox>
                 </h:panelGroup>
 
                 <!-- Karte 2859: auf dem Handy (schmal, board.css) zuerst die Spaltenuebersicht mit
@@ -133,6 +138,11 @@
                      Am PC sind Uebersicht und «Zurück» ausgeblendet — dort bleibt das Kanban. -->
                 <h:panelGroup layout="block" id="spalten"
                               styleClass="#{boardBean.mobilStackId == null ? 'pt-board-m-uebersicht' : 'pt-board-m-spalte'}">
+                <!-- Karte 3374: statt der ausgeblendeten Spalte «done» zählt der Hinweis die Treffer dort -->
+                <h:panelGroup layout="block" rendered="#{boardBean.trefferInDone gt 0}"
+                              styleClass="pt-board-done-treffer">
+                    <h:outputText value="#{boardBean.trefferInDone} #{i18n.t('Treffer in done')}"/>
+                </h:panelGroup>
                 <h:panelGroup layout="block" styleClass="pt-board-uebersicht">
                     <ui:repeat value="#{boardBean.stapel}" var="stapel">
                         <p:commandLink action="#{boardBean.mobilOeffnenBySchluessel()}" process="@this"
