@@ -16,6 +16,11 @@
     /** Der Server schickt für den Dialog nur den Dialog, nicht das ganze Board dahinter. */
     document.addEventListener('htmx:configRequest', function (e) {
         if (e.detail.target && e.detail.target.id === 'bd-dialog' && e.detail.verb === 'get') { e.detail.parameters.teil = 'dialog'; }
+        // Eine unveränderte Beschreibung bleibt hier: der Server hat sie, und ab etwa 1 MB nähme er das Formular nicht mehr an.
+        var text = document.getElementById('bd-text');
+        if (text && text.dataset.bdGleich === 'true' && text.value === text.defaultValue && naechste(e.detail.elt, '#bd-formular')) {
+            delete e.detail.parameters.text;
+        }
     });
     document.addEventListener('htmx:beforeHistoryUpdate', function (e) {
         var h = e.detail.history;

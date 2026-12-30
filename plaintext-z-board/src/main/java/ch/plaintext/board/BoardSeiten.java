@@ -136,9 +136,9 @@ public class BoardSeiten implements SkriptModul {
         f.put("karteAnlegen", schreibt("{board, spalte, lane, titel, text, faellig, kennung} -> {id} oder {fehler}. Dieselbe Kennung legt nur einmal an.",
                 (w, d) -> einmal(w, () -> Map.of("id", seiten.anlegen(id(w, "board"), id(w, "spalte"), text(w, "lane"), text(w, "titel"),
                         text(w, "text"), datum(w), mandat())))));
-        f.put("karteSpeichern", schreibt("{karte, titel, text, basis: Stand beim Öffnen, faellig: TT.MM.JJJJ oder leer} -> {ergaenzt} oder {fehler}.",
+        f.put("karteSpeichern", schreibt("{karte, titel, text: ohne bleibt die Beschreibung, basis: Stand beim Öffnen, faellig: TT.MM.JJJJ oder leer} -> {ergaenzt} oder {fehler}.",
                 (w, d) -> versuche(() -> {
-                    Boolean ergaenzt = seiten.speichern(id(w, "karte"), text(w, "titel"), text(w, "text"), text(w, "basis"), datum(w), mandat());
+                    Boolean ergaenzt = seiten.speichern(id(w, "karte"), text(w, "titel"), w.get("text") == null ? null : text(w, "text"), text(w, "basis"), datum(w), mandat());
                     return ergaenzt == null
                             ? fehler("Die Beschreibung wurde inzwischen anderswo geändert. Text kopieren, Karte neu öffnen und erneut einfügen.")
                             : Map.of("ergaenzt", ergaenzt);

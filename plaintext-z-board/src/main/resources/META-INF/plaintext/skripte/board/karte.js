@@ -29,7 +29,7 @@ exports.dialog = (w, z, mehr) => {
     const d = {
         art: 'karte', neu: false, kopf: text('Karte') + ' ' + k.id, id: k.id, board: k.board, claude: k.claude,
         titel: w.titel === undefined ? k.titel : w.titel, faellig: w.faellig === undefined ? k.faellig : w.faellig,
-        text: getippt ? w.text : k.text, basis: getippt ? w.basis : k.basis, html: getippt ? java.ansichtVon({text: w.text}) : k.html,
+        text: getippt ? w.text : k.text, gleich: !getippt, basis: getippt ? w.basis : k.basis, html: getippt ? java.ansichtVon({text: w.text}) : k.html,
         roh: w.roh === 'ja', kommentar: w.kommentar || '', neuesTag: w.neuesTag || '', projektId: w.projektId || '', kennung: java.kennung(),
         bilder: k.bilder.map(id => ({id, alt: text('draw.io-Diagramm %1', id)})), kontext: k.bilder.join(','),
         verlauf: k.verlauf.map(v => ({...v, klasse: 'bd-verlauf-' + (v.art === 'Rückfrage' ? 'Rueckfrage' : v.art)})),

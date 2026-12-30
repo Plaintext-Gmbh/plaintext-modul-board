@@ -58,12 +58,15 @@ final class BoardKartenText {
     }
 
     /**
-     * Karte 2840, Konfliktregel beim Speichern: {@code basis} = {@link #stand} beim Öffnen, {@code bearbeitet} = Text im Formular,
+     * Karte 2840, Konfliktregel beim Speichern: {@code basis} = {@link #stand} beim Öffnen, {@code bearbeitet} = Text im Formular (null = nicht mitgeschickt, unverändert),
      * {@code aktuell} = Stand in der Datenbank. Unverändert: aktuell (ein Agenten-Anhang bleibt). Datenbank unverändert: bearbeitet.
      * Datenbank nur hinten um ganze Zeilen ergänzt (Agenten hängen nur an): bearbeitet samt Anhang. Sonst {@code null}: echter Konflikt, nichts
      * speichern, ebenso bei fehlender oder erfundener {@code basis}.
      */
     static String zusammenfuehren(String basis, String bearbeitet, String aktuell) {
+        if (bearbeitet == null) {
+            return aktuell == null ? "" : aktuell;
+        }
         String a = zeilen(aktuell);
         String e = zeilen(bearbeitet);
         if (e.equals(a) || stand(e).equals(basis)) {

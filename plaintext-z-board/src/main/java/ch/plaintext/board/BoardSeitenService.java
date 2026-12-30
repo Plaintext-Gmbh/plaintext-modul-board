@@ -50,7 +50,7 @@ public class BoardSeitenService {
         if (neu == null) {
             return null;
         }
-        boolean ergaenzt = !BoardKartenText.stand(aktuell).equals(basis) && !BoardKartenText.stand(text).equals(basis);
+        boolean ergaenzt = text != null && !BoardKartenText.stand(aktuell).equals(basis) && !BoardKartenText.stand(text).equals(basis);
         deck.updateCard(k.getBoard().getId(), k.getStack().getId(), karte, neuerTitel, neu, null, null, mandat);
         deck.setDueDate(karte, faellig == null ? null : faellig.toString(), mandat);
         return ergaenzt;

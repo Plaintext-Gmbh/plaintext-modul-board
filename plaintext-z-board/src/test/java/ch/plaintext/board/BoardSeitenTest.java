@@ -459,6 +459,31 @@ class BoardSeitenTest extends BaseIntegrationTest {
     }
 
     @Test
+    void textBleibtZeichenFuerZeichenGleich() {
+        String text = "\n\nZeile <b> & \"ä\"  \n\tTab\n";
+        long k = karte(todo, "A", text);
+        String adresse = "/board.html?board=" + board + "&karte=" + k;
+        Document d = seite(adresse);
+        String imFeld = d.selectFirst("#bd-text").wholeText();
+        assertThat(imFeld).as("ein Umbruch mehr, den der Browser verschluckt").isIn(text, "\n" + text);
+        assertThat(d.selectFirst("#bd-text").outerHtml()).contains(">\n\n\nZeile");
+        tue("speichern", adresse, "titel", "A", "text", text.replace("\n", "\r\n"), "basis", d.select("input[name=basis]").attr("value"), "faellig", "");
+        assertThat(jdbc.queryForObject("select description from board_card where id = " + k, String.class)).isEqualTo(text);
+
+        // unverändert schickt der Browser den Text nicht mit, leer geschrieben schon
+        assertThat(d.select("#bd-text").attr("data-bd-gleich")).isEqualTo("true");
+        String basis = d.select("input[name=basis]").attr("value");
+        deck.appendDescription(k, "## Agent", "TEST");
+        assertThat(setze("board", tue("bearbeiten", adresse, "titel", "A", "basis", basis)).select("#bd-text").text()).contains("Zeile", "## Agent");
+        assertThat(setze("board", tue("bearbeiten", adresse, "titel", "A", "text", "neu", "basis", basis)).select("#bd-text").attr("data-bd-gleich")).isNotEqualTo("true");
+        assertThat(tue("speichern", adresse, "titel", "B", "basis", basis, "faellig", "")).containsOnlyKeys("weiter");
+        assertThat(jdbc.queryForObject("select title || description from board_card where id = " + k, String.class)).startsWith("B" + text).endsWith("## Agent");
+        basis = seite(adresse).select("input[name=basis]").attr("value");
+        tue("speichern", adresse, "titel", "B", "text", "", "basis", basis, "faellig", "");
+        assertThat(jdbc.queryForObject("select description from board_card where id = " + k, String.class)).isEmpty();
+    }
+
+    @Test
     void speichernUebernimmtAnhaengeUndMeldetKonflikte() {
         long k = karte(todo, "A", "Anfang\r\nZeile");
         String adresse = "/board.html?board=" + board + "&karte=" + k;

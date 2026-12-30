@@ -26,7 +26,8 @@
             <button th:if="${!dialog.neu and dialog.roh}" id="bd-umschalten" type="button" class="pt-knopf pt-knopf-leise" th:hx-post="@{${hier}}" hx-vals='{"aktion":"ansicht"}'><i class="pi pi-eye" aria-hidden="true"></i> <span th:text="${i18n.text('Ansicht')}"></span></button>
             <button th:if="${!dialog.neu and !dialog.roh}" id="bd-umschalten" type="button" class="pt-knopf pt-knopf-leise" th:hx-post="@{${hier}}" hx-vals='{"aktion":"bearbeiten"}'><i class="pi pi-pencil" aria-hidden="true"></i> <span th:text="${i18n.text('Bearbeiten')}"></span></button>
         </div>
-        <textarea id="bd-text" name="text" rows="14" th:hidden="${!dialog.roh}" th:placeholder="${i18n.text('Markdown wird unterstützt')}" th:text="${dialog.text}"></textarea>
+        <!--/* HTML verschluckt den ersten Umbruch im Textfeld, darum steht vor dem Text ein eigener */-->
+        <textarea id="bd-text" name="text" th:data-bd-gleich="${dialog.gleich}" rows="14" th:hidden="${!dialog.roh}" th:placeholder="${i18n.text('Markdown wird unterstützt')}" th:text="|&#10;${dialog.text}|"></textarea>
         <!--/* fertig bereinigt aus BoardMarkdownService, seite.browser.js setzt es ein */-->
         <div th:unless="${dialog.roh}" class="bd-vorschau" th:data-bd-html="${dialog.html}"></div>
     </div>
