@@ -7,12 +7,15 @@ import ch.plaintext.PlaintextSecurity;
 import ch.plaintext.boot.BaseIntegrationTest;
 import ch.plaintext.boot.table.TableState;
 import ch.plaintext.boot.table.TableStateStore;
+import ch.plaintext.projekt.api.ProjektInfo;
+import ch.plaintext.projekt.api.VorgangPaare;
 import ch.plaintext.skripte.LangsameMaschine;
 import ch.plaintext.skripte.SkriptFehler;
 import ch.plaintext.skripte.SkriptLaufzeit;
 import ch.plaintext.skripte.SkriptTexte;
 import ch.plaintext.skripte.SkriptVorlagen;
 import ch.plaintext.skripte.api.SkriptSeite;
+import ch.plaintext.verbindung.Verbindungen;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
@@ -43,8 +46,12 @@ import java.util.stream.Collectors;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -75,6 +82,10 @@ class BoardSeitenTest extends BaseIntegrationTest {
     PlaintextSecurity security;
     @MockitoBean
     TableStateStore ablage;
+    @MockitoBean
+    VorgangPaare paare;
+    @MockitoBean
+    Verbindungen verbindungen;
 
     private final Set<String> gefragt = new TreeSet<>();
     private final Map<String, TableState> gemerkt = new HashMap<>();
@@ -670,6 +681,36 @@ class BoardSeitenTest extends BaseIntegrationTest {
         assertThat(seite(neu.attr("data-laden")).selectFirst(".bd-takt").attr("hx-get")).isEqualTo(neu.attr("hx-get").replaceFirst("&s=[^&]*", ""));
         assertThat(seite("/board.html").select(".bd-takt")).isEmpty();
         assertThat(java("live", "board", fremdBoard)).isNull();
+    }
+
+    // ---- Nachbarn: Projektplanung und Verbindungen ----
+
+    @Test
+    void projektZeigtPaareUndPlantNurDieGezeigteKarteEin() {
+        long a = karte(todo, "A", "x");
+        assertThat(seite("/board.html?karte=" + a).select("#bd-projekt, #bd-einplanen")).as("weder Paare noch Projekte").isEmpty();
+        ProjektInfo umbau = new ProjektInfo(7, "Umbau", null);
+        when(paare.projekte()).thenReturn(List.of(umbau));
+        when(paare.zu("board", "" + a)).thenReturn(List.of(new VorgangPaare.Paar(5, "Dach", "Umbau", "projekt.html?vorgang=5")));
+        Document d = seite("/board.html?karte=" + a);
+        assertThat(d.select("#bd-dialog a[href='projekt.html?vorgang=5']").text()).isEqualTo("Umbau: Dach");
+        assertThat(d.select("#bd-projekt option").eachText()).contains("Umbau");
+
+        for (String falsch : List.of("", "abc")) {
+            assertThat(setze("board", tue("einplanen", "/board.html?karte=" + a, "projektId", falsch)).select(".pt-feldfehler").text()).isNotEmpty();
+        }
+        tue("einplanen", "/board.html?karte=" + fremdKarte, "projektId", "7");
+        verify(paare, never()).einplanen(anyLong(), any(), any());
+        assertThat(setze("board", tue("einplanen", "/board.html?karte=" + a, "projektId", "7")).select("[role=status]").text()).contains("Eingeplant");
+        verify(paare).einplanen(7L, "board", "" + a);
+
+        doThrow(new SecurityException("Kein Zugriff auf das Projekt")).when(paare).einplanen(anyLong(), any(), any());
+        assertThat(java("einplanen", "karte", a, "projekt", "7").toString()).contains("fehler", "Kein Zugriff auf das Projekt");
+    }
+
+    @Test
+    void verbindungenHabenEinenKnopf() {
+        assertThat(seite("/board.html").select("#bd-kopf a[href=/app/verbindungen.html]")).hasSize(1);
     }
 
     // ---- Einrichten ----
