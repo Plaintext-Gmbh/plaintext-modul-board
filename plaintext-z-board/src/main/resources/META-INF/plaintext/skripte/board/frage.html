@@ -1,0 +1,8 @@
+<!--/* Text und Optionen einer Rückfrage, für die Seite «Entscheide» und den Kartendialog; erwartet f und nr */-->
+<p class="bd-frage" th:text="${f.text}"></p>
+<p th:if="${f.empfehlung > 0}" class="bd-empfehlung" th:text="|${i18n.text('Empfehlung')}: ${f.empfehlung}|"></p>
+<fieldset class="bd-optionen"><legend class="bd-nur-vorlesen" th:text="${i18n.text('Rückfrage')}"></legend>
+    <label th:each="o,s : ${f.optionen}"><input type="radio" name="option" th:value="${s.count}" th:checked="${s.count == f.option}"/> <span th:text="|${s.count}. ${o}|"></span></label>
+</fieldset>
+<input type="hidden" name="zeit" th:value="${f.zeit}"/>
+<textarea name="detail" rows="2" th:text="${f.detail}" th:placeholder="${i18n.text('Detail (optional)')}" th:aria-label="${i18n.text('Detail (optional)')}"></textarea>

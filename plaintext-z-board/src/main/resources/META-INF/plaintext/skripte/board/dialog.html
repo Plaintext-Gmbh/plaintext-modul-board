@@ -1,0 +1,6 @@
+<div id="bd-dialog"><th:block th:if="${dialog != null}">
+<th:block th:if="${dialog.art == 'karte'}"><dialog th:replace="~{huelle/bausteine :: dialog(${dialog.kopf}, @{${zurueck}}, ~{karte})}"></dialog></th:block>
+<th:block th:if="${dialog.art == 'einrichten'}"><dialog th:replace="~{huelle/bausteine :: dialog(|${i18n.text('Board einrichten')}|, @{${zurueck}}, ~{einrichten})}"></dialog></th:block>
+<th:block th:if="${dialog.art == 'hinweis'}"><dialog th:replace="~{huelle/bausteine :: dialog(${i18n.text('Karte')}, @{${zurueck}}, ~{hinweis})}"></dialog></th:block>
+<th:block th:if="${dialog.art == 'sperre'}"><dialog th:replace="~{huelle/bausteine :: dialog(${i18n.text('Wechsel gesperrt')}, @{${zurueck}}, ~{gesperrt})}"></dialog></th:block>
+</th:block></div>

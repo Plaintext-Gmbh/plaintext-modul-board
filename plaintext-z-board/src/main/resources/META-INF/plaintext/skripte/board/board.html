@@ -1,0 +1,111 @@
+<header th:replace="~{huelle/bausteine :: kopf(${titel}, ${name}, ~{})}"></header>
+<div class="bd">
+<p th:if="${b == null}" class="bd-leer" th:text="${i18n.text('Kein Board vorhanden.')}"></p>
+<div class="bd-reihe">
+    <form th:if="${b != null and b.boards.size() > 1}" method="get" th:action="@{/board.html}" hx-trigger="submit, change">
+        <input th:if="${z.live}" type="hidden" name="live" value="ja"/>
+        <select id="bd-board" name="board" th:aria-label="${i18n.text('Board')}">
+            <option th:each="x : ${b.boards}" th:value="${x.id}" th:text="${x.titel}" th:selected="${x.id == b.id}"></option>
+        </select>
+    </form>
+    <form method="post" th:action="@{/board.html}" class="bd-reihe">
+        <input type="hidden" name="_csrf" th:value="${csrf}"/><input type="hidden" name="aktion" value="boardAnlegen"/><input type="hidden" name="kennung" th:value="${kennung}"/>
+        <input id="bd-neues-board" name="titel" type="text" required maxlength="255" autocomplete="off" th:placeholder="${i18n.text('Titel des neuen Boards')}" th:aria-label="${i18n.text('Titel des neuen Boards')}"/>
+        <button class="pt-knopf"><i class="pi pi-plus" aria-hidden="true"></i> <span th:text="${i18n.text('Board anlegen')}"></span></button>
+    </form>
+    <div id="bd-kopf" class="bd-reihe"><th:block th:if="${b != null}">
+        <a th:if="${darf.einrichten}" class="pt-knopf pt-knopf-leise" th:href="@{${einrichtenUrl}}" hx-target="#bd-dialog" hx-select="#bd-dialog"><i class="pi pi-cog" aria-hidden="true"></i> <span th:text="${i18n.text('Board einrichten')}"></span></a>
+        <a th:if="${darf.verbindungen}" class="pt-knopf pt-knopf-leise" th:href="@{/verbindungen.html}" th:title="${i18n.text('Titel und kurzer Stand der Karten erscheinen im gewählten Kalender. Wer ihn sieht, sieht auch sie.')}"><i class="pi pi-calendar-plus" aria-hidden="true"></i> <span th:text="${i18n.text('In Kalender veröffentlichen')}"></span></a>
+        <form th:if="${darf.einrichten}" method="post" th:action="@{${zurueck}}" th:hx-confirm="|«${b.titel}»: ${i18n.text('Board mit allen Karten endgültig löschen?')}|">
+            <input type="hidden" name="_csrf" th:value="${csrf}"/><input type="hidden" name="aktion" value="boardLoeschen"/><input type="hidden" name="boardId" th:value="${b.id}"/>
+            <button class="pt-knopf pt-knopf-gefahr"><i class="pi pi-trash" aria-hidden="true"></i> <span th:text="${i18n.text('Board löschen')}"></span></button>
+        </form>
+    </th:block></div>
+</div>
+
+<th:block th:if="${b != null}">
+<!--/* Tauscht nur die Spalten: das Suchfeld bleibt beim Tippen stehen. Eine neuere Suche ersetzt die laufende.
+     Kein change des Suchfelds: es käme beim Klick auf eine Karte und überschriebe deren Adresse. */-->
+<form id="bd-filter" method="get" th:action="@{/board.html}" role="search" class="bd-reihe" hx-trigger="submit, change from:(#bd-filter select), change from:(#bd-filter label), input from:#bd-suche delay:300ms"
+      hx-target="#bd-spalten" hx-select="#bd-spalten" hx-select-oob="#bd-kopf" hx-sync="this:replace">
+    <input type="hidden" name="board" th:value="${b.id}"/><input type="hidden" name="mobil" th:value="${z.mobil}"/>
+    <span class="bd-beschriftung" th:text="${i18n.text('Filter')}"></span>
+    <input id="bd-suche" name="suche" type="search" autocomplete="off" th:value="${z.suche}" th:placeholder="${i18n.text('Suche in Titel und Beschreibung')}" th:aria-label="${i18n.text('Suche in Titel und Beschreibung')}"/>
+    <select id="bd-label" name="label" th:aria-label="${i18n.text('Labels')}">
+        <option value="" th:text="${i18n.text('Alle Labels')}"></option>
+        <option th:each="l : ${b.labels}" th:value="${l.id}" th:text="${l.titel}" th:selected="${z.label == '' + l.id}"></option>
+    </select>
+    <select th:unless="${b.tags.isEmpty()}" id="bd-tag" name="tag" th:aria-label="${i18n.text('Tags')}">
+        <option value="" th:text="${i18n.text('Alle Tags')}"></option>
+        <option th:each="t : ${b.tags}" th:value="${t.id}" th:text="|#${t.titel}|" th:selected="${z.tag == '' + t.id}"></option>
+    </select>
+    <select th:unless="${b.gruppen.isEmpty()}" id="bd-gruppe" name="gruppe" th:aria-label="${i18n.text('Alle Gruppen')}">
+        <option value="" th:text="${i18n.text('Alle Gruppen')}"></option>
+        <option th:each="g : ${b.gruppen}" th:value="${g}" th:text="${g}" th:selected="${z.gruppe == g}"></option>
+    </select>
+    <label class="bd-schalter"><input type="checkbox" name="bild" value="ja" th:checked="${z.bild != ''}"/> <span th:text="${i18n.text('mit Bild')}"></span></label>
+    <label class="bd-schalter"><input type="checkbox" name="live" value="ja" th:checked="${z.live != ''}"/> <span th:text="${i18n.text('Briefing live')}"></span></label>
+</form>
+
+<div id="bd-spalten" th:class="${z.mobil == '' ? 'bd-m-uebersicht' : 'bd-m-spalte'}">
+    <div th:replace="~{live}"></div>
+    <div class="bd-reihe">
+        <form th:unless="${b.tags.isEmpty()}" method="post" th:action="@{${zurueck}}" hx-trigger="submit, change" hx-push-url="false">
+            <input type="hidden" name="_csrf" th:value="${csrf}"/><input type="hidden" name="aktion" value="laneModus"/><input type="hidden" name="boardId" th:value="${b.id}"/><input type="hidden" name="erste" th:value="${ersteLane}"/>
+            <fieldset class="bd-wahl"><legend class="bd-nur-vorlesen">Swimlanes</legend>
+                <label th:each="m : ${modi}"><input type="radio" name="modus" th:value="${m.wert}" th:checked="${m.wert == b.lanes.modus}"/> <span th:text="${m.titel}"></span></label>
+            </fieldset>
+        </form>
+        <form method="post" th:action="@{${zurueck}}" hx-trigger="submit, change" hx-push-url="false">
+            <input type="hidden" name="_csrf" th:value="${csrf}"/><input type="hidden" name="aktion" value="erledigte"/><input type="hidden" name="an" th:value="${!b.ohneErledigte}"/>
+            <label class="bd-schalter"><input id="bd-erledigte" type="checkbox" th:checked="${b.ohneErledigte}"/> <span th:text="${i18n.text('Erledigte ausblenden')}"></span></label>
+        </form>
+        <span th:if="${b.trefferInDone > 0}" class="bd-treffer" role="status" th:text="|${b.trefferInDone} ${i18n.text('Treffer in done')}|"></span>
+    </div>
+
+    <nav class="bd-uebersicht" th:aria-label="${i18n.text('Spalten')}">
+        <a th:each="s : ${uebersicht}" th:href="@{${s.url}}" class="bd-uebersicht-zeile" th:classappend="${s.zuViele ? 'bd-wip' : ''}">
+            <span class="bd-uebersicht-titel" th:text="${s.titel}"></span>
+            <span class="bd-anzahl" th:text="${s.wip == null ? s.anzahl : s.anzahl + ' / ' + s.wip}"></span>
+            <span class="bd-balken"><span th:style="|width: ${s.breite}%|"></span></span>
+        </a>
+    </nav>
+    <a class="pt-knopf pt-knopf-leise bd-zurueck" th:href="@{${alleSpalten}}"><i class="pi pi-arrow-left" aria-hidden="true"></i> <span th:text="${i18n.text('Alle Spalten')}"></span></a>
+
+    <div class="bd-lanes">
+        <th:block th:each="lane : ${lanes}">
+            <form th:if="${lane.kopf}" method="post" th:action="@{${zurueck}}" hx-push-url="false">
+                <input type="hidden" name="_csrf" th:value="${csrf}"/><input type="hidden" name="aktion" value="laneKlappen"/><input type="hidden" name="boardId" th:value="${b.id}"/>
+                <input type="hidden" name="laneId" th:value="${lane.schluessel}"/><input type="hidden" name="an" th:value="${!lane.offen}"/>
+                <button th:id="|bd-lane-${lane.schluessel}|" class="bd-lane-kopf" th:attr="aria-expanded=${lane.offen ? 'true' : 'false'}"><i class="pi" th:classappend="${lane.offen ? 'pi-chevron-down' : 'pi-chevron-right'}" aria-hidden="true"></i> <span th:text="${lane.titel}"></span> <span class="bd-anzahl" th:text="${lane.anzahl}"></span></button>
+            </form>
+            <!--/* Links öffnen hier nur den Dialog, das Board bleibt stehen */-->
+            <div th:if="${lane.offen}" class="bd-board" th:data-bd-lane="${lane.schluessel}" th:data-bd-lane-titel="${lane.titel}" hx-target="#bd-dialog" hx-select="#bd-dialog">
+                <section th:each="s : ${lane.spalten}" class="bd-spalte" th:classappend="|${s.zuViele ? 'bd-wip' : ''} ${s.mobil ? 'bd-m-offen' : ''}|" th:data-bd-ziel="${s.id}" th:data-bd-spalte="${s.titel}" th:aria-label="${s.titel}">
+                    <h3 class="bd-spaltenkopf"><span th:text="${s.titel}"></span> <span class="bd-anzahl" th:text="${s.wip == null ? s.karten.size() : s.karten.size() + ' / ' + s.wip}"></span></h3>
+                    <div class="bd-karten">
+                        <article th:each="k : ${s.karten}" class="bd-karte" draggable="true" th:data-bd-karte="${k.id}" th:data-bd-gruppe="${k.gruppe}">
+                            <a th:id="|bd-karte-${k.id}|" class="bd-kartentitel" draggable="false" th:href="@{${k.url}}" th:text="${k.titel}"></a>
+                            <div th:if="${k.gruppe != null or !k.labels.isEmpty() or !k.tags.isEmpty() or k.faellig != ''}" class="bd-meta">
+                                <span th:if="${k.gruppe != null}" class="bd-gruppe" th:text="${k.gruppe}"></span>
+                                <span th:each="l : ${k.labels}" class="bd-label" th:style="|border-color: #${l.farbe}|" th:text="${l.titel}"></span>
+                                <span th:each="t : ${k.tags}" class="bd-tag" th:text="|#${t}|"></span>
+                                <span th:if="${k.faellig != ''}" class="bd-datum" th:text="${k.faellig}"></span>
+                            </div>
+                        </article>
+                    </div>
+                    <a class="pt-knopf pt-knopf-leise bd-neu" th:href="@{${s.neu}}" th:title="${i18n.text('Karte anlegen')}" th:aria-label="|${s.titel}: ${i18n.text('Karte anlegen')}|"><i class="pi pi-plus" aria-hidden="true"></i></a>
+                </section>
+            </div>
+        </th:block>
+    </div>
+
+    <!--/* Ziehen: seite.browser.js füllt die Felder und schickt ab */-->
+    <form id="bd-ziehen" method="post" th:action="@{${zurueck}}" hx-push-url="false" hidden>
+        <input type="hidden" name="_csrf" th:value="${csrf}"/><input type="hidden" name="aktion" value="verschieben"/>
+        <input type="hidden" name="karteId"/><input type="hidden" name="ziel"/><input type="hidden" name="vor"/><input type="hidden" name="laneId"/>
+    </form>
+</div>
+</th:block>
+<div th:replace="~{dialog}"></div>
+</div>

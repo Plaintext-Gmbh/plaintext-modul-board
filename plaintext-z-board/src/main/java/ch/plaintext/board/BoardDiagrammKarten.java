@@ -55,10 +55,9 @@ public class BoardDiagrammKarten implements IBoardDiagrammKarten {
         return ergebnis;
     }
 
-    /** Wie die Seite board.xhtml: Rollen aus {@code BoardMenu} und die Modulrolle der Instanz. */
+    /** Wie die Seite «Kanban»: Rollen aus {@link BoardSeiten#ROLLEN} und die Modulrolle der Instanz. */
     private boolean darf() {
-        return (security.ifGranted("USER") || security.ifGranted("ADMIN") || security.ifGranted("ROOT"))
-                && modulRolle.darf("board");
+        return BoardSeiten.ROLLEN.stream().anyMatch(security::ifGranted) && modulRolle.darf("board");
     }
 
     private static List<Long> verweise(String text, Set<Long> erlaubt) {

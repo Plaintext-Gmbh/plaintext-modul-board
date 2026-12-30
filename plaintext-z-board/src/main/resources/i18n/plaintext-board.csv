@@ -342,3 +342,36 @@ Erledigte ausblenden;it;Nascondi completate
 Treffer in done;en;matches in done
 Treffer in done;fr;résultats dans done
 Treffer in done;it;risultati in done
+Nach oben;en;Move up
+Nach oben;fr;Vers le haut
+Nach oben;it;Sposta su
+Nach unten;en;Move down
+Nach unten;fr;Vers le bas
+Nach unten;it;Sposta giù
+Platz %1 von %2;en;Position %1 of %2
+Platz %1 von %2;fr;Position %1 sur %2
+Platz %1 von %2;it;Posizione %1 di %2
+Offene Entscheide;en;Open decisions
+Offene Entscheide;fr;Décisions ouvertes
+Offene Entscheide;it;Decisioni aperte
+Entscheid gesendet;en;Decision sent
+Entscheid gesendet;fr;Décision envoyée
+Entscheid gesendet;it;Decisione inviata
+Bitte einen Text eingeben.;en;Please enter a text.
+Bitte einen Text eingeben.;fr;Veuillez saisir un texte.
+Bitte einen Text eingeben.;it;Inserisca un testo.
+Bitte eine Option wählen.;en;Please choose an option.
+Bitte eine Option wählen.;fr;Veuillez choisir une option.
+Bitte eine Option wählen.;it;Scelga un'opzione.
+Diese Rückfrage ist nicht mehr offen.;en;This question is no longer open.
+Diese Rückfrage ist nicht mehr offen.;fr;Cette question n'est plus ouverte.
+Diese Rückfrage ist nicht mehr offen.;it;Questa domanda non è più aperta.
+Den Eintrag gibt es nicht mehr. Bitte die Seite neu laden.;en;The entry no longer exists. Please reload the page.
+Den Eintrag gibt es nicht mehr. Bitte die Seite neu laden.;fr;L'entrée n'existe plus. Veuillez recharger la page.
+Den Eintrag gibt es nicht mehr. Bitte die Seite neu laden.;it;La voce non esiste più. Ricarichi la pagina.
+Bitte die Fälligkeit als TT.MM.JJJJ eingeben.;en;Please enter the due date as DD.MM.YYYY.
+Bitte die Fälligkeit als TT.MM.JJJJ eingeben.;fr;Veuillez saisir l'échéance au format JJ.MM.AAAA.
+Bitte die Fälligkeit als TT.MM.JJJJ eingeben.;it;Inserisca la scadenza nel formato GG.MM.AAAA.
+WIP-Limit: eine ganze Zahl oder leer.;en;WIP limit: a whole number or empty.
+WIP-Limit: eine ganze Zahl oder leer.;fr;Limite WIP : un nombre entier ou vide.
+WIP-Limit: eine ganze Zahl oder leer.;it;Limite WIP: un numero intero o vuoto.

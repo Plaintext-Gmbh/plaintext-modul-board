@@ -46,10 +46,12 @@ if [ ! -f "$CACHE/app.jar" ]; then
     case "$V" in 2.*) TAG="v2-$V" ;; *) TAG="$V" ;; esac   # root-Tags ab 3.x ohne Praefix v2- (Karte 2378)
     sag "baue die Hülle $V einmal aus dem Tag $TAG (etwa 1 Minute) ..."
     B="$(mktemp -d)"
-    git -c advice.detachedHead=false clone -q --depth 1 --branch "$TAG" --filter=blob:none --sparse \
+    # Karte 2917: auf macOS ist /usr/local/bin/git oft 2.23 (kein clone --sparse), /usr/bin/git von Apple kann es
+    G=git; [ "$(uname)" = Darwin ] && [ -x /usr/bin/git ] && G=/usr/bin/git
+    "$G" -c advice.detachedHead=false clone -q --depth 1 --branch "$TAG" --filter=blob:none --sparse \
         https://github.com/Plaintext-Gmbh/plaintext-root-v2.git "$B/src"
-    git -C "$B/src" sparse-checkout set plaintext-root-webapp
-    sed -i "s|<version>[0-9.]*-SNAPSHOT</version>|<version>$V</version>|" "$B/src/plaintext-root-webapp/pom.xml"
+    "$G" -C "$B/src" sparse-checkout set plaintext-root-webapp
+    sed -i.orig "s|<version>[0-9.]*-SNAPSHOT</version>|<version>$V</version>|" "$B/src/plaintext-root-webapp/pom.xml"   # -i.orig: GNU und BSD
     printf '%s\n' '<settings><profiles><profile><id>reposilite</id><repositories><repository><id>plaintext-nas</id>' \
         "<url>$REPOSILITE</url></repository></repositories></profile></profiles>" \
         '<activeProfiles><activeProfile>reposilite</activeProfile></activeProfiles></settings>' > "$B/settings.xml"

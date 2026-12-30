@@ -1,0 +1,107 @@
+/* Gestaltung von «Kanban», «Entscheide» und «Briefings». Farben, Abstände und Schrift aus den Tokens der Hülle (UI_GRUNDLAGE.md). */
+.bd { display: flex; flex-direction: column; gap: var(--pt-abstand-3); min-width: 0; }
+.bd-reihe, .bd-zeile, .bd-kopieren { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pt-abstand-2); min-width: 0; }
+.bd-zeile { margin-bottom: var(--pt-abstand-2); }
+.bd-zwischen { justify-content: space-between; }
+.bd-leer { padding: var(--pt-abstand-4); color: var(--pt-text-leise); }
+.bd-klein, .bd-anzahl, .bd-datum, .bd-treffer { color: var(--pt-text-leise); font-size: .85em; font-weight: 400; }
+.bd-nur-vorlesen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+#inhalt #bd-suche { width: 18rem; max-width: 100%; }
+.bd-schalter { display: inline-flex; align-items: center; gap: var(--pt-abstand-1); min-height: 44px; cursor: pointer; }
+.bd input[type=checkbox], .bd input[type=radio], .bd-optionen input { width: auto; min-height: 0; accent-color: var(--pt-akzent); }
+.bd-wahl { display: flex; flex-wrap: wrap; margin: 0; padding: 0; border: 1px solid var(--pt-flaeche-rand); border-radius: var(--pt-radius); }
+.bd-wahl label { display: inline-flex; align-items: center; gap: var(--pt-abstand-1); min-height: 42px; padding: 0 var(--pt-abstand-3); cursor: pointer; }
+.bd-wahl label:has(:checked) { background: var(--pt-akzent-leise); font-weight: 600; }
+
+/* ein gemeinsamer Scrollbereich, damit die Spalten über alle Swimlanes fluchten (Karte 2914) */
+.bd-lanes { overflow-x: auto; }
+.bd-lanes > form { position: sticky; left: 0; }
+.bd-lane-kopf { display: flex; align-items: center; gap: var(--pt-abstand-2); width: 100%; min-height: 44px; margin-bottom: var(--pt-abstand-2); padding: 0 var(--pt-abstand-3); border: 0; border-radius: var(--pt-radius); background: var(--pt-flaeche-leise); color: var(--pt-text); font: inherit; font-weight: 600; cursor: pointer; }
+.bd-lane-kopf:focus-visible, .bd-kartentitel:focus-visible, .bd-schild:focus-visible, .bd-uebersicht-zeile:focus-visible { outline: 2px solid var(--pt-akzent); outline-offset: -2px; }
+.bd-board { display: flex; align-items: flex-start; gap: var(--pt-abstand-3); width: max-content; min-width: 100%; padding: 3px 3px var(--pt-abstand-3); }
+.bd-spalte { flex: 0 0 18rem; min-width: 0; padding: var(--pt-abstand-2); border-radius: var(--pt-radius); background: var(--pt-flaeche-leise); }
+.bd-spaltenkopf { margin: 0; padding: var(--pt-abstand-1) var(--pt-abstand-2) var(--pt-abstand-2); font-size: 1em; font-weight: 600; }
+.bd-wip .bd-spaltenkopf, .bd-wip .bd-uebersicht-titel { color: var(--pt-status-fehler); }
+.bd-karten { display: flex; flex-direction: column; gap: var(--pt-abstand-2); min-height: 2rem; }
+/* langer Druck hebt an, ohne Kontextmenü und Textauswahl von iOS; ausserhalb des Bilds zeichnet der Browser die Karte nicht */
+.bd-karte { padding: var(--pt-abstand-2); border: 1px solid var(--pt-flaeche-rand); border-radius: var(--pt-radius); background: var(--pt-flaeche); cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; content-visibility: auto; contain-intrinsic-size: auto 5rem; }
+.bd-kartentitel, .bd-kartentitel:hover { display: block; color: var(--pt-text); font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
+.bd-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pt-abstand-1); margin-top: var(--pt-abstand-1); }
+.bd-label, .bd-tag, .bd-gruppe { padding: 0 .5rem; border-radius: 999px; font-size: .8em; }
+.bd-label { border: 1px solid; }
+.bd-tag { background: var(--pt-flaeche-leise); color: var(--pt-text-leise); }
+.bd-gruppe { border-radius: .25rem; background: var(--pt-akzent); color: var(--pt-akzent-text); }
+.bd-neu { margin-top: var(--pt-abstand-2); }
+.bd-zieht { opacity: .5; }
+.bd-touch { opacity: .6; outline: 2px solid var(--pt-akzent); }
+.bd-ziel { outline: 2px dashed var(--pt-akzent); outline-offset: 2px; }
+.bd-davor { box-shadow: 0 -3px 0 var(--pt-akzent); content-visibility: visible; }
+.bd-live { outline: 3px solid var(--pt-akzent); outline-offset: 2px; }
+.bd-live-zu { display: none; }
+
+/* Telefon: zuerst die Spalten mit Füllstand, ein Tipp öffnet eine (Karte 2859) */
+.bd-uebersicht, .bd-zurueck { display: none; }
+.bd-uebersicht-zeile { display: grid; grid-template-columns: 1fr auto; gap: var(--pt-abstand-1) var(--pt-abstand-2); padding: var(--pt-abstand-3); border-radius: var(--pt-radius); background: var(--pt-flaeche-leise); color: inherit; text-decoration: none; }
+.bd-uebersicht-titel { font-weight: 600; }
+.bd-balken { grid-column: 1 / -1; height: .4rem; overflow: hidden; border-radius: 999px; background: var(--pt-flaeche-rand); }
+.bd-balken > span { display: block; height: 100%; background: var(--pt-akzent); }
+
+/* Dialoge */
+#bd-dialog .pt-dialog { width: min(72rem, 96vw); }
+.bd-inhalt > [tabindex="-1"] { outline: 0; }
+.bd-feld { margin-bottom: var(--pt-abstand-3); }
+.bd-feld h3, .bd-feld > label, .bd-zwischen > label { margin: 0 0 var(--pt-abstand-1); font-size: 1em; font-weight: 600; }
+.bd-feld > label { display: block; }
+#inhalt :is(#bd-titel, .bd textarea) { width: 100%; box-sizing: border-box; }
+.bd textarea { field-sizing: content; min-height: 4rem; max-height: 70vh; }
+#inhalt #bd-kommentar { flex: 1 1 14rem; width: auto; }
+.bd-datumfeld { width: 12rem; }
+.bd-vorschau { min-height: 3rem; padding: var(--pt-abstand-3); overflow-x: auto; overflow-wrap: anywhere; border: 1px solid var(--pt-flaeche-rand); border-radius: var(--pt-radius); }
+.bd-kopieren input { flex: 1 1 100%; }
+.bd-schild { min-height: 44px; padding: 0 var(--pt-abstand-3); border: 2px solid; border-radius: var(--pt-radius); background: transparent; color: var(--pt-text); font: inherit; cursor: pointer; }
+.bd-schild-tag { border: 1px dashed var(--pt-flaeche-rand); color: var(--pt-text-leise); }
+.bd-schild[aria-pressed=true] { border-style: solid; background: var(--pt-akzent-leise); color: var(--pt-text); font-weight: 700; }
+.bd-kommentar { margin: var(--pt-abstand-2) 0; padding-left: var(--pt-abstand-2); border-left: 3px solid var(--pt-flaeche-rand); }
+.bd-kommentar p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.bd-aktionen { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--pt-abstand-2); }
+.bd-sperre { margin-bottom: var(--pt-abstand-3); padding: var(--pt-abstand-3); border: 1px solid var(--pt-status-fehler); border-radius: var(--pt-radius); }
+.bd-sperre p { margin: 0; }
+.bd-prozess { margin-bottom: var(--pt-abstand-3); padding: var(--pt-abstand-3); border: 1px solid var(--pt-flaeche-rand); border-radius: var(--pt-radius); }
+#inhalt .bd-zahl { width: 5rem; }
+#bd-dialog .bd-bilder { width: 96vw; max-width: 96vw; }
+.bd-bilder > span { display: block; margin-top: var(--pt-abstand-3); text-align: center; }
+.bd-bilder img, .pt-board-drawio img { max-width: 100%; height: auto; background: #fff; }
+.pt-board-drawio, .pt-board-drawio-link { display: block; margin: var(--pt-abstand-1) 0; }
+.pt-board-drawio-link { font-size: .85rem; }
+
+.bd-verlauf { margin: 0; padding: 0 0 0 1rem; border-left: 3px solid var(--pt-flaeche-rand); list-style: none; }
+.bd-verlauf li { position: relative; padding: .25rem 0 .5rem .5rem; --bd-farbe: #78909c; }
+.bd-verlauf li::before { content: ""; position: absolute; left: -1.45rem; top: .55rem; width: .7rem; height: .7rem; border-radius: 50%; background: var(--bd-farbe); }
+.bd-verlauf .bd-verlauf-Entscheid { --bd-farbe: #2e7d32; }
+.bd-verlauf .bd-verlauf-Rueckfrage { --bd-farbe: #ef6c00; }
+.bd-verlauf .bd-verlauf-Auftrag { --bd-farbe: #1565c0; }
+.bd-verlauf .bd-verlauf-Fertig { --bd-farbe: #6a1b9a; }
+.bd-verlauf-zeit, .bd-verlauf-wer { color: var(--pt-text-leise); font-variant-numeric: tabular-nums; }
+.bd-verlauf-art { font-weight: 600; }
+
+/* Rückfragen: grosse Tippflächen, eine Spalte (Karte 2824) */
+.bd-entscheide { display: flex; flex-direction: column; gap: var(--pt-abstand-3); max-width: 44rem; margin: 0 auto; }
+.bd-entscheid, .bd-briefing { padding: var(--pt-abstand-3); border: 1px solid var(--pt-flaeche-rand); border-radius: var(--pt-radius); background: var(--pt-flaeche); }
+.bd-briefing { margin-bottom: var(--pt-abstand-3); overflow-x: auto; }
+.bd-entscheid h2, .bd-briefing h2 { margin: 0; font-size: 1.05em; overflow-wrap: anywhere; }
+.bd-frage { margin: var(--pt-abstand-2) 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.bd-empfehlung { margin: 0 0 var(--pt-abstand-2); color: var(--pt-akzent); font-weight: 600; }
+.bd-optionen { display: flex; flex-direction: column; gap: var(--pt-abstand-2); min-width: 0; margin: 0 0 var(--pt-abstand-2); padding: 0; border: 0; }
+.bd-optionen label { display: flex; align-items: center; gap: var(--pt-abstand-2); min-height: 44px; padding: var(--pt-abstand-2) var(--pt-abstand-3); border: 1px solid var(--pt-flaeche-rand); border-radius: var(--pt-radius); overflow-wrap: anywhere; cursor: pointer; }
+.bd-optionen label:has(:checked) { border-color: var(--pt-akzent); background: var(--pt-akzent-leise); font-weight: 600; }
+#inhalt .bd-entscheid textarea { width: 100%; box-sizing: border-box; }
+.bd-senden { width: 100%; min-height: 44px; margin-top: var(--pt-abstand-2); }
+
+@media (max-width: 640px) {
+    #inhalt #bd-suche { width: 100%; }
+    .bd-m-uebersicht .bd-uebersicht { display: flex; flex-direction: column; gap: var(--pt-abstand-2); }
+    .bd-m-uebersicht .bd-lanes, .bd-m-spalte .bd-spalte:not(.bd-m-offen) { display: none; }
+    .bd-m-spalte .bd-zurueck { display: inline-flex; margin: var(--pt-abstand-2) 0; }
+    .bd-m-spalte .bd-board { width: 100%; min-width: 0; box-sizing: border-box; }
+    .bd-m-spalte .bd-spalte { flex: 1 1 100%; }
+}

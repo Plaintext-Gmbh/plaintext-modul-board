@@ -8,6 +8,7 @@
 | Agenten per MCP | ein | Werkzeuge `board_*` samt Landkarte, Briefing und Live-Anzeige, Lesen mit `SCOPE_READ`, Schreiben mit `SCOPE_WRITE` |
 | deck-CLI | ein | REST `/api/deck/v1`, Pfade und JSON wie Nextcloud-Deck, Bearer-Token je Aufruf |
 | App-Hülle (plaintext-root) | Laufzeit | Anmeldung, Mandat, Rollen, Einstellungen, Ablage je Benutzer (`TableStateStore`: Zustand der Lanes), Einstellung `board.spalten` je Mandat (Spalten neuer Boards) |
+| `plaintext-modul-skripte` | führt aus | `SkriptModul` (`BoardSeiten`), Dateien unter `META-INF/plaintext/skripte/board/`: Seiten, Menü und «Skripte» (nur ROOT) |
 | drawio-Modul | lose, im Browser | Bild `drawio/api/diagramme/<id>/bild`, Betrachter `nosec/drawio/betrachter.js`. Fehlt es, bleibt das Board benutzbar |
 | PostgreSQL | liest/schreibt | Tabellen `board*` (Flyway im Modul) |
 | Projektplanung (`plaintext-modul-projekt-api`) | lose, über den Vertrag | `BoardProjektQuelle` bietet Karten und Themen zum Einplanen an; das Ereignis `VorgangTermineGeaendert` setzt die Fälligkeit, nur mit `plaintext.board.projekt-rueckfluss=true` (Karte 2926) |

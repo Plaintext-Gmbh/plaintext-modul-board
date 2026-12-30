@@ -1,0 +1,16 @@
+<header th:replace="~{huelle/bausteine :: kopf(${titel}, '', ~{})}"></header>
+<p th:unless="${boardDa}" class="bd-leer" th:text="${i18n.text('Kein Board vorhanden.')}"></p>
+<div th:if="${boardDa}" class="bd-entscheide">
+    <p th:if="${fehler}" class="pt-feldfehler" role="alert" th:text="${fehler}"></p>
+    <p th:if="${fragen.isEmpty()}" class="bd-leer" th:text="${i18n.text('Keine offenen Entscheide.')}"></p>
+    <section th:each="x : ${fragen}" class="bd-entscheid">
+        <h2><a th:href="@{/board.html(karte=${x.karte})}" th:text="${x.titel}"></a></h2>
+        <p th:if="${x.frage == null}" class="bd-klein" th:text="${i18n.text('Rückfrage nicht lesbar — bitte direkt in der Karte beantworten.')}"></p>
+        <form th:if="${x.frage != null}" method="post" th:action="@{/entscheide.html}">
+            <p class="bd-klein" th:text="|${x.spalte} · ${x.frage.agent} · ${x.frage.zeit}|"></p>
+            <input type="hidden" name="_csrf" th:value="${csrf}"/><input type="hidden" name="aktion" value="entscheiden"/><input type="hidden" name="karteId" th:value="${x.karte}"/>
+            <th:block th:with="f=${x.frage}"><th:block th:insert="~{frage}"></th:block></th:block>
+            <button class="pt-knopf bd-senden"><i class="pi pi-check" aria-hidden="true"></i> <span th:text="${i18n.text('Entscheid senden')}"></span></button>
+        </form>
+    </section>
+</div>

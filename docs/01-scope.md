@@ -16,7 +16,9 @@ Was das Modul tut:
   Vollbild, zu einem Abschnitt springen, langsam scrollen.
 - Entscheidungs-Fluss: Agenten stellen Rückfragen, Daniel antwortet auf «Entscheide» oder in der Karte.
 - Diagramme der Karte als Bild, ziehbar und zoombar, sobald das drawio-Modul den Betrachter liefert.
+- Die Seiten «Kanban», «Entscheide» und «Briefings» sind seit Karte 3406 Skriptseiten mit htmx. Karten wandern mit der Maus, mit langem
+  Druck am Telefon und mit Knöpfen für die Tastatur.
 - Dieselben Daten über die Seite, über MCP (`board_*`) und über die deck-kompatible REST-API.
 
-Was das Modul nicht tut: Es zeichnet und speichert keine Diagramme (drawio-Modul), verwaltet keine Benutzer
+Was das Modul nicht tut: Es führt keine Skripte aus (`plaintext-modul-skripte` ab 1.1.1, ohne startet diese Fassung nicht), zeichnet und speichert keine Diagramme (drawio-Modul), verwaltet keine Benutzer
 und Tokens (App-Hülle) und startet keine Agenten.

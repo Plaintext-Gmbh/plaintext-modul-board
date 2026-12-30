@@ -16,3 +16,18 @@ bib com.vladsch.flexmark:flexmark-util:0.64.8
 bib com.vladsch.flexmark:flexmark-util-options:0.64.8
 bib com.vladsch.flexmark:flexmark-ext-gfm-tasklist:0.64.8
 
+
+# Karte 3406: die Seiten sind Skripte, örtlich lädt der Träger das Modul skripte mit seinen Bibliotheken dazu.
+bib com.googlecode.javaewah:JavaEWAH:1.2.3
+modul ch.plaintext:plaintext-modul-skripte:1.1.1
+api ch.plaintext:plaintext-modul-skripte-api:1.0.0
+bib org.graalvm.polyglot:polyglot:25.0.5.1
+bib org.graalvm.sdk:collections:25.0.5.1
+bib org.graalvm.sdk:nativeimage:25.0.5.1
+bib org.graalvm.sdk:word:25.0.5.1
+bib org.graalvm.js:js-language:25.0.5.1
+bib org.graalvm.regex:regex:25.0.5.1
+bib org.graalvm.truffle:truffle-api:25.0.5.1
+bib org.graalvm.shadowed:icu4j:25.0.5.1
+bib org.graalvm.shadowed:xz:25.0.5.1
+bib org.eclipse.jgit:org.eclipse.jgit:7.8.1.202611041320-r

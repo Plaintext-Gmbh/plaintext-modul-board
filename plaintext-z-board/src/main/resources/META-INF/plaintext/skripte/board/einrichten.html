@@ -1,0 +1,60 @@
+<div class="bd-inhalt" hx-target="#bd-dialog" hx-select="#bd-dialog" hx-push-url="false">
+<span tabindex="-1" autofocus></span>
+<p th:if="${dialog.fehler}" class="pt-feldfehler" role="alert" th:text="${dialog.fehler}"></p>
+<p th:if="${dialog.meldung}" role="status" th:text="${dialog.meldung}"></p>
+<h3 th:text="${i18n.text('Spalten')}"></h3>
+<form method="post" th:action="@{${hier}}">
+    <input type="hidden" name="_csrf" th:value="${csrf}"/><input type="hidden" name="aktion" value="spaltenSpeichern"/>
+    <div th:each="s,n : ${dialog.spalten}" class="bd-zeile">
+        <input type="text" th:name="|titel-${s.id}|" maxlength="100" autocomplete="off" th:value="${s.titel}" th:aria-label="${i18n.text('Titel')}"/>
+        <input type="text" inputmode="numeric" class="bd-zahl" th:name="|wip-${s.id}|" maxlength="4" autocomplete="off" placeholder="WIP" th:value="${s.wip}" th:title="${i18n.text('WIP-Limit')}" th:aria-label="|${s.titel}: ${i18n.text('WIP-Limit')}|"/>
+        <span class="bd-anzahl" th:text="${s.karten}"></span>
+        <button type="button" th:id="|bd-links-${s.id}|" class="pt-knopf pt-knopf-leise" th:disabled="${n.first}" th:hx-post="@{${hier}}" th:hx-vals="${s.links}" th:title="${i18n.text('Nach links')}" th:aria-label="|${s.titel}: ${i18n.text('Nach links')}|"><i class="pi pi-arrow-left" aria-hidden="true"></i></button>
+        <button type="button" th:id="|bd-rechts-${s.id}|" class="pt-knopf pt-knopf-leise" th:disabled="${n.last}" th:hx-post="@{${hier}}" th:hx-vals="${s.rechts}" th:title="${i18n.text('Nach rechts')}" th:aria-label="|${s.titel}: ${i18n.text('Nach rechts')}|"><i class="pi pi-arrow-right" aria-hidden="true"></i></button>
+        <button type="button" class="pt-knopf pt-knopf-gefahr" th:disabled="${s.karten > 0}" th:hx-post="@{${hier}}" th:hx-vals="${s.weg}" th:title="${i18n.text('Leere Spalte löschen')}" th:aria-label="|${s.titel}: ${i18n.text('Leere Spalte löschen')}|"><i class="pi pi-trash" aria-hidden="true"></i></button>
+    </div>
+    <div class="bd-zeile">
+        <button class="pt-knopf"><i class="pi pi-check" aria-hidden="true"></i> <span th:text="${i18n.text('Spalten speichern')}"></span></button>
+        <button type="button" class="pt-knopf pt-knopf-leise" th:hx-post="@{${hier}}" hx-vals='{"aktion":"alsVorgabe"}'><i class="pi pi-bookmark" aria-hidden="true"></i> <span th:text="${i18n.text('Als Vorgabe für neue Boards')}"></span></button>
+    </div>
+</form>
+<form method="post" th:action="@{${hier}}" class="bd-zeile">
+    <input type="hidden" name="_csrf" th:value="${csrf}"/><input type="hidden" name="aktion" value="spalteAnlegen"/><input type="hidden" name="kennung" th:value="${dialog.kennung}"/>
+    <input type="text" name="neueSpalte" required maxlength="100" autocomplete="off" th:value="${dialog.neueSpalte}" th:placeholder="${i18n.text('Neue Spalte')}" th:aria-label="${i18n.text('Neue Spalte')}"/>
+    <button class="pt-knopf pt-knopf-leise"><i class="pi pi-plus" aria-hidden="true"></i> <span th:text="${i18n.text('Spalte anlegen')}"></span></button>
+</form>
+
+<h3 th:text="${i18n.text('Prozesse')}"></h3>
+<p th:text="${i18n.text('Eine Regel gilt für jeden Wechsel vorwärts in ihre Spalte oder über sie hinweg.')}"></p>
+<section th:each="p : ${dialog.prozesse}" class="bd-prozess">
+    <div class="bd-zeile">
+        <strong th:text="${p.titel}"></strong> <span class="pt-chip" th:classappend="${p.aktiv ? 'pt-chip-ok' : ''}" th:text="${p.aktiv ? i18n.text('eingeschaltet') : i18n.text('ausgeschaltet')}"></span>
+        <form method="post" th:action="@{${hier}}">
+            <input type="hidden" name="_csrf" th:value="${csrf}"/><input type="hidden" name="aktion" value="prozessSchalten"/><input type="hidden" name="prozess" th:value="${p.id}"/><input type="hidden" name="an" th:value="${!p.aktiv}"/>
+            <button class="pt-knopf pt-knopf-leise"><i class="pi pi-power-off" aria-hidden="true"></i> <span th:text="${p.aktiv ? i18n.text('Ausschalten') : i18n.text('Einschalten')}"></span></button>
+        </form>
+        <form method="post" th:action="@{${hier}}" th:hx-confirm="${i18n.text('Prozess wirklich löschen?')}">
+            <input type="hidden" name="_csrf" th:value="${csrf}"/><input type="hidden" name="aktion" value="prozessLoeschen"/><input type="hidden" name="prozess" th:value="${p.id}"/>
+            <button class="pt-knopf pt-knopf-gefahr" th:title="${i18n.text('Prozess löschen')}" th:aria-label="|${p.titel}: ${i18n.text('Prozess löschen')}|"><i class="pi pi-trash" aria-hidden="true"></i></button>
+        </form>
+    </div>
+    <form th:each="r : ${p.regeln}" method="post" th:action="@{${hier}}" class="bd-zeile">
+        <input type="hidden" name="_csrf" th:value="${csrf}"/><input type="hidden" name="aktion" value="regelLoeschen"/><input type="hidden" name="regel" th:value="${r.id}"/>
+        <span th:text="|→ ${r.spalte}: ${r.text}|"></span>
+        <button class="pt-knopf pt-knopf-leise" th:title="${i18n.text('Regel löschen')}" th:aria-label="|${r.text}: ${i18n.text('Regel löschen')}|"><i class="pi pi-times" aria-hidden="true"></i></button>
+    </form>
+</section>
+<form method="post" th:action="@{${hier}}" class="bd-zeile">
+    <input type="hidden" name="_csrf" th:value="${csrf}"/><input type="hidden" name="aktion" value="prozessAnlegen"/><input type="hidden" name="kennung" th:value="${dialog.kennung}"/>
+    <input type="text" name="neuerProzess" required maxlength="100" autocomplete="off" th:value="${dialog.neuerProzess}" th:placeholder="${i18n.text('Neuer Prozess')}" th:aria-label="${i18n.text('Neuer Prozess')}"/>
+    <button class="pt-knopf pt-knopf-leise"><i class="pi pi-plus" aria-hidden="true"></i> <span th:text="${i18n.text('Prozess anlegen')}"></span></button>
+</form>
+<form th:unless="${dialog.prozesse.isEmpty()}" method="post" th:action="@{${hier}}" class="bd-zeile">
+    <input type="hidden" name="_csrf" th:value="${csrf}"/><input type="hidden" name="aktion" value="regelAnlegen"/><input type="hidden" name="kennung" th:value="${dialog.kennung}"/>
+    <select name="regelProzess" required th:aria-label="${i18n.text('Prozess')}"><option value="" th:text="${i18n.text('Prozess')}"></option><option th:each="p : ${dialog.prozesse}" th:value="${p.id}" th:text="${p.titel}" th:selected="${'' + p.id == dialog.regel.prozess}"></option></select>
+    <select name="regelSpalte" required th:aria-label="${i18n.text('Spalte')}"><option value="" th:text="${i18n.text('Spalte')}"></option><option th:each="s : ${dialog.spalten}" th:value="${s.id}" th:text="${s.titel}" th:selected="${'' + s.id == dialog.regel.spalte}"></option></select>
+    <select name="regelKriterium" th:aria-label="${i18n.text('Kriterium')}"><option th:each="k : ${dialog.kriterien}" th:value="${k.name}" th:text="${k.titel}" th:selected="${k.name == dialog.regel.kriterium}"></option></select>
+    <input type="text" name="regelWert" maxlength="200" autocomplete="off" th:value="${dialog.regel.wert}" th:placeholder="${i18n.text('Abschnitt oder Label')}" th:aria-label="${i18n.text('Abschnitt oder Label')}"/>
+    <button class="pt-knopf pt-knopf-leise"><i class="pi pi-plus" aria-hidden="true"></i> <span th:text="${i18n.text('Regel anlegen')}"></span></button>
+</form>
+</div>

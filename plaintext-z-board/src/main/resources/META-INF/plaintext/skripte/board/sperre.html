@@ -1,0 +1,10 @@
+<!--/* Der Prozess sperrt den Wechsel. Was fehlt, sieht jeder; die Ausnahme macht nur ROOT. Steht in einem Formular. */-->
+<div class="bd-sperre" role="alert">
+    <p><strong th:text="|→ ${dialog.sperre.spalte}.|"></strong> <span th:text="${i18n.text('Für den Wechsel fehlt noch:')}"></span></p>
+    <ul><li th:each="g : ${dialog.sperre.gruende}" th:text="${g}"></li></ul>
+    <th:block th:if="${dialog.sperre.darfAusnahme}">
+        <label for="bd-grund" th:text="${i18n.text('Begründung für die Ausnahme')}"></label>
+        <textarea id="bd-grund" name="grund" rows="3"></textarea>
+        <button type="button" class="pt-knopf" th:hx-post="@{${hier}}" th:hx-vals="${dialog.sperre.vals}" hx-push-url="false"><i class="pi pi-unlock" aria-hidden="true"></i> <span th:text="${i18n.text('Trotzdem verschieben')}"></span></button>
+    </th:block>
+</div>
