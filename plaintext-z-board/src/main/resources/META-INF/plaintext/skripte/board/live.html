@@ -1,0 +1,3 @@
+<div id="bd-live" hidden><div th:if="${live != null}" class="bd-takt" hx-trigger="every 2s" th:hx-get="@{${live.takt}}" hx-target="#bd-live" hx-select="#bd-live" hx-swap="outerHTML" hx-sync="this:drop" hx-push-url="false" hx-indicator="this"
+     th:data-laden="${live.laden != null} ? @{${live.laden}}" th:data-spalte="${live.spalte}" th:data-gruppe="${live.gruppe}" th:data-karte="${live.karte}" th:data-oeffnen="${live.oeffnen}" th:data-element="${live.element}"
+     th:data-lane="${live.lane}" th:data-nur-das="${live.nurDas}" th:data-vollbild="${live.vollbild}" th:data-abschnitt="${live.abschnitt}" th:data-scrollen="${live.scrollen}"></div></div>

@@ -72,9 +72,9 @@ class BoardKarte2859Test extends BaseIntegrationTest {
 
     @Test
     void bildIds_findetDiagrammeOhneDoppel() {
-        assertEquals(List.of("12", "7"), BoardBean.bildIds("x {drawio:12} y {drawio:7} {drawio:12}"));
-        assertEquals(List.of(), BoardBean.bildIds("{drawio:<id>} nur Platzhalter"));
-        assertEquals(List.of(), BoardBean.bildIds(null));
+        assertEquals(List.of("12", "7"), BoardKartenText.bildIds("x {drawio:12} y {drawio:7} {drawio:12}"));
+        assertEquals(List.of(), BoardKartenText.bildIds("{drawio:<id>} nur Platzhalter"));
+        assertEquals(List.of(), BoardKartenText.bildIds(null));
     }
 
     private List<Long> ids(long stapel) {

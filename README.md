@@ -28,7 +28,8 @@ Offen, MPL-2.0.
    MCP-Werkzeuge (`board_list_boards`, `board_list_stacks`, `board_get_card`,
    `board_create_card`, `board_move_card`, `board_append_description`,
    `board_add_comment`, `board_set_label`), Tabellen per Flyway (`db/migration`);
-   die Kanban-Seite folgt.
+   die Seiten «Kanban», «Entscheide» und «Briefings» als Skripte. Dafür braucht die Instanz
+   `plaintext-modul-skripte` ab 1.1.1 (Karte 3406), ohne startet diese Fassung nicht.
 
 3. **Zugriff für Skripte/Agenten:** API-Token (ADMIN-Scope) als
    `Authorization: Bearer <token>`, wie die anderen MCP-/REST-Werkzeuge der App.

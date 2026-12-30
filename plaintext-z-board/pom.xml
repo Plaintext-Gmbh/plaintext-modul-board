@@ -25,6 +25,13 @@
             <version>${plaintext-root.version}</version>
             <scope>provided</scope>
         </dependency>
+        <!-- Karte 3406: die Seiten sind Skripte, das Modul skripte führt sie aus. -->
+        <dependency>
+            <groupId>ch.plaintext</groupId>
+            <artifactId>plaintext-modul-skripte-api</artifactId>
+            <version>1.0.0</version>
+            <scope>provided</scope>
+        </dependency>
         <!-- Karte 2926: Board-POC der Projektplanung (BoardProjektQuelle); Vertrag provided, liefert die Huelle/der Lader. -->
         <!-- Karte 3079: eigener Vertrag, feste Version (ci/vertrag-regel.groovy). -->
         <dependency>
@@ -129,17 +136,21 @@
             <version>6.3.0</version>
             <scope>test</scope>
         </dependency>
-        <!-- Regeln für die JSF-Seiten, geprüft von PlaintextPrimeUnitTest (Karte 3166). -->
         <dependency>
             <groupId>ch.plaintext</groupId>
-            <artifactId>plaintext-primeunit</artifactId>
-            <version>0.2.0</version>
+            <artifactId>plaintext-modul-skripte</artifactId>
+            <version>1.1.1</version>
             <scope>test</scope>
         </dependency>
-        <!-- Bringt die pt-Bausteine, gegen die PrimeUnit die Seiten prüft. -->
+        <!-- Bringt huelle/bausteine.html, die Bausteine der Seiten. -->
         <dependency>
             <groupId>ch.plaintext</groupId>
             <artifactId>plaintext-root-template</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.thymeleaf</groupId>
+            <artifactId>thymeleaf-spring6</artifactId>
             <scope>test</scope>
         </dependency>
     </dependencies>

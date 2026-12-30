@@ -1,0 +1,8 @@
+<header th:replace="~{huelle/bausteine :: kopf(${titel}, '', ~{})}"></header>
+<p th:if="${briefings.isEmpty()}" class="bd-leer" th:text="${i18n.text('Noch kein Briefing abgelegt.')}"></p>
+<article th:each="x : ${briefings}" class="bd-briefing">
+    <h2 th:text="${x.titel}"></h2>
+    <span class="bd-klein" th:text="${x.zeit}"></span>
+    <p class="bd-reihe"><span><strong th:text="${x.besprochen}"></strong> <span th:text="${i18n.text('besprochen')}"></span></span> <span><strong th:text="${x.verschoben}"></strong> <span th:text="${i18n.text('verschoben')}"></span></span> <span><strong th:text="${x.neu}"></strong> <span th:text="${i18n.text('neu')}"></span></span></p>
+    <div th:data-bd-html="${x.html}"></div>
+</article>

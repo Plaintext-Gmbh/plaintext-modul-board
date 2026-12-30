@@ -26,6 +26,8 @@
 ## Vertrauensgrenzen
 
 - Markdown wird nach dem Rendern immer bereinigt (jsoup). Aus `{drawio:<id>}` gelangen nur Ziffern in eine Adresse.
+- Skripte ändern kann nur ROOT. Was ein Skript oder der Browser mitgibt, gilt als Eingabe von aussen: Java prüft jede Id auf Mandat und
+  Gelöscht, ein unbrauchbarer Wert trifft nichts und gilt nie als «alle» oder «neu» (Karte 3406). Schreiben geht nur per POST mit `_csrf`.
 - Das drawio-Modul prüft Rolle, Mandat und Ablage beim Bild selbst.
 - Für den Zoom aufs Element bettet die Seite das SVG dieses Bildes ein. Vorher entfernt sie Skripte, `on*`-Attribute
   und `javascript:`-Adressen, denn eingebettet liefe sonst Code aus einem Diagramm.
@@ -36,7 +38,7 @@
   auf eine Karte gibt es nur mit der Modulrolle. Vorgänge zur Karte liefert das Projektmodul, es prüft dafür seine eigene Rolle.
 - `BoardWiderspruchKarte` (Karte 3190) schreibt ohne Benutzer, aber nur auf das Board des eingestellten Stapels und in dessen Mandat.
   Auf die Karte kommen nur Texte aus den Übersetzungsdateien, Datei- und Modulnamen.
-- `BoardDiagrammKarten` (Karte 3079) liefert nur mit Zugang zur Board-Seite (Rollen aus `BoardMenu`, Modulrolle `board`) und nur
+- `BoardDiagrammKarten` (Karte 3079) liefert nur mit Zugang zur Board-Seite (Rollen aus `BoardSeiten`, Modulrolle `board`) und nur
   aus dem Mandat des Benutzers. Verweise auf andere als die angefragten Diagramme bleiben weg.
 - `BoardVerbindungsQuelle` (Karte 3196) läuft ohne Anmeldung (CalDAV, iCal) und nimmt das Mandat nur aus dem Kontext der
   Verbindung. Stufe, Pause, Mitgliedschaft und Modulrolle prüft plaintext-modul-freigabe vor jedem Lesen, `rollen()` nennt

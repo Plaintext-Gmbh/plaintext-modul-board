@@ -30,6 +30,42 @@ public interface BoardCardRepository extends JpaRepository<BoardCard, Long> {
             + "and k.description like ?2 order by k.id")
     List<BoardCard> findOffeneMitText(Long boardId, String muster);
 
+    /** Karte 3406: wie {@link #findMitDiagramm}, aber mit archivierten, denn das Board zeigt sie. */
+    @Query("select k.id as id, k.description as description from BoardCard k where k.board.id = ?1 and k.description like '%{drawio:%'")
+    List<MitDiagramm> findMitBildverweis(Long boardId);
+
+    /** Karte 3406: das Board ohne die langen Texte. {@code muster} fuer LIKE, maskiert mit «!». */
+    @Query("select k.id as id, k.title as title, k.stack.id as stackId, k.dueDate as dueDate, k.thema.id as themaId, "
+            + "g.title as gruppe, g.stack.id as gruppeStackId from BoardCard k left join k.gruppe g where k.stack.id in :spalten "
+            + "and (:muster = '%%' or lower(coalesce(k.title, '')) like lower(:muster) escape '!' "
+            + "or lower(coalesce(k.description, '')) like lower(:muster) escape '!') order by k.sortIndex, k.id")
+    List<Kurz> findKurz(@Param("spalten") List<Long> spalten, @Param("muster") String muster);
+
+    @Query("select k.id, l.id from BoardCard k join k.labels l where k.board.id = ?1 order by l.id")
+    List<Object[]> labelsJeKarte(Long boardId);
+
+    @Query("select k.id, t.id from BoardCard k join k.cardTags t where k.board.id = ?1 order by t.id")
+    List<Object[]> tagsJeKarte(Long boardId);
+
+    @Query("select k.stack.id, count(k) from BoardCard k where k.board.id = ?1 group by k.stack.id")
+    List<Object[]> zaehleJeSpalte(Long boardId);
+
+    interface Kurz {
+        Long getId();
+
+        String getTitle();
+
+        Long getStackId();
+
+        java.util.Date getDueDate();
+
+        Long getThemaId();
+
+        String getGruppe();
+
+        Long getGruppeStackId();
+    }
+
     long countByStackIdAndArchivedFalse(Long stackId);
 
     /** Karte 3196: Karten mit Fälligkeit, auch archivierte (sie gelten als erledigt). */

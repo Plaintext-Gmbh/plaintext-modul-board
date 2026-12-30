@@ -142,7 +142,7 @@ public class BoardListeService {
     }
 
     /** Suchtext woertlich: Platzhalter von LIKE gelten nicht. */
-    private static String muster(String suche) {
+    static String muster(String suche) {
         return "%" + leer(suche).replaceAll("([!%_])", "!$1") + "%";
     }
 

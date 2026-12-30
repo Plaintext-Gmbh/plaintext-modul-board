@@ -1,0 +1,5 @@
+<form method="post" th:action="@{${zurueck}}">
+    <input type="hidden" name="_csrf" th:value="${csrf}"/>
+    <p th:if="${dialog.fehler}" class="pt-feldfehler" role="alert" th:text="${dialog.fehler}"></p>
+    <th:block th:insert="~{sperre}"></th:block>
+</form>

@@ -143,6 +143,16 @@ public class BoardProzessService {
         s.setWipLimit(wipLimit == null || wipLimit < 1 ? null : wipLimit);
     }
 
+    /** Titel und WIP-Limit mehrerer Spalten, alle oder keine (Karte 3406). */
+    @Transactional
+    public void spaltenAendern(long boardId, List<SpalteNeu> spalten, String mandat) {
+        nurEinrichter();
+        spalten.forEach(s -> spalteAendern(boardId, s.id(), s.titel(), s.wip(), mandat));
+    }
+
+    public record SpalteNeu(long id, String titel, Integer wip) {
+    }
+
     /** Eine Position nach links ({@code -1}) oder rechts ({@code 1}); am Rand passiert nichts. */
     @Transactional
     public void spalteSchieben(long boardId, long stackId, int richtung, String mandat) {

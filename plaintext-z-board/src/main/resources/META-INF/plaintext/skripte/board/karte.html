@@ -1,0 +1,116 @@
+<!--/* Ein Formular für alles: jeder Knopf schickt mit, was getippt ist. Antwort der Knöpfe im oberen Teil ist nur der Dialog. */-->
+<form id="bd-formular" method="post" th:action="@{${hier}}">
+<input type="hidden" name="_csrf" th:value="${csrf}"/><input type="hidden" name="aktion" value="speichern"/>
+<input type="hidden" name="basis" th:value="${dialog.basis}"/><input type="hidden" name="kennung" th:value="${dialog.kennung}"/><input type="hidden" name="roh" th:value="${dialog.roh ? 'ja' : ''}"/>
+<div class="bd-inhalt" hx-target="#bd-dialog" hx-select="#bd-dialog" hx-push-url="false">
+    <span th:unless="${dialog.neu}" tabindex="-1" autofocus></span>
+    <p th:if="${dialog.fehler}" class="pt-feldfehler" role="alert" th:text="${dialog.fehler}"></p>
+    <p th:if="${dialog.meldung}" role="status" th:text="${dialog.meldung}"></p>
+    <th:block th:if="${dialog.sperre != null}"><th:block th:insert="~{sperre}"></th:block></th:block>
+    <div th:unless="${dialog.neu}" class="bd-reihe">
+        <button type="button" th:unless="${dialog.bilder.isEmpty()}" class="pt-knopf pt-knopf-leise" data-bd-bilder><i class="pi pi-image" aria-hidden="true"></i> <span th:text="${i18n.text('Bild')}"></span></button>
+        <span class="bd-kopieren">
+            <button type="button" class="pt-knopf pt-knopf-leise" data-bd-kopieren><i class="pi pi-copy" aria-hidden="true"></i> <span th:text="${i18n.text('Für Claude kopieren')}"></span></button>
+            <span role="status" th:data-ok="${i18n.text('Kopiert')}" th:data-fehler="${i18n.text('Bitte von Hand kopieren:')}"></span>
+            <input type="text" readonly hidden th:value="${dialog.claude}" th:aria-label="${i18n.text('Für Claude kopieren')}"/>
+        </span>
+    </div>
+    <div class="bd-feld">
+        <label for="bd-titel" th:text="${i18n.text('Titel')}"></label>
+        <input id="bd-titel" name="titel" type="text" maxlength="255" autocomplete="off" th:value="${dialog.titel}" th:autofocus="${dialog.neu}"/>
+    </div>
+    <div th:unless="${dialog.neu or dialog.bilder.isEmpty()}" class="bd-kontext" th:data-drawio-kontext="${dialog.kontext}" data-drawio-bearbeiten="drawio-editor.html?id={id}"></div>
+    <div class="bd-feld">
+        <div class="bd-reihe bd-zwischen">
+            <label for="bd-text" th:text="${i18n.text('Beschreibung')}"></label>
+            <button th:if="${!dialog.neu and dialog.roh}" id="bd-umschalten" type="button" class="pt-knopf pt-knopf-leise" th:hx-post="@{${hier}}" hx-vals='{"aktion":"ansicht"}'><i class="pi pi-eye" aria-hidden="true"></i> <span th:text="${i18n.text('Ansicht')}"></span></button>
+            <button th:if="${!dialog.neu and !dialog.roh}" id="bd-umschalten" type="button" class="pt-knopf pt-knopf-leise" th:hx-post="@{${hier}}" hx-vals='{"aktion":"bearbeiten"}'><i class="pi pi-pencil" aria-hidden="true"></i> <span th:text="${i18n.text('Bearbeiten')}"></span></button>
+        </div>
+        <textarea id="bd-text" name="text" rows="14" th:hidden="${!dialog.roh}" th:placeholder="${i18n.text('Markdown wird unterstützt')}" th:text="${dialog.text}"></textarea>
+        <!--/* fertig bereinigt aus BoardMarkdownService, seite.browser.js setzt es ein */-->
+        <div th:unless="${dialog.roh}" class="bd-vorschau" th:data-bd-html="${dialog.html}"></div>
+    </div>
+    <div class="bd-feld">
+        <label for="bd-faellig" th:text="${i18n.text('Fälligkeit')}"></label>
+        <span class="pt-datum bd-datumfeld">
+            <input id="bd-faellig" name="faellig" type="text" maxlength="10" autocomplete="off" th:placeholder="${i18n.text('TT.MM.JJJJ')}" th:value="${dialog.faellig}"/>
+            <input type="date" tabindex="-1" aria-hidden="true"/>
+            <button type="button" class="pt-knopf pt-knopf-leise" data-pt-kalender th:title="${i18n.text('Kalender öffnen')}" th:aria-label="${i18n.text('Kalender öffnen')}"><i class="pi pi-calendar" aria-hidden="true"></i></button>
+        </span>
+    </div>
+<th:block th:unless="${dialog.neu}">
+    <div th:unless="${dialog.verlauf.isEmpty()}" class="bd-feld">
+        <h3 th:text="${i18n.text('Verlauf')}"></h3>
+        <ol class="bd-verlauf"><li th:each="v : ${dialog.verlauf}" th:class="${v.klasse}">
+            <span class="bd-verlauf-zeit" th:text="${v.zeit}"></span> <span class="bd-verlauf-art" th:text="${v.art}"></span> <span th:text="${v.titel}"></span> <span class="bd-verlauf-wer" th:text="${v.wer}"></span>
+        </li></ol>
+    </div>
+    <div th:if="${dialog.frage != null}" class="bd-feld bd-entscheid">
+        <h3 th:text="${i18n.text('Rückfrage')}"></h3>
+        <th:block th:with="f=${dialog.frage}"><th:block th:insert="~{frage}"></th:block></th:block>
+        <button type="button" class="pt-knopf bd-senden" th:hx-post="@{${hier}}" hx-vals='{"aktion":"entscheiden"}'><i class="pi pi-check" aria-hidden="true"></i> <span th:text="${i18n.text('Entscheid senden')}"></span></button>
+    </div>
+    <div th:if="${dialog.projekt != null}" class="bd-feld">
+        <h3 th:text="${i18n.text('Projekt')}"></h3>
+        <p th:each="p : ${dialog.projekt.paare}"><i class="pi pi-link" aria-hidden="true"></i> <span th:text="${i18n.text('verbunden mit')}"></span> <a th:href="${p.link}" th:text="${p.titel}"></a></p>
+        <div th:unless="${dialog.projekt.projekte.isEmpty()}" class="bd-reihe">
+            <select id="bd-projekt" name="projektId" th:aria-label="${i18n.text('Projekt')}">
+                <option value="" th:text="${i18n.text('bitte wählen')}"></option>
+                <option th:each="p : ${dialog.projekt.projekte}" th:value="${p.id}" th:text="${p.name}" th:selected="${'' + p.id == dialog.projektId}"></option>
+            </select>
+            <button id="bd-einplanen" type="button" class="pt-knopf pt-knopf-leise" th:hx-post="@{${hier}}" hx-vals='{"aktion":"einplanen"}'><i class="pi pi-calendar-plus" aria-hidden="true"></i> <span th:text="${i18n.text('Vorgang aus dieser Karte')}"></span></button>
+        </div>
+    </div>
+    <div th:unless="${dialog.labels.isEmpty()}" class="bd-feld">
+        <h3 th:text="${i18n.text('Labels')}"></h3>
+        <div class="bd-reihe"><button th:each="l : ${dialog.labels}" type="button" th:id="|bd-label-${l.id}|" class="bd-schild" th:style="|border-color: #${l.farbe}|" th:attr="aria-pressed=${l.an ? 'true' : 'false'}" th:hx-post="@{${hier}}" th:hx-vals="${l.vals}" th:text="${l.titel}"></button></div>
+    </div>
+    <th:block th:unless="${dialog.tags.isEmpty()}">
+        <div class="bd-feld">
+            <label for="bd-thema" th:text="${i18n.text('Thema (Swimlane)')}"></label>
+            <select id="bd-thema" name="themaId" hx-trigger="change" th:hx-post="@{${hier}}" hx-vals='{"aktion":"thema"}'>
+                <option value="" th:text="${i18n.text('Ohne Thema')}"></option>
+                <option th:each="t : ${dialog.tags}" th:value="${t.id}" th:text="${t.titel}" th:selected="${t.id == dialog.thema}"></option>
+            </select>
+        </div>
+        <div class="bd-feld">
+            <h3 th:text="${i18n.text('Tags')}"></h3>
+            <div class="bd-reihe"><button th:each="t : ${dialog.tags}" type="button" th:id="|bd-tag-${t.id}|" class="bd-schild bd-schild-tag" th:attr="aria-pressed=${t.an ? 'true' : 'false'}" th:hx-post="@{${hier}}" th:hx-vals="${t.vals}" th:text="|#${t.titel}|"></button></div>
+        </div>
+    </th:block>
+    <div class="bd-feld">
+        <label for="bd-neues-tag" th:text="${i18n.text('Neues Tag')}"></label>
+        <div class="bd-reihe">
+            <input id="bd-neues-tag" name="neuesTag" type="text" maxlength="100" autocomplete="off" data-bd-enter="bd-tag-neu" th:value="${dialog.neuesTag}" th:placeholder="${i18n.text('Tag on the fly anlegen')}"/>
+            <button id="bd-tag-neu" type="button" class="pt-knopf pt-knopf-leise" th:hx-post="@{${hier}}" hx-vals='{"aktion":"tagNeu"}' th:title="${i18n.text('Tag anlegen und setzen')}" th:aria-label="${i18n.text('Tag anlegen und setzen')}"><i class="pi pi-tag" aria-hidden="true"></i></button>
+        </div>
+    </div>
+    <div class="bd-feld">
+        <h3 th:text="${i18n.text('Kommentare')}"></h3>
+        <div th:each="k : ${dialog.kommentare}" class="bd-kommentar"><span class="bd-klein" th:text="|${k.wer} · ${k.zeit}|"></span><p th:text="${k.text}"></p></div>
+        <div class="bd-reihe">
+            <textarea id="bd-kommentar" name="kommentar" rows="2" th:text="${dialog.kommentar}" th:placeholder="${i18n.text('Kommentar schreiben')}" th:aria-label="${i18n.text('Kommentar schreiben')}"></textarea>
+            <button id="bd-kommentar-neu" type="button" class="pt-knopf pt-knopf-leise" th:hx-post="@{${hier}}" hx-vals='{"aktion":"kommentar"}' th:title="${i18n.text('Kommentar speichern')}" th:aria-label="${i18n.text('Kommentar speichern')}"><i class="pi pi-comment" aria-hidden="true"></i></button>
+        </div>
+    </div>
+    <div class="bd-feld">
+        <h3 th:text="${i18n.text('Verschieben')}"></h3>
+        <div class="bd-reihe">
+            <button id="bd-hoch" type="button" class="pt-knopf pt-knopf-leise" th:hx-post="@{${hier}}" hx-vals='{"aktion":"schritt","richtung":"-1"}'><i class="pi pi-arrow-up" aria-hidden="true"></i> <span th:text="${i18n.text('Nach oben')}"></span></button>
+            <button id="bd-runter" type="button" class="pt-knopf pt-knopf-leise" th:hx-post="@{${hier}}" hx-vals='{"aktion":"schritt","richtung":"1"}'><i class="pi pi-arrow-down" aria-hidden="true"></i> <span th:text="${i18n.text('Nach unten')}"></span></button>
+            <button th:each="s : ${dialog.ziele}" type="button" class="pt-knopf pt-knopf-leise" th:hx-post="@{${hier}}" th:hx-vals="${s.vals}"><i class="pi pi-arrow-right" aria-hidden="true"></i> <span th:text="${s.titel}"></span></button>
+        </div>
+    </div>
+</th:block>
+</div>
+<div class="bd-aktionen">
+    <button class="pt-knopf"><i class="pi pi-check" aria-hidden="true"></i> <span th:text="${i18n.text('Speichern')}"></span></button>
+    <button th:unless="${dialog.neu}" type="button" class="pt-knopf pt-knopf-gefahr" th:hx-post="@{${hier}}" hx-vals='{"aktion":"karteLoeschen"}' hx-push-url="true" th:hx-confirm="${i18n.text('Karte wirklich löschen?')}"><i class="pi pi-trash" aria-hidden="true"></i> <span th:text="${i18n.text('Löschen')}"></span></button>
+    <a class="pt-knopf pt-knopf-leise" th:href="@{${zurueck}}"><i class="pi pi-times" aria-hidden="true"></i> <span th:text="${i18n.text('Schliessen')}"></span></a>
+</div>
+</form>
+<!--/* öffnet und schliesst im Browser, ohne Antwort des Servers */-->
+<dialog th:unless="${dialog.neu or dialog.bilder.isEmpty()}" class="pt-dialog bd-bilder" th:aria-label="${i18n.text('Bild')}">
+    <form method="dialog" class="bd-aktionen"><button class="pt-knopf pt-knopf-leise" th:title="${i18n.text('Schliessen')}" th:aria-label="${i18n.text('Schliessen')}"><i class="pi pi-times" aria-hidden="true"></i></button></form>
+    <span th:each="x : ${dialog.bilder}" data-drawio-betrachter="true"><img th:src="@{|/drawio/api/diagramme/${x.id}/bild|}" loading="lazy" th:alt="${x.alt}"/></span>
+</dialog>
