@@ -5,6 +5,7 @@ package ch.plaintext.board;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
@@ -16,6 +17,7 @@ record BoardFeedback(String kennung, String art, String titel, String beschreibu
                      String angesehenAls, String fenster, String darstellung, List<byte[]> bilder) {
 
     static final int MAX_BILDER = 3;
+    private static final Map<String, String> ARTEN = Map.of("FEHLER", "Fehler", "VERBESSERUNG", "Verbesserung", "FRAGE", "Frage", "IDEE", "Idee");
     private static final Pattern STEUERZEICHEN = Pattern.compile("[\\p{Cntrl}\\u0080-\\u009f\\u2028\\u2029\\u202a-\\u202e\\u2066-\\u2069]");
     /** Kennungen, die das Board anderswo im Kartentext sucht: ein Bild einsetzen, die Karte der Übersetzungen finden. */
     private static final Pattern BOARD_ZEICHEN = Pattern.compile("(\\{(?=drawio:)|`(?=W-))");
@@ -26,8 +28,8 @@ record BoardFeedback(String kennung, String art, String titel, String beschreibu
         } catch (IllegalArgumentException | NullPointerException e) {
             throw new IllegalArgumentException("kennung: eine UUID.", e);
         }
-        if (!"FEHLER".equals(art) && !"VERBESSERUNG".equals(art)) {
-            throw new IllegalArgumentException("art: FEHLER oder VERBESSERUNG.");
+        if (art == null || !ARTEN.containsKey(art)) {
+            throw new IllegalArgumentException("art: FEHLER, VERBESSERUNG, FRAGE oder IDEE.");
         }
         pflicht("Titel", titel, 150);
         pflicht("Beschreibung", beschreibung, 10_000);
@@ -71,7 +73,7 @@ record BoardFeedback(String kennung, String art, String titel, String beschreibu
                 Umgesetzt wird erst, was nach dem Refinement als Auftrag auf der Karte steht.
 
                 """);
-        t.append("- Art: ").append("FEHLER".equals(art) ? "Fehler" : "Verbesserung").append('\n');
+        t.append("- Art: ").append(ARTEN.get(art)).append('\n');
         t.append("- Modul: `").append(modul).append("`, Version ").append(gesetzt(version) ? "`" + version + "`" : "unbekannt").append('\n');
         t.append("- Seite: `").append(seite).append("`\n");
         t.append("- Autor: ").append(alsCode(autor)).append(gesetzt(angesehenAls) ? ", angesehen als " + alsCode(angesehenAls) : "").append('\n');

@@ -12,9 +12,9 @@
 
     <artifactId>plaintext-modul-board-api</artifactId>
     <!-- Karte 2908: eigene feste Version, nur bei geändertem Vertrag anheben (ci/vertrag-regel.groovy prüft es). -->
-    <version>1.0.0</version>
+    <version>1.0.1</version>
     <name>plaintext-modul-board-api</name>
-    <description>Lesender Vertrag des Board-Moduls (IBoardDiagrammKarten) für das Diagramm-Modul</description>
+    <description>Verträge des Board-Moduls: Karten für das Diagramm-Modul (IBoardDiagrammKarten), Feedback über den Bus (IFeedbackAnBoard)</description>
 
     <properties>
         <!-- Karte 2908: nur ci/release.sh veröffentlicht die -api, und nur eine neue Version. -->

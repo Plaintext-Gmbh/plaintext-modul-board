@@ -34,8 +34,7 @@ public class BoardFeedbackService {
     /** @throws IllegalStateException wenn das eingestellte Board keine Spalte «vorrat» hat */
     @Transactional
     public Ergebnis annehmen(long boardId, BoardFeedback f, List<BoardBild> bilder) {
-        BoardStack vorrat = spalten.findByBoardId(boardId).stream().filter(s -> SPALTE.equals(s.getTitle())).findFirst()
-                .orElseThrow(() -> new IllegalStateException("Board " + boardId + " hat keine Spalte " + SPALTE));
+        BoardStack vorrat = vorrat(boardId);
         spalten.findMitSperre(vorrat.getId()); // derselbe Versand zweimal zugleich: der zweite wartet und findet die Karte des ersten
         Optional<BoardCard> schon = karten.findByBoardIdAndExternKey(boardId, f.schluessel());
         if (schon.isPresent()) {
@@ -50,5 +49,16 @@ public class BoardFeedbackService {
         bilder.forEach(b -> anhaenge.anlegen(karte, b));
         log.info("Feedback angenommen: Karte {}, {} Bilder", id, bilder.size());
         return new Ergebnis(id, true);
+    }
+
+    /** @throws IllegalStateException wie bei {@link #annehmen} */
+    @Transactional(readOnly = true)
+    public void pruefeBereit(long boardId) {
+        vorrat(boardId);
+    }
+
+    private BoardStack vorrat(long boardId) {
+        return spalten.findByBoardId(boardId).stream().filter(s -> SPALTE.equals(s.getTitle())).findFirst()
+                .orElseThrow(() -> new IllegalStateException("Board " + boardId + " hat keine Spalte " + SPALTE));
     }
 }

@@ -40,10 +40,12 @@ Offen, MPL-2.0.
 
 - **Einschalten:** `plaintext.board.feedback.board` (Id des Boards) und `plaintext.board.feedback.pruefwert` (SHA-256 des Schlüssels als Hex).
   Der Schlüssel muss zufällig und 32 Byte lang sein: `openssl rand -hex 32`. Fehlt eines, ist die Annahmestelle zu.
-- **Aufruf:** JSON, Schlüssel im Kopf `X-Feedback-Schluessel`, nur von Server zu Server. Pflicht: `kennung` (UUID), `art` (`FEHLER` oder
-  `VERBESSERUNG`), `titel`, `beschreibung`, `modul`, `seite`, `autor`. Freiwillig: `version`, `angesehenAls`, `fenster`, `darstellung`, `bilder`.
+- **Aufruf:** JSON, Schlüssel im Kopf `X-Feedback-Schluessel`, nur von Server zu Server. Pflicht: `kennung` (UUID), `art` (`FEHLER`,
+  `VERBESSERUNG`, `FRAGE` oder `IDEE`), `titel`, `beschreibung`, `modul`, `seite`, `autor`. Freiwillig: `version`, `angesehenAls`, `fenster`, `darstellung`, `bilder`.
 - **Bilder:** höchstens 3, PNG oder JPEG als Base64, je 5 MB, die ganze Anfrage 11 MB.
 - **Antwort:** 201 oder, bei schon bekannter `kennung`, 200, beide mit `nummer` und `link`. Nochmals senden ist darum immer erlaubt.
+- **Aus derselben Anwendung** (Karte 3456) geht es über den Bus: `IFeedbackAnBoard.Meldung` senden, `FeedbackErgebnis` kommt zurück. Gleiche Prüfung, kein
+  Schlüssel, es genügt `plaintext.board.feedback.board`. `IFeedbackAnBoard.Probe` prüft die Einrichtung, ohne eine Karte anzulegen.
 
 ## Karten suchen und auflisten per MCP (Karte 3082)
 

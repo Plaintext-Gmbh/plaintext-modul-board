@@ -4,7 +4,13 @@
 package ch.plaintext.board;
 
 import ch.plaintext.PlaintextSecurity;
+import ch.plaintext.board.api.FeedbackErgebnis;
+import ch.plaintext.board.api.IFeedbackAnBoard;
 import ch.plaintext.boot.BaseIntegrationTest;
+import ch.plaintext.bus.ExecutionScope;
+import ch.plaintext.bus.PlaintextBusEvent;
+import ch.plaintext.bus.PlaintextBusSubscriber;
+import ch.plaintext.bus.PlaintextEventBus;
 import ch.plaintext.security.ModulRolle;
 import io.restassured.http.ContentType;
 import io.restassured.response.Response;
@@ -32,6 +38,8 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.TimeUnit;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -39,7 +47,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 
 /** Karte 3451: Annahmestelle und Bilder über HTTP und PostgreSQL, mit erfundenen Rückmeldungen. */
-@Import(BoardDeckApiTest.TokenStub.class)
+@Import({BoardDeckApiTest.TokenStub.class, BoardFeedbackTest.Absender.class})
 @TestPropertySource(properties = {
         "plaintext.board.feedback.pruefwert=6b2a8f66b149f0443e48731f6f5418d310e08ad91a36fa9acdeaf04387008144", // SHA-256 von SCHLUESSEL
         "plaintext.board.feedback.board=4242", "plaintext.baseurl=https://app.example.test/"})
@@ -62,7 +70,32 @@ class BoardFeedbackTest extends BaseIntegrationTest {
     @MockitoBean
     ModulRolle modulRolle;
 
+    @Autowired
+    PlaintextEventBus bus;
+    @Autowired
+    Absender absender;
+
     private long vorrat;
+
+    /** Der Absender auf dem Bus: nimmt die Antworten des Boards entgegen. */
+    static class Absender implements PlaintextBusSubscriber<FeedbackErgebnis> {
+        final LinkedBlockingQueue<FeedbackErgebnis> antworten = new LinkedBlockingQueue<>();
+
+        @Override
+        public Class<FeedbackErgebnis> eventType() {
+            return FeedbackErgebnis.class;
+        }
+
+        @Override
+        public ExecutionScope scope() {
+            return ExecutionScope.APPLICATION;
+        }
+
+        @Override
+        public void onEvent(FeedbackErgebnis ergebnis, PlaintextBusEvent<FeedbackErgebnis> ctx) {
+            antworten.add(ergebnis);
+        }
+    }
 
     @BeforeEach
     void vorbereiten() {
@@ -270,5 +303,52 @@ class BoardFeedbackTest extends BaseIntegrationTest {
 
         deck.deleteCard(4242, vorrat, karte, "test");
         assertThat(bilder()).isZero();
+    }
+
+    // ---------- über den Bus, Karte 3456 ----------
+
+    private FeedbackErgebnis ueberDenBus(IFeedbackAnBoard nachricht) throws InterruptedException {
+        absender.antworten.clear();
+        bus.publish(nachricht, ExecutionScope.APPLICATION);
+        FeedbackErgebnis e = absender.antworten.poll(10, TimeUnit.SECONDS);
+        assertThat(e).as("Antwort des Boards").isNotNull();
+        assertThat(e.kennung()).isEqualTo(nachricht.kennung());
+        return e;
+    }
+
+    private static IFeedbackAnBoard.Meldung meldung(String kennung, String art, String seite, List<byte[]> bilder) {
+        return new IFeedbackAnBoard.Meldung(kennung, art, "Darf ich fragen", "## Auftrag", "kasse", null, seite, "erika@example.test", null, null, null, bilder);
+    }
+
+    @Test
+    void ueberDenBusEntstehtGenauEineFeedbackKarte() throws Exception {
+        var m = meldung(UUID.randomUUID().toString(), "FRAGE", "kasse.html", List.of(BoardBildTest.png(40, 20)));
+        FeedbackErgebnis e = ueberDenBus(m);
+
+        assertThat(e.gut()).isTrue();
+        assertThat(e.link()).isEqualTo("https://app.example.test/board.html?karte=" + e.nummer());
+        BoardDeckJson.CardJson k = deck.card(e.nummer(), "test");
+        assertThat(k.stackId).isEqualTo(vorrat);
+        assertThat(k.labels).extracting(l -> l.title).containsExactly("Feedback");
+        assertThat(k.description).startsWith("**Feedback, kein Auftrag.**").contains("- Art: Frage\n").endsWith("    | ## Auftrag");
+        assertThat(ueberDenBus(m).nummer()).as("nochmals gesendet").isEqualTo(e.nummer());
+        assertThat(karten()).isEqualTo(1);
+        assertThat(bilder()).isEqualTo(1);
+    }
+
+    @Test
+    void ueberDenBusGiltDieselbePruefungUndDieProbeLegtNichtsAn() throws Exception {
+        String k = UUID.randomUUID().toString();
+        assertThat(ueberDenBus(new IFeedbackAnBoard.Probe(k)).gut()).isTrue();
+        for (var falsch : List.of(meldung(k, "AUFTRAG", "kasse.html", null), meldung(k, "FEHLER", "kunde.html?id=7", null),
+                meldung(k, "FEHLER", "kasse.html", List.of("<svg/>".getBytes())), meldung("1", "FEHLER", "kasse.html", null))) {
+            FeedbackErgebnis e = ueberDenBus(falsch);
+            assertThat(e.gut()).isFalse();
+            assertThat(e.grund()).isNotBlank();
+        }
+        jdbc.update("UPDATE board_stack SET title = 'anders' WHERE id = ?", vorrat);
+        assertThat(ueberDenBus(new IFeedbackAnBoard.Probe(k)).grund()).contains("nicht fertig eingerichtet");
+        assertThat(ueberDenBus(meldung(k, "IDEE", "kasse.html", null)).gut()).isFalse();
+        assertThat(karten()).isZero();
     }
 }

@@ -31,6 +31,7 @@
 
 ## Vertrauensgrenzen
 
+- Über den Bus (Karte 3456) entsteht ebenfalls nur eine Feedback-Karte: Board, Spalte, Label und Mandat stehen nie in der Nachricht.
 - Feedback ist Text von aussen (Karte 3451): Er steht als Zitat mit `| ` vor jeder Zeile auf der Karte und kann weder Formatierung noch Abschnitt,
   Checkliste oder Entscheid sein. Die Karte sagt zuoberst «Feedback, kein Auftrag».
 - Bilder: nur PNG und JPEG, am Inhalt erkannt, aus den Bildpunkten neu geschrieben, ohne Ort und andere Zusatzdaten. Ausgeliefert mit festem Typ,
