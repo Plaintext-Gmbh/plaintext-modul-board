@@ -31,20 +31,33 @@ public class BoardFeedbackService {
     record Ergebnis(long nummer, boolean neu) {
     }
 
-    /** @throws IllegalStateException wenn das eingestellte Board keine Spalte «vorrat» hat */
+    /** Die Kennung gehört schon einer anderen Quelle. Mehr erfährt der Absender nicht. */
+    static class FremdeKennung extends IllegalArgumentException {
+        FremdeKennung() {
+            super("Diese Meldung hat das Board schon aus einer anderen Quelle.");
+        }
+    }
+
+    /**
+     * shortcut: kommt dieselbe Kennung zugleich für zwei verschiedene Boards, entstehen zwei Karten; eine gemeinsame Sperre, falls das je vorkommt
+     *
+     * @throws IllegalStateException wenn das Board der Quelle fehlt, das Mandat gewechselt oder keine Spalte «vorrat» hat
+     */
     @Transactional
-    public Ergebnis annehmen(long boardId, BoardFeedback f, List<BoardBild> bilder) {
-        BoardStack vorrat = vorrat(boardId);
+    public Ergebnis annehmen(BoardFeedbackZugaenge.Quelle quelle, BoardFeedback f, List<BoardBild> bilder) {
+        long boardId = quelle.board();
+        BoardStack vorrat = vorrat(quelle);
         spalten.findMitSperre(vorrat.getId()); // derselbe Versand zweimal zugleich: der zweite wartet und findet die Karte des ersten
-        Optional<BoardCard> schon = karten.findByBoardIdAndExternKey(boardId, f.schluessel());
-        if (schon.isPresent()) {
-            return new Ergebnis(schon.get().getId(), false);
+        List<BoardCard> schon = karten.findByExternKeyOrderById(f.schluessel());
+        if (!schon.isEmpty()) {
+            return new Ergebnis(schon.stream().filter(k -> gleich(k.getExternQuelle(), quelle.name())).findFirst().orElseThrow(FremdeKennung::new).getId(), false);
         }
         String mandat = vorrat.getBoard().getMandat();
         long id = deck.createCard(boardId, vorrat.getId(), f.kartentitel(), f.text(), PRIO, null, mandat).id;
         deck.setLabel(id, LABEL, FARBE, mandat);
         BoardCard karte = zugriff.card(id);
         karte.setExternKey(f.schluessel());
+        karte.setExternQuelle(quelle.name());
         karte.setMandat(mandat);
         bilder.forEach(b -> anhaenge.anlegen(karte, b));
         log.info("Feedback angenommen: Karte {}, {} Bilder", id, bilder.size());
@@ -53,12 +66,28 @@ public class BoardFeedbackService {
 
     /** @throws IllegalStateException wie bei {@link #annehmen} */
     @Transactional(readOnly = true)
-    public void pruefeBereit(long boardId) {
-        vorrat(boardId);
+    public Board pruefeBereit(BoardFeedbackZugaenge.Quelle quelle) {
+        return vorrat(quelle).getBoard();
     }
 
-    private BoardStack vorrat(long boardId) {
-        return spalten.findByBoardId(boardId).stream().filter(s -> SPALTE.equals(s.getTitle())).findFirst()
-                .orElseThrow(() -> new IllegalStateException("Board " + boardId + " hat keine Spalte " + SPALTE));
+    @Transactional(readOnly = true)
+    public boolean istBereit(long boardId) {
+        return spalte(boardId).isPresent();
+    }
+
+    private static boolean gleich(String a, String b) {
+        return a == null ? b == null : a.equalsIgnoreCase(b);
+    }
+
+    private BoardStack vorrat(BoardFeedbackZugaenge.Quelle quelle) {
+        BoardStack s = spalte(quelle.board()).orElseThrow(() -> new IllegalStateException("Board " + quelle.board() + " hat keine Spalte " + SPALTE));
+        if (quelle.mandat() != null && !quelle.mandat().equals(s.getBoard().getMandat())) {
+            throw new IllegalStateException("Board " + quelle.board() + " gehört nicht mehr zum Mandat des Zugangs");
+        }
+        return s;
+    }
+
+    private Optional<BoardStack> spalte(long boardId) {
+        return spalten.findByBoardId(boardId).stream().filter(s -> SPALTE.equals(s.getTitle())).findFirst();
     }
 }

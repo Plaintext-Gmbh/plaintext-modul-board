@@ -34,16 +34,20 @@ Offen, MPL-2.0.
 3. **Zugriff für Skripte/Agenten:** API-Token (ADMIN-Scope) als
    `Authorization: Bearer <token>`, wie die anderen MCP-/REST-Werkzeuge der App.
 
-## Feedback annehmen (Karte 3451)
+## Feedback annehmen (Karten 3451 und 3456)
 
 `POST /api/board/v1/feedback` legt aus einer anderen Anwendung eine Karte in der Spalte `vorrat` an, mit Label `Feedback`. Mehr kann sie nicht.
 
-- **Einschalten:** `plaintext.board.feedback.board` (Id des Boards) und `plaintext.board.feedback.pruefwert` (SHA-256 des Schlüssels als Hex).
-  Der Schlüssel muss zufällig und 32 Byte lang sein: `openssl rand -hex 32`. Fehlt eines, ist die Annahmestelle zu.
-- **Aufruf:** JSON, Schlüssel im Kopf `X-Feedback-Schluessel`, nur von Server zu Server. Pflicht: `kennung` (UUID), `art` (`FEHLER`,
+- **Einschalten:** ROOT erzeugt unter «Board → Feedback-Zugänge» je Quelle ein Token für ein Mandat und Board. Es erscheint genau einmal, gespeichert ist nur sein
+  Prüfwert. Widerrufen geht dort auch. Zum Ersetzen denselben Namen nehmen, dann gilt das neue Token als dieselbe Quelle.
+- **Zugang aus der Umgebung:** gilt weiterhin, mit `plaintext.board.feedback.board` (Id des Boards) und `plaintext.board.feedback.pruefwert` (SHA-256 des Tokens als
+  Hex, `openssl rand -hex 32`).
+- **Aufruf:** JSON, Token im Kopf `X-Feedback-Schluessel`, nur von Server zu Server. Pflicht: `kennung` (UUID), `art` (`FEHLER`,
   `VERBESSERUNG`, `FRAGE` oder `IDEE`), `titel`, `beschreibung`, `modul`, `seite`, `autor`. Freiwillig: `version`, `angesehenAls`, `fenster`, `darstellung`, `bilder`.
 - **Bilder:** höchstens 3, PNG oder JPEG als Base64, je 5 MB, die ganze Anfrage 11 MB.
 - **Antwort:** 201 oder, bei schon bekannter `kennung`, 200, beide mit `nummer` und `link`. Nochmals senden ist darum immer erlaubt.
+  Hat eine andere Quelle dieselbe `kennung` benutzt: 409 ohne Nummer. Falsches oder widerrufenes Token: 401, nach 10 falschen je Minute und Adresse 429.
+- **Testen:** `{"probe": true}` legt nichts an und antwortet mit `app`, `mandat` und `board` des Tokens.
 - **Aus derselben Anwendung** (Karte 3456) geht es über den Bus: `IFeedbackAnBoard.Meldung` senden, `FeedbackErgebnis` kommt zurück. Gleiche Prüfung, kein
   Schlüssel, es genügt `plaintext.board.feedback.board`. `IFeedbackAnBoard.Probe` prüft die Einrichtung, ohne eine Karte anzulegen.
 

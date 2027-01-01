@@ -8,7 +8,7 @@
 | Agenten per MCP | ein | Werkzeuge `board_*` samt Landkarte, Briefing und Live-Anzeige, Lesen mit `SCOPE_READ`, Schreiben mit `SCOPE_WRITE` |
 | deck-CLI | ein | REST `/api/deck/v1`, Pfade und JSON wie Nextcloud-Deck, Bearer-Token je Aufruf |
 | Modul support (Feedback) | ein/aus | Bus: `IFeedbackAnBoard` herein, `FeedbackErgebnis` zurück, legt nur Karten an (Karte 3456) |
-| Andere Anwendung (Feedback) | ein | `POST /api/board/v1/feedback` mit eigenem Schlüssel, legt nur Karten an (Karte 3451) |
+| Andere Anwendung (Feedback) | ein | `POST /api/board/v1/feedback` mit eigenem Token je Quelle, legt nur Karten an (Karten 3451 und 3456) |
 | App-Hülle (plaintext-root) | Laufzeit | Anmeldung, Mandat, Rollen, Einstellungen, Ablage je Benutzer (`TableStateStore`: Zustand der Lanes), Einstellung `board.spalten` je Mandat (Spalten neuer Boards) |
 | `plaintext-modul-skripte` | führt aus | `SkriptModul` (`BoardSeiten`), Dateien unter `META-INF/plaintext/skripte/board/`: Seiten, Menü und «Skripte» (nur ROOT) |
 | drawio-Modul | lose, im Browser | Bild `drawio/api/diagramme/<id>/bild`, Betrachter `nosec/drawio/betrachter.js`. Fehlt es, bleibt das Board benutzbar |

@@ -24,8 +24,13 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.ui.ExtendedModelMap;
+import org.springframework.web.servlet.mvc.support.RedirectAttributesModelMap;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -43,6 +48,7 @@ import java.util.concurrent.TimeUnit;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 
@@ -50,6 +56,7 @@ import static org.mockito.Mockito.when;
 @Import({BoardDeckApiTest.TokenStub.class, BoardFeedbackTest.Absender.class})
 @TestPropertySource(properties = {
         "plaintext.board.feedback.pruefwert=6b2a8f66b149f0443e48731f6f5418d310e08ad91a36fa9acdeaf04387008144", // SHA-256 von SCHLUESSEL
+        "plaintext.rate-limit.api.max-requests=10000", // hier zählt die Bremse des Boards, nicht die der Hülle
         "plaintext.board.feedback.board=4242", "plaintext.baseurl=https://app.example.test/"})
 class BoardFeedbackTest extends BaseIntegrationTest {
 
@@ -74,6 +81,13 @@ class BoardFeedbackTest extends BaseIntegrationTest {
     PlaintextEventBus bus;
     @Autowired
     Absender absender;
+
+    @Autowired
+    BoardFeedbackZugaenge zugaenge;
+    @Autowired
+    BoardFeedbackZugangRepository zugangAblage;
+    @Autowired
+    BoardFeedbackZugaengeSeite zugangSeite;
 
     private long vorrat;
 
@@ -100,7 +114,7 @@ class BoardFeedbackTest extends BaseIntegrationTest {
     @BeforeEach
     void vorbereiten() {
         BoardTestDaten.leeren(jdbc);
-        annahme.frei(0); // die Zählung beginnt je Test neu
+        annahme.zaehlungNeu(); // die Zählung beginnt je Test neu
         jdbc.update("INSERT INTO board (id, title, mandat, deleted) VALUES (4242, 'Probe', 'test', false)");
         vorrat = deck.createStack(4242, "vorrat", "test").id;
         deck.createStack(4242, "todo", "test");
@@ -188,17 +202,9 @@ class BoardFeedbackTest extends BaseIntegrationTest {
         assertThat(given().port(port).contentType(ContentType.JSON).header("Authorization", "Bearer " + SCHLUESSEL).body(rueckmeldung())
                 .post(BoardFeedbackController.PFAD).statusCode()).isEqualTo(401);
         for (String gesetzt : new String[]{"", "kein-hex", SCHLUESSEL}) { // nicht oder falsch eingerichtet heisst zu, auch für den passenden Text
-            assertThat(antwort(new BoardFeedbackController(null, gesetzt, 4242, ""), gesetzt)).as(gesetzt).isEqualTo(401);
+            assertThat(new BoardFeedbackZugaenge(zugangAblage, null, null, gesetzt, 4242).finde(gesetzt)).as(gesetzt).isEmpty();
         }
         assertThat(karten()).isZero();
-    }
-
-    private static int antwort(BoardFeedbackController c, String schluessel) {
-        try {
-            return c.annehmen(schluessel, null).getStatusCode().value();
-        } catch (java.io.IOException e) {
-            throw new java.io.UncheckedIOException(e);
-        }
     }
 
     @Test
@@ -216,12 +222,12 @@ class BoardFeedbackTest extends BaseIntegrationTest {
                 rueckmeldung("beschreibung", "x".repeat(10_001)), rueckmeldung("seite", "kunde.html?id=7"), rueckmeldung("seite", "a.html;x"),
                 rueckmeldung("modul", "kasse`"), rueckmeldung("fenster", "breit"));
         for (Map<String, Object> f : falsch) {
-            annahme.frei(0);
+            annahme.zaehlungNeu();
             Response r = senden(f);
             assertThat(r.statusCode()).as("%s", f).isEqualTo(400);
             assertThat(r.jsonPath().getString("message")).isNotBlank();
         }
-        annahme.frei(0);
+        annahme.zaehlungNeu();
         byte[] bild = BoardBildTest.png(4, 4);
         assertThat(senden(rueckmeldung("bilder", List.of(bild, bild, bild, bild))).statusCode()).isEqualTo(400);
         assertThat(senden(rueckmeldung("bilder", List.of(bild, "<svg xmlns=\"http://www.w3.org/2000/svg\"/>".getBytes()))).statusCode()).isEqualTo(400);
@@ -245,12 +251,13 @@ class BoardFeedbackTest extends BaseIntegrationTest {
         };
         ohneLaenge.setContent(new byte[BoardFeedbackController.MAX_ANFRAGE + 1]);
         assertThat(annahme.annehmen(SCHLUESSEL, ohneLaenge).getStatusCode().value()).isEqualTo(413);
-        annahme.frei(0);
+        annahme.zaehlungNeu();
+        String token = zugaenge.erzeuge("Andere", 4242, "root");
         for (int i = 0; i < BoardFeedbackController.JE_MINUTE; i++) {
-            assertThat(annahme.frei(7)).isTrue();
+            assertThat(senden("{}").statusCode()).isEqualTo(400);
         }
-        assertThat(annahme.frei(7)).isFalse();
-        assertThat(annahme.frei(8)).isTrue();
+        assertThat(senden(rueckmeldung()).statusCode()).isEqualTo(429);
+        assertThat(senden(token, rueckmeldung()).statusCode()).as("eine Quelle bremst keine andere").isEqualTo(201);
     }
 
     @Test
@@ -303,6 +310,131 @@ class BoardFeedbackTest extends BaseIntegrationTest {
 
         deck.deleteCard(4242, vorrat, karte, "test");
         assertThat(bilder()).isZero();
+    }
+
+    // ---------- Zugänge je Quelle, Karte 3456 ----------
+
+    private long zweitesBoard() {
+        long b = deck.createBoard("Zweites", "anders").id;
+        deck.createStack(b, "vorrat", "anders");
+        return b;
+    }
+
+    @Test
+    void einTokenFuehrtNurInSeinMandatUndBoard() {
+        long zweites = zweitesBoard();
+        String token = zugaenge.erzeuge(" Coiffeur ", zweites, "root");
+        assertThat(token).matches("[0-9a-f]{64}");
+        assertThat(jdbc.queryForList("SELECT * FROM board_feedback_zugang").toString()).as("nur der Prüfwert").doesNotContain(token).contains("Coiffeur");
+        assertThat(zugaenge.liste().getFirst().zuletzt()).isNull();
+
+        Response probe = senden(token, Map.of("probe", true));
+        assertThat(probe.statusCode()).isEqualTo(200);
+        assertThat(probe.jsonPath().getMap("")).isEqualTo(Map.of("app", "app.example.test", "mandat", "anders", "board", "Zweites"));
+        assertThat(senden(Map.of("probe", true)).jsonPath().getString("board")).as("Zugang der Umgebung").isEqualTo("Probe");
+        assertThat(senden("falsch", Map.of("probe", true)).statusCode()).isEqualTo(401);
+        assertThat(senden(token, Map.of("probe", false)).statusCode()).isEqualTo(400);
+        assertThat(senden(token, Map.of("probe", true, "board", 4242)).statusCode()).isEqualTo(400);
+        assertThat(karten()).isZero();
+
+        for (String feld : List.of("mandat", "board", "boardId", "spalte", "quelle")) {
+            assertThat(senden(token, rueckmeldung(feld, "4242")).statusCode()).as(feld).isEqualTo(400);
+        }
+        annahme.zaehlungNeu();
+        long nummer = senden(token, rueckmeldung()).jsonPath().getLong("nummer");
+        assertThat(jdbc.queryForObject("SELECT board_id FROM board_card WHERE id = ?", Long.class, nummer)).isEqualTo(zweites);
+        assertThat(deck.card(nummer, "anders").labels).extracting(l -> l.title).containsExactly("Feedback");
+        assertThat(zugaenge.liste().getFirst().zuletzt()).isNotNull();
+
+        jdbc.update("UPDATE board SET mandat = 'drittes' WHERE id = ?", zweites);
+        assertThat(senden(token, rueckmeldung()).statusCode()).as("Board gehört inzwischen einem anderen Mandat").isEqualTo(503);
+        assertThat(karten()).isEqualTo(1);
+    }
+
+    @Test
+    void gleicheKennungGibtEineKarteUndVerraetNichtsUeberFremde() {
+        long zweites = zweitesBoard();
+        String alt = zugaenge.erzeuge("Coiffeur", 4242, "root");
+        String fremd = zugaenge.erzeuge("Folien", zweites, "root");
+        Map<String, Object> m = rueckmeldung();
+        long nummer = senden(alt, m).jsonPath().getLong("nummer");
+
+        for (String anderer : new String[]{fremd, SCHLUESSEL}) {
+            Response r = senden(anderer, m);
+            assertThat(r.statusCode()).isEqualTo(409);
+            assertThat(r.asString()).doesNotContain(String.valueOf(nummer), "karte=", "Knopf");
+        }
+        String ersetzt = zugaenge.erzeuge("coiffeur", zweites, "root");
+        Response nochmals = senden(ersetzt, m);
+        assertThat(nochmals.statusCode()).as("dieselbe Quelle mit neuem Token, sogar auf einem anderen Board").isEqualTo(200);
+        assertThat(nochmals.jsonPath().getLong("nummer")).isEqualTo(nummer);
+        assertThat(karten()).isEqualTo(1);
+    }
+
+    @Test
+    void widerrufenUndFalschSehenGleichAusUndWerdenJeAdresseGebremst() {
+        String token = zugaenge.erzeuge("Coiffeur", 4242, "root");
+        assertThat(senden(token, rueckmeldung()).statusCode()).isEqualTo(201);
+        zugaenge.widerrufe(zugaenge.liste().getFirst().id(), "root");
+        Response widerrufen = senden(token, rueckmeldung());
+        Response falsch = senden("f".repeat(64), rueckmeldung());
+        assertThat(widerrufen.statusCode()).isEqualTo(401).isEqualTo(falsch.statusCode());
+        assertThat(widerrufen.asString()).isEqualTo(falsch.asString());
+        assertThat(widerrufen.headers().asList()).extracting(h -> h.getName()).isEqualTo(falsch.headers().asList().stream().map(h -> h.getName()).toList());
+
+        for (int i = 2; i < BoardFeedbackController.FALSCHE_JE_MINUTE; i++) {
+            assertThat(senden("x" + i, rueckmeldung()).statusCode()).isEqualTo(401);
+        }
+        assertThat(senden(rueckmeldung()).statusCode()).as("gesperrt, auch mit richtigem Token").isEqualTo(429);
+        assertThat(given().port(port).header("X-Forwarded-For", "203.0.113.9").header(BoardFeedbackController.KOPF, SCHLUESSEL).contentType(ContentType.JSON)
+                .body(rueckmeldung()).post(BoardFeedbackController.PFAD).statusCode()).as("andere Adresse hinter dem Proxy").isEqualTo(201);
+    }
+
+    private void alsRoot(boolean echt) {
+        als("test", "ROOT");
+        when(security.getUser()).thenReturn("root@example.test");
+        when(security.isImpersonating()).thenReturn(!echt);
+        when(security.getAuthentication()).thenReturn(new UsernamePasswordAuthenticationToken("root", null, AuthorityUtils.createAuthorityList("ROLE_ROOT")));
+    }
+
+    @Test
+    void dieSeiteErzeugtZeigtEinmalUndWiderruft() {
+        zweitesBoard();
+        long ohne = deck.createBoard("Ohne", "anders").id;
+        alsRoot(true);
+        zugangSeite.pruefe();
+        assertThat(zugaenge.ziele()).extracting(z -> z.mandat() + ":" + z.titel() + ":" + z.bereit()).containsExactly("anders:Ohne:false", "anders:Zweites:true", "test:Probe:true");
+
+        for (Object[] f : new Object[][]{{"", 4242L}, {"a`b", 4242L}, {"x".repeat(61), 4242L}, {"Gut", 0L}, {"Gut", ohne}}) {
+            var m = new ExtendedModelMap();
+            zugangSeite.erzeugen((String) f[0], (long) f[1], m, new MockHttpServletResponse());
+            assertThat(m.containsAttribute("token")).as("%s", f[0]).isFalse();
+            assertThat(m.containsAttribute("meldung")).isTrue();
+        }
+        assertThat(zugaenge.liste()).isEmpty();
+
+        var antwort = new MockHttpServletResponse();
+        var m = new ExtendedModelMap();
+        zugangSeite.erzeugen("Coiffeur", 4242, m, antwort);
+        String token = (String) m.get("token");
+        assertThat(antwort.getHeader("Cache-Control")).isEqualTo("no-store");
+        assertThat(senden(token, rueckmeldung()).statusCode()).isEqualTo(201);
+        var spaeter = new ExtendedModelMap();
+        zugangSeite.zeige(spaeter);
+        assertThat(spaeter.toString()).contains("Coiffeur").doesNotContain(token);
+
+        zugangSeite.widerrufen(zugaenge.liste().getFirst().id(), new RedirectAttributesModelMap());
+        assertThat(senden(token, rueckmeldung()).statusCode()).isEqualTo(401);
+        assertThatThrownBy(() -> zugangSeite.widerrufen(-1, new RedirectAttributesModelMap())).hasMessageContaining("404");
+    }
+
+    @Test
+    void dieSeiteGibtEsNurFuerRootInEchterAnmeldung() {
+        alsRoot(false);
+        assertThatThrownBy(zugangSeite::pruefe).as("Personenwechsel").hasMessageContaining("404");
+        alsRoot(true);
+        when(security.ifGranted(anyString())).thenAnswer(a -> "ADMIN".equals(a.getArgument(0)));
+        assertThatThrownBy(zugangSeite::pruefe).as("ADMIN").hasMessageContaining("404");
     }
 
     // ---------- über den Bus, Karte 3456 ----------

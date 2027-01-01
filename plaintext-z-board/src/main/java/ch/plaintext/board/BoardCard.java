@@ -51,6 +51,10 @@ public class BoardCard extends SuperModel {
     /** Kennung des Eintrags beim Abonnenten, aus dem die Karte entstand (Karte 3196), je Board eindeutig; sonst null. */
     private String externKey;
 
+    /** Quelle einer Feedback-Karte (Karte 3456), {@code null} beim Zugang aus der Umgebung und bei allen anderen Karten. */
+    @Column(length = 80)
+    private String externQuelle;
+
     @ManyToMany(fetch = FetchType.EAGER)
     private Set<BoardLabel> labels = new LinkedHashSet<>();
 
