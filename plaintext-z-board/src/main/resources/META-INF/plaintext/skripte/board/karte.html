@@ -40,6 +40,10 @@
         </span>
     </div>
 <th:block th:unless="${dialog.neu}">
+    <div th:unless="${dialog.anhaenge.isEmpty()}" class="bd-feld">
+        <h3 th:text="${i18n.text('Anhänge')}"></h3>
+        <div class="bd-reihe"><a th:each="x : ${dialog.anhaenge}" class="bd-anhang" th:href="@{|/board/api/anhaenge/${x.id}|}" target="_blank" rel="noopener"><img th:src="@{|/board/api/anhaenge/${x.id}|}" loading="lazy" th:alt="${x.alt}"/></a></div>
+    </div>
     <div th:unless="${dialog.verlauf.isEmpty()}" class="bd-feld">
         <h3 th:text="${i18n.text('Verlauf')}"></h3>
         <ol class="bd-verlauf"><li th:each="v : ${dialog.verlauf}" th:class="${v.klasse}">

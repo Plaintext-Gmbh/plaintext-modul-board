@@ -51,6 +51,7 @@ public class BoardSeiten implements SkriptModul {
     private final BoardAnsichtService ansichten;
     private final BoardSeitenService seiten;
     private final BoardDeckService deck;
+    private final BoardAnhangService anhaenge;
     private final BoardFrageService fragen;
     private final BoardLandkarteService landkarte;
     private final BoardLiveService live;
@@ -301,6 +302,7 @@ public class BoardSeiten implements SkriptModul {
         List<Long> tags = k.tags.stream().map(t -> t.id).toList();
         m.put("tags", ansichten.tags(board).stream().map(t -> Map.of("id", t.id(), "titel", t.titel(), "an", tags.contains(t.id()))).toList());
         m.put("thema", k.thema == null ? null : k.thema.id);
+        m.put("anhaenge", anhaenge.liste(id, mandat()).stream().map(BoardAnhangService.Kopf::id).toList());
         m.put("bilder", BoardKartenText.bildIds(k.description));
         m.put("claude", BoardKartenText.fuerClaude(k.id, k.title));
         m.put("verlauf", BoardVerlauf.aus(k.description, kommentare).stream().map(v -> Map.of("zeit", v.zeitText(), "art", v.art(), "titel", v.titel(),

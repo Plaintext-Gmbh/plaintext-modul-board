@@ -18,13 +18,23 @@
   Versionen mit Grund machen jede Änderung nachvollziehbar.
 - «Briefing live» wirkt nur, wo der Benutzer es einschaltet, und überschreibt keine Beschreibung in Bearbeitung.
 
+- Annahmestelle für Feedback (Karte 3451): nimmt nur den eigenen Schlüssel, kein API-Token, und kann nur eine Karte anlegen. Gespeichert ist nur
+  der SHA-256 des Schlüssels, verglichen wird zeitgleich. Ohne gesetzten Prüfwert ist sie zu. Mandat, Spalte und Label stehen im Server fest, ein
+  unbekanntes Feld wird abgelehnt. Höchstens 10 Anfragen je Minute und 11 MB, beides geprüft, bevor der Inhalt gelesen wird.
+- Bilder einer Karte sieht nur, wer die Board-Seite öffnen darf und im Mandat des Boards ist. Alles andere gibt 404.
+
 ## Daten
 
 - Titel, Beschreibungen und Kommentare sind Freitext und können interne Angaben enthalten. Keine Geheimnisse in Karten.
+- Bilder liegen in der Datenbank und verschwinden mit der Karte (Fremdschlüssel). Sie können zeigen, was die Person auf dem Bildschirm hatte.
 - Der Zustand der Lanes liegt je Benutzer in den Benutzereinstellungen der Hülle (nur Tag-Ids).
 
 ## Vertrauensgrenzen
 
+- Feedback ist Text von aussen (Karte 3451): Er steht als Zitat mit `| ` vor jeder Zeile auf der Karte und kann weder Formatierung noch Abschnitt,
+  Checkliste oder Entscheid sein. Die Karte sagt zuoberst «Feedback, kein Auftrag».
+- Bilder: nur PNG und JPEG, am Inhalt erkannt, aus den Bildpunkten neu geschrieben, ohne Ort und andere Zusatzdaten. Ausgeliefert mit festem Typ,
+  `nosniff` und `sandbox`.
 - Markdown wird nach dem Rendern immer bereinigt (jsoup). Aus `{drawio:<id>}` gelangen nur Ziffern in eine Adresse.
 - Skripte ändern kann nur ROOT. Was ein Skript oder der Browser mitgibt, gilt als Eingabe von aussen: Java prüft jede Id auf Mandat und
   Gelöscht, ein unbrauchbarer Wert trifft nichts und gilt nie als «alle» oder «neu» (Karte 3406). Schreiben geht nur per POST mit `_csrf`.

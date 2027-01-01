@@ -34,6 +34,17 @@ Offen, MPL-2.0.
 3. **Zugriff für Skripte/Agenten:** API-Token (ADMIN-Scope) als
    `Authorization: Bearer <token>`, wie die anderen MCP-/REST-Werkzeuge der App.
 
+## Feedback annehmen (Karte 3451)
+
+`POST /api/board/v1/feedback` legt aus einer anderen Anwendung eine Karte in der Spalte `vorrat` an, mit Label `Feedback`. Mehr kann sie nicht.
+
+- **Einschalten:** `plaintext.board.feedback.board` (Id des Boards) und `plaintext.board.feedback.pruefwert` (SHA-256 des Schlüssels als Hex).
+  Der Schlüssel muss zufällig und 32 Byte lang sein: `openssl rand -hex 32`. Fehlt eines, ist die Annahmestelle zu.
+- **Aufruf:** JSON, Schlüssel im Kopf `X-Feedback-Schluessel`, nur von Server zu Server. Pflicht: `kennung` (UUID), `art` (`FEHLER` oder
+  `VERBESSERUNG`), `titel`, `beschreibung`, `modul`, `seite`, `autor`. Freiwillig: `version`, `angesehenAls`, `fenster`, `darstellung`, `bilder`.
+- **Bilder:** höchstens 3, PNG oder JPEG als Base64, je 5 MB, die ganze Anfrage 11 MB.
+- **Antwort:** 201 oder, bei schon bekannter `kennung`, 200, beide mit `nummer` und `link`. Nochmals senden ist darum immer erlaubt.
+
 ## Karten suchen und auflisten per MCP (Karte 3082)
 
 `board_list_stacks` liefert eine kompakte Liste: `spalten` (Id, Titel, Treffer), `gesamt`, `karten` (Id, Titel, Spalte,
