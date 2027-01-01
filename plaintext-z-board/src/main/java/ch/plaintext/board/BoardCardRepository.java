@@ -80,6 +80,9 @@ public interface BoardCardRepository extends JpaRepository<BoardCard, Long> {
     /** Karte 3196: Karte, die aus diesem Eintrag eines Abonnenten entstand. */
     Optional<BoardCard> findByBoardIdAndExternKey(Long boardId, String externKey);
 
+    /** Über alle Boards: Eine Karte kann verschoben, ein Zugang auf ein anderes Board ersetzt worden sein. */
+    List<BoardCard> findByExternKeyOrderById(String externKey);
+
     interface MitDiagramm {
         Long getId();
 

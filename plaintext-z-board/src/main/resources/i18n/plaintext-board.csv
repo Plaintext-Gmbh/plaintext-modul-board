@@ -381,3 +381,87 @@ Anhänge;it;Allegati
 Bild %1;en;Image %1
 Bild %1;fr;Image %1
 Bild %1;it;Immagine %1
+Feedback-Zugänge;en;Feedback access
+Feedback-Zugänge;fr;Accès aux retours
+Feedback-Zugänge;it;Accessi ai riscontri
+Andere Apps legen damit Feedback-Karten an, sonst nichts.;en;Other apps use this to create feedback cards, nothing else.
+Andere Apps legen damit Feedback-Karten an, sonst nichts.;fr;D'autres applications créent ainsi des cartes de retour, rien d'autre.
+Andere Apps legen damit Feedback-Karten an, sonst nichts.;it;Altre app creano così schede di riscontro, nient'altro.
+Token erzeugt;en;Token created
+Token erzeugt;fr;Jeton créé
+Token erzeugt;it;Token creato
+Jetzt kopieren. Es wird nur dieses eine Mal angezeigt und nirgends gespeichert.;en;Copy it now. It is shown only this once and stored nowhere.
+Jetzt kopieren. Es wird nur dieses eine Mal angezeigt und nirgends gespeichert.;fr;Copiez-le maintenant. Il n'est affiché que cette fois et n'est enregistré nulle part.
+Jetzt kopieren. Es wird nur dieses eine Mal angezeigt und nirgends gespeichert.;it;Lo copi ora. Viene mostrato solo questa volta e non è salvato da nessuna parte.
+Token;en;Token
+Token;fr;Jeton
+Token;it;Token
+Neuer Zugang;en;New access
+Neuer Zugang;fr;Nouvel accès
+Neuer Zugang;it;Nuovo accesso
+Name der Quelle;en;Name of the source
+Name der Quelle;fr;Nom de la source
+Name der Quelle;it;Nome della fonte
+Zum Ersetzen eines Tokens denselben Namen nehmen, dann erkennt das Board schon gesendete Meldungen wieder.;en;To replace a token, use the same name so the board recognises messages already sent.
+Zum Ersetzen eines Tokens denselben Namen nehmen, dann erkennt das Board schon gesendete Meldungen wieder.;fr;Pour remplacer un jeton, reprenez le même nom afin que le tableau reconnaisse les messages déjà envoyés.
+Zum Ersetzen eines Tokens denselben Namen nehmen, dann erkennt das Board schon gesendete Meldungen wieder.;it;Per sostituire un token usi lo stesso nome, così la bacheca riconosce i messaggi già inviati.
+Mandat und Board;en;Tenant and board
+Mandat und Board;fr;Mandant et tableau
+Mandat und Board;it;Mandante e bacheca
+Bitte wählen;en;Please select
+Bitte wählen;fr;Veuillez choisir
+Bitte wählen;it;Selezionare
+Spalte «vorrat» fehlt;en;column «vorrat» is missing
+Spalte «vorrat» fehlt;fr;la colonne «vorrat» manque
+Spalte «vorrat» fehlt;it;manca la colonna «vorrat»
+Token erzeugen;en;Create token
+Token erzeugen;fr;Créer un jeton
+Token erzeugen;it;Crea token
+Der Zugang aus der Umgebung gilt ebenfalls.;en;The access from the environment is valid as well.
+Der Zugang aus der Umgebung gilt ebenfalls.;fr;L'accès de l'environnement est également valable.
+Der Zugang aus der Umgebung gilt ebenfalls.;it;Vale anche l'accesso dall'ambiente.
+Noch kein Zugang erzeugt.;en;No access created yet.
+Noch kein Zugang erzeugt.;fr;Aucun accès créé pour l'instant.
+Noch kein Zugang erzeugt.;it;Nessun accesso ancora creato.
+Name;en;Name
+Name;fr;Nom
+Name;it;Nome
+Mandat;en;Tenant
+Mandat;fr;Mandant
+Mandat;it;Mandante
+Erstellt;en;Created
+Erstellt;fr;Créé
+Erstellt;it;Creato
+Zuletzt benutzt;en;Last used
+Zuletzt benutzt;fr;Dernière utilisation
+Zuletzt benutzt;it;Ultimo utilizzo
+Aktionen;en;Actions
+Aktionen;fr;Actions
+Aktionen;it;Azioni
+nie;en;never
+nie;fr;jamais
+nie;it;mai
+Widerrufen;en;Revoke
+Widerrufen;fr;Révoquer
+Widerrufen;it;Revocare
+Zugang widerrufen? Die andere App kann danach kein Feedback mehr senden.;en;Revoke access? The other app can no longer send feedback afterwards.
+Zugang widerrufen? Die andere App kann danach kein Feedback mehr senden.;fr;Révoquer l'accès ? L'autre application ne pourra plus envoyer de retours.
+Zugang widerrufen? Die andere App kann danach kein Feedback mehr senden.;it;Revocare l'accesso? L'altra app non potrà più inviare riscontri.
+Nicht erzeugt;en;Not created
+Nicht erzeugt;fr;Non créé
+Nicht erzeugt;it;Non creato
+Der Name darf höchstens 60 Buchstaben, Ziffern, Leerzeichen, Punkte und Striche haben.;en;The name may have at most 60 letters, digits, spaces, dots and dashes.
+Der Name darf höchstens 60 Buchstaben, Ziffern, Leerzeichen, Punkte und Striche haben.;fr;Le nom peut contenir au plus 60 lettres, chiffres, espaces, points et tirets.
+Der Name darf höchstens 60 Buchstaben, Ziffern, Leerzeichen, Punkte und Striche haben.;it;Il nome può avere al massimo 60 lettere, cifre, spazi, punti e trattini.
+Bitte ein Board wählen.;en;Please select a board.
+Bitte ein Board wählen.;fr;Veuillez choisir un tableau.
+Bitte ein Board wählen.;it;Selezionare una bacheca.
+Diesem Board fehlt die Spalte «vorrat». Bitte zuerst anlegen.;en;This board has no column «vorrat». Please create it first.
+Diesem Board fehlt die Spalte «vorrat». Bitte zuerst anlegen.;fr;Il manque la colonne «vorrat» à ce tableau. Veuillez d'abord la créer.
+Diesem Board fehlt die Spalte «vorrat». Bitte zuerst anlegen.;it;A questa bacheca manca la colonna «vorrat». La crei prima.
+Widerrufen am;en;Revoked on
+Widerrufen am;fr;Révoqué le
+Widerrufen am;it;Revocato il
+Zugang widerrufen;en;Access revoked
+Zugang widerrufen;fr;Accès révoqué
+Zugang widerrufen;it;Accesso revocato

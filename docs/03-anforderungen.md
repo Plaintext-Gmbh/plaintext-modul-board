@@ -4,6 +4,7 @@ Neueste oben.
 
 | Datum | Karte | Anforderung | Analyse / Umsetzung | Stand |
 |-------|-------|-------------|---------------------|-------|
+| 01.01.2027 | 3456 | ROOT soll Zugänge für andere Apps selbst erzeugen und widerrufen | Token je Quelle, fest an Mandat und Board gebunden, nur als Prüfwert gespeichert. Kein gewöhnlicher API-Token, der könnte alles, was sein Benutzer darf | umgesetzt |
 | 01.01.2027 | 3456 | Das Feedback-Modul soll in derselben Anwendung über den Bus ins Board schreiben | Zwei Nachrichten in der `-api` statt eines Aufrufs; Prüfung und Dienst der Annahmestelle gelten für beide Wege | umgesetzt |
 | 01.01.2027 | 3451 | Rückmeldungen aus einer anderen Anwendung sollen mit Bildschirmbild als Karte im Board landen | Annahmestelle, die nur anlegt (`BoardFeedbackController`), Bilder in `board_anhang`. Gegen doppelten Versand dient die vorhandene Spalte `extern_key`. Bilder nur aus Feedback, kein Hochladen im Kartendialog | umgesetzt |
 | 30.12.2026 | 3406 | Die Seiten des Boards als Skriptseiten mit htmx, sie können alles, was sie bisher konnten | Darstellung und Ablauf im Skript, Rechte, Mandat, Daten und Transaktionen in Java (`BoardSeiten`, `BoardAnsichtService`, `BoardSeitenService`). Der Zustand der Seite steht in der Adresse, darum stören sich zwei Tabs nicht. Das Board liest für die Übersicht keine Beschreibungen mehr. Ersetzt die Umsetzung zu 3343 und 3173 (`BoardBean`, `board.js`) | umgesetzt |

@@ -25,14 +25,14 @@ public class BoardFeedbackBus implements PlaintextBusSubscriber<IFeedbackAnBoard
 
     private final BoardFeedbackService service;
     private final PlaintextEventBus bus;
-    private final long board;
+    private final BoardFeedbackZugaenge.Quelle quelle;
     private final String adresse;
 
     public BoardFeedbackBus(BoardFeedbackService service, PlaintextEventBus bus, @Value("${plaintext.board.feedback.board:0}") long board,
                             @Value("${plaintext.baseurl:}") String adresse) {
         this.service = service;
         this.bus = bus;
-        this.board = board;
+        this.quelle = new BoardFeedbackZugaenge.Quelle("bus", board, null);
         this.adresse = adresse.replaceFirst("/+$", "");
     }
 
@@ -56,14 +56,14 @@ public class BoardFeedbackBus implements PlaintextBusSubscriber<IFeedbackAnBoard
         try {
             return switch (nachricht) {
                 case IFeedbackAnBoard.Probe p -> {
-                    service.pruefeBereit(board);
+                    service.pruefeBereit(quelle);
                     yield new FeedbackErgebnis(kennung, true, null, null, null);
                 }
                 case IFeedbackAnBoard.Meldung m -> {
                     BoardFeedback f = new BoardFeedback(m.kennung(), m.art(), m.titel(), m.beschreibung(), m.modul(), m.version(), m.seite(), m.autor(),
                             m.angesehenAls(), m.fenster(), m.darstellung(), m.bilder()).geprueft();
                     List<BoardBild> bilder = f.bilder() == null ? List.of() : f.bilder().stream().map(BoardBild::aus).toList();
-                    long nummer = service.annehmen(board, f, bilder).nummer();
+                    long nummer = service.annehmen(quelle, f, bilder).nummer();
                     yield new FeedbackErgebnis(kennung, true, nummer, adresse + "/board.html?karte=" + nummer, null);
                 }
             };

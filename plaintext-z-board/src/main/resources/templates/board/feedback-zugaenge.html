@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<!--/* Karte 3456: Zugänge fremder Anwendungen zur Annahmestelle. Das Token steht genau einmal hier, direkt nach dem Erzeugen. Controller: BoardFeedbackZugaengeSeite. */-->
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{huelle/seite :: seite(${i18n.text('Feedback-Zugänge')}, ~{::inhalt})}">
+<th:block th:fragment="inhalt">
+    <header th:replace="~{huelle/bausteine :: kopf(${i18n.text('Feedback-Zugänge')}, ${i18n.text('Andere Apps legen damit Feedback-Karten an, sonst nichts.')}, ~{})}"></header>
+
+    <section th:if="${token}" id="neu" class="pt-karte">
+        <h2 th:text="${i18n.text('Token erzeugt')}"></h2>
+        <p class="pt-hinweisbox pt-hinweisbox-warnung" th:text="${i18n.text('Jetzt kopieren. Es wird nur dieses eine Mal angezeigt und nirgends gespeichert.')}"></p>
+        <div class="pt-eingabe"><label for="token" th:text="${i18n.text('Token')}"></label>
+            <input type="text" id="token" readonly autocomplete="off" spellcheck="false" th:value="${token}"/></div>
+    </section>
+
+    <section class="pt-karte">
+        <form id="erzeugen" method="post" th:action="@{${adresse}}">
+            <h2 th:text="${i18n.text('Neuer Zugang')}"></h2>
+            <div class="pt-eingabe"><label for="name" th:text="${i18n.text('Name der Quelle')}"></label>
+                <input type="text" id="name" name="name" maxlength="60" required autocomplete="off" th:value="${name}"/>
+                <small th:text="${i18n.text('Zum Ersetzen eines Tokens denselben Namen nehmen, dann erkennt das Board schon gesendete Meldungen wieder.')}"></small></div>
+            <div class="pt-eingabe"><label for="board" th:text="${i18n.text('Mandat und Board')}"></label>
+                <select id="board" name="board" required style="max-width: 100%">
+                    <option value="" th:text="${i18n.text('Bitte wählen')}"></option>
+                    <option th:each="z : ${ziele}" th:value="${z.id}" th:disabled="${!z.bereit}" th:selected="${z.id == board}" th:text="|${z.mandat}: ${z.titel}${z.bereit ? '' : ' (' + i18n.text('Spalte «vorrat» fehlt') + ')'}|"></option>
+                </select></div>
+            <div class="pt-eingabe"><button name="aktion" value="erzeugen" class="pt-knopf" id="knopfErzeugen"><i class="pi pi-key" aria-hidden="true"></i> <span th:text="${i18n.text('Token erzeugen')}"></span></button></div>
+        </form>
+    </section>
+
+    <p th:if="${umgebung}" id="umgebung" class="pt-hinweis" th:text="${i18n.text('Der Zugang aus der Umgebung gilt ebenfalls.')}"></p>
+    <p th:if="${zugaenge.isEmpty()}" class="pt-hinweis" th:text="${i18n.text('Noch kein Zugang erzeugt.')}"></p>
+    <table th:unless="${zugaenge.isEmpty()}" id="zugaenge" class="pt-tabelle">
+        <thead><tr><th th:text="${i18n.text('Name')}"></th><th th:text="${i18n.text('Mandat')}"></th><th th:text="${i18n.text('Board')}"></th><th th:text="${i18n.text('Erstellt')}"></th><th th:text="${i18n.text('Zuletzt benutzt')}"></th><th th:aria-label="${i18n.text('Aktionen')}"></th></tr></thead>
+        <tbody>
+        <tr th:each="z : ${zugaenge}">
+            <td th:data-titel="${i18n.text('Name')}" th:text="${z.name}"></td>
+            <td th:data-titel="${i18n.text('Mandat')}" th:text="${z.mandat}"></td>
+            <td th:data-titel="${i18n.text('Board')}" th:text="${z.board}"></td>
+            <td th:data-titel="${i18n.text('Erstellt')}" th:text="${#temporals.format(z.erstellt, 'dd.MM.yyyy HH:mm')}"></td>
+            <td th:data-titel="${i18n.text('Zuletzt benutzt')}" th:text="${z.zuletzt == null ? i18n.text('nie') : #temporals.format(z.zuletzt, 'dd.MM.yyyy HH:mm')}"></td>
+            <td class="pt-zeilenaktionen">
+                <span th:if="${z.widerrufen}" class="pt-chip" th:text="|${i18n.text('Widerrufen am')} ${#temporals.format(z.widerrufen, 'dd.MM.yyyy')}|"></span>
+                <form th:unless="${z.widerrufen}" method="post" th:action="@{${adresse}}" th:hx-confirm="|${z.name}: ${i18n.text('Zugang widerrufen? Die andere App kann danach kein Feedback mehr senden.')}|">
+                    <input type="hidden" name="id" th:value="${z.id}"/>
+                    <button name="aktion" value="widerrufen" class="pt-knopf pt-knopf-gefahr" th:aria-label="|${i18n.text('Widerrufen')}: ${z.name}|" th:text="${i18n.text('Widerrufen')}"></button>
+                </form></td>
+        </tr>
+        </tbody>
+    </table>
+</th:block>
+</html>

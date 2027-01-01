@@ -18,9 +18,14 @@
   Versionen mit Grund machen jede Änderung nachvollziehbar.
 - «Briefing live» wirkt nur, wo der Benutzer es einschaltet, und überschreibt keine Beschreibung in Bearbeitung.
 
-- Annahmestelle für Feedback (Karte 3451): nimmt nur den eigenen Schlüssel, kein API-Token, und kann nur eine Karte anlegen. Gespeichert ist nur
-  der SHA-256 des Schlüssels, verglichen wird zeitgleich. Ohne gesetzten Prüfwert ist sie zu. Mandat, Spalte und Label stehen im Server fest, ein
-  unbekanntes Feld wird abgelehnt. Höchstens 10 Anfragen je Minute und 11 MB, beides geprüft, bevor der Inhalt gelesen wird.
+- Annahmestelle für Feedback (Karten 3451 und 3456): nimmt nur Feedback-Token, kein API-Token, und kann nur eine Karte anlegen. Ein Feedback-Token öffnet
+  keine andere Schnittstelle. Gespeichert ist nur der SHA-256, verglichen wird zeitgleich mit allen gültigen Zugängen. Mandat und Board hängen am Token, Spalte
+  und Label stehen im Server fest, ein unbekanntes Feld wird abgelehnt. Wechselt das Board das Mandat, gilt der Zugang nicht mehr.
+- Falsch und widerrufen antworten gleich (401). Nach 10 falschen Token je Minute und Adresse folgt 429, auch für richtige. Die Adresse bestimmt die Hülle, ein
+  Absender kann sie nicht vortäuschen. Je Quelle höchstens 10 Anfragen je Minute und 11 MB, beides geprüft, bevor der Inhalt gelesen wird.
+- Dieselbe `kennung` gibt nur eine Karte. Nummer und Link erfährt nur die Quelle, die sie angelegt hat, jede andere erhält 409.
+- «Feedback-Zugänge» gibt es nur für ROOT in einer echten Anmeldung, nicht im Personenwechsel. Das Token steht nur in der Antwort auf «Token erzeugen»
+  (`no-store`), nie in Sitzung, Datenbank oder Protokoll. Die Seite ist absichtlich kein Skript: Skripte sind änderbar und haben ein Protokoll.
 - Bilder einer Karte sieht nur, wer die Board-Seite öffnen darf und im Mandat des Boards ist. Alles andere gibt 404.
 
 ## Daten
