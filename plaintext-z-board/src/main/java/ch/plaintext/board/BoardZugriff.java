@@ -26,6 +26,7 @@ public class BoardZugriff {
     private final BoardCommentRepository commentRepository;
     private final BoardProzessRepository prozessRepository;
     private final BoardProzessRegelRepository regelRepository;
+    private final BoardAnhangRepository anhangRepository;
 
     /** Board nur sichtbar im eigenen Mandat. */
     public Board board(long boardId, String mandat) {
@@ -87,6 +88,12 @@ public class BoardZugriff {
     /** Karte, falls es sie gibt (Import mit fester Id). */
     public java.util.Optional<BoardCard> cardWennVorhanden(long cardId) {
         return cardRepository.findById(cardId);
+    }
+
+    /** Bild per Id; der Aufrufer prüft das Board der Karte im Mandat (Karte 3451). */
+    public BoardAnhang anhang(long anhangId) {
+        return anhangRepository.findById(anhangId)
+                .orElseThrow(() -> new NoSuchElementException("Anhang " + anhangId + " nicht gefunden"));
     }
 
     public BoardComment comment(long commentId) {

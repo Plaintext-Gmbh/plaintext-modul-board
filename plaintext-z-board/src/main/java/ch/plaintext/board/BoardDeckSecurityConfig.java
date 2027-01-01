@@ -16,6 +16,8 @@ import org.springframework.security.web.SecurityFilterChain;
  * Request per Bearer API-Token (Validierung im {@link BoardDeckController}) — ohne Session.
  * Greift der anwendungsweite Login-Schutz dazwischen, landen die Aufrufe auf {@code 302}/Login.
  * <p>
+ * Karte 3451: ebenso die Annahmestelle für Rückmeldungen ({@link BoardFeedbackController}), sie prüft ihren eigenen Schlüssel.
+ * <p>
  * Laeuft mit {@code @Order(3)} – CalDAV belegt {@code @Order(1)}, CardDAV {@code @Order(2)}.
  */
 @Configuration
@@ -25,7 +27,7 @@ public class BoardDeckSecurityConfig {
     @Order(3)
     public SecurityFilterChain boardDeckSecurityFilterChain(HttpSecurity http) throws Exception {
         http
-                .securityMatcher("/api/deck/v1/**")
+                .securityMatcher("/api/deck/v1/**", BoardFeedbackController.PFAD)
                 .authorizeHttpRequests(auth -> auth.anyRequest().permitAll())
                 // NOSONAR (S4502): kein Session-Cookie im Spiel — die API lebt vom Bearer-Token
                 // pro Request; CSRF schuetzt das automatische Mitsenden von Cookies, und es gibt

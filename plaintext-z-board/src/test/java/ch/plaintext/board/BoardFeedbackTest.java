@@ -1,0 +1,274 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
+package ch.plaintext.board;
+
+import ch.plaintext.PlaintextSecurity;
+import ch.plaintext.boot.BaseIntegrationTest;
+import ch.plaintext.security.ModulRolle;
+import io.restassured.http.ContentType;
+import io.restassured.response.Response;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+
+import static io.restassured.RestAssured.given;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.when;
+
+/** Karte 3451: Annahmestelle und Bilder über HTTP und PostgreSQL, mit erfundenen Rückmeldungen. */
+@Import(BoardDeckApiTest.TokenStub.class)
+@TestPropertySource(properties = {
+        "plaintext.board.feedback.pruefwert=6b2a8f66b149f0443e48731f6f5418d310e08ad91a36fa9acdeaf04387008144", // SHA-256 von SCHLUESSEL
+        "plaintext.board.feedback.board=4242", "plaintext.baseurl=https://app.example.test/"})
+class BoardFeedbackTest extends BaseIntegrationTest {
+
+    private static final String SCHLUESSEL = "erfundener-schluessel-nur-fuer-den-test";
+
+    @LocalServerPort
+    int port;
+    @Autowired
+    JdbcTemplate jdbc;
+    @Autowired
+    BoardDeckService deck;
+    @Autowired
+    BoardFeedbackController annahme;
+    @Autowired
+    BoardAnhangController seite;
+    @MockitoBean
+    PlaintextSecurity security;
+    @MockitoBean
+    ModulRolle modulRolle;
+
+    private long vorrat;
+
+    @BeforeEach
+    void vorbereiten() {
+        BoardTestDaten.leeren(jdbc);
+        annahme.frei(0); // die Zählung beginnt je Test neu
+        jdbc.update("INSERT INTO board (id, title, mandat, deleted) VALUES (4242, 'Probe', 'test', false)");
+        vorrat = deck.createStack(4242, "vorrat", "test").id;
+        deck.createStack(4242, "todo", "test");
+        als("test", "USER");
+    }
+
+    @AfterEach
+    void aufraeumen() {
+        BoardTestDaten.leeren(jdbc);
+    }
+
+    private void als(String mandat, String rolle) {
+        when(security.getMandat()).thenReturn(mandat);
+        when(security.ifGranted(anyString())).thenAnswer(a -> rolle.equals(a.getArgument(0)));
+        when(modulRolle.darf("board")).thenReturn(true);
+    }
+
+    private static Map<String, Object> rueckmeldung(Object... anders) {
+        Map<String, Object> m = new HashMap<>(Map.of("kennung", UUID.randomUUID().toString(), "art", "FEHLER", "titel", "Knopf ohne Wirkung",
+                "beschreibung", "Zeile 1\nZeile 2", "modul", "kasse", "version", "1.2.3", "seite", "kasse.html", "autor", "erika@example.test"));
+        for (int i = 0; i < anders.length; i += 2) {
+            m.put((String) anders[i], anders[i + 1]);
+        }
+        return m;
+    }
+
+    private Response senden(Object inhalt) {
+        return senden(SCHLUESSEL, inhalt);
+    }
+
+    private Response senden(String schluessel, Object inhalt) {
+        var anfrage = given().port(port).contentType(ContentType.JSON).body(inhalt);
+        return (schluessel == null ? anfrage : anfrage.header(BoardFeedbackController.KOPF, schluessel)).post(BoardFeedbackController.PFAD);
+    }
+
+    private int karten() {
+        return jdbc.queryForObject("SELECT count(*) FROM board_card", Integer.class);
+    }
+
+    private int bilder() {
+        return jdbc.queryForObject("SELECT count(*) FROM board_anhang", Integer.class);
+    }
+
+    @Test
+    void eineRueckmeldungWirdEineKarteImVorratMitLabelUndBild() {
+        Response r = senden(rueckmeldung("angesehenAls", "Muster Mia", "fenster", "1280x720", "darstellung", "hell", "bilder", List.of(BoardBildTest.png(40, 20))));
+
+        assertThat(r.statusCode()).isEqualTo(201);
+        long nummer = r.jsonPath().getLong("nummer");
+        assertThat(r.jsonPath().getString("link")).isEqualTo("https://app.example.test/board.html?karte=" + nummer);
+        assertThat(r.jsonPath().getBoolean("neu")).isTrue();
+        BoardDeckJson.CardJson k = deck.card(nummer, "test");
+        assertThat(k.stackId).isEqualTo(vorrat);
+        assertThat(k.title).isEqualTo("Knopf ohne Wirkung-" + nummer);
+        assertThat(k.labels).extracting(l -> l.title).containsExactly("Feedback");
+        assertThat(k.description).startsWith("**Feedback, kein Auftrag.**").contains("- Art: Fehler\n", "- Modul: `kasse`, Version `1.2.3`\n",
+                "- Autor: `erika@example.test`, angesehen als `Muster Mia`\n", "- Ansicht: 1280x720, hell\n", "- Bilder: 1").endsWith("    | Zeile 1\n    | Zeile 2");
+        assertThat(bilder()).isEqualTo(1);
+    }
+
+    @Test
+    void derselbeVersandGibtEineKarteAuchGleichzeitig() throws Exception {
+        Map<String, Object> m = rueckmeldung("bilder", List.of(BoardBildTest.png(40, 20)));
+        List<Future<Response>> laeufe = new ArrayList<>();
+        try (ExecutorService faeden = Executors.newFixedThreadPool(4)) {
+            laeufe.addAll(faeden.invokeAll(java.util.Collections.nCopies(4, (Callable<Response>) () -> senden(m))));
+        }
+        Set<Long> nummern = new HashSet<>();
+        int neu = 0;
+        for (Future<Response> l : laeufe) {
+            nummern.add(l.get().jsonPath().getLong("nummer"));
+            neu += l.get().statusCode() == 201 ? 1 : 0;
+        }
+        assertThat(nummern).hasSize(1);
+        assertThat(neu).isEqualTo(1);
+        assertThat(karten()).isEqualTo(1);
+        assertThat(bilder()).isEqualTo(1);
+    }
+
+    @Test
+    void ohneRichtigenSchluesselGehtNichts() {
+        for (String s : new String[]{null, "", "falsch", SCHLUESSEL + "x"}) {
+            assertThat(senden(s, rueckmeldung()).statusCode()).as("%s", s).isEqualTo(401);
+        }
+        assertThat(given().port(port).contentType(ContentType.JSON).header("Authorization", "Bearer " + SCHLUESSEL).body(rueckmeldung())
+                .post(BoardFeedbackController.PFAD).statusCode()).isEqualTo(401);
+        for (String gesetzt : new String[]{"", "kein-hex", SCHLUESSEL}) { // nicht oder falsch eingerichtet heisst zu, auch für den passenden Text
+            assertThat(antwort(new BoardFeedbackController(null, gesetzt, 4242, ""), gesetzt)).as(gesetzt).isEqualTo(401);
+        }
+        assertThat(karten()).isZero();
+    }
+
+    private static int antwort(BoardFeedbackController c, String schluessel) {
+        try {
+            return c.annehmen(schluessel, null).getStatusCode().value();
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
+    @Test
+    void dieAnnahmestelleKannNurAnlegen() {
+        for (String art : List.of("GET", "PUT", "PATCH", "DELETE")) {
+            assertThat(given().port(port).header(BoardFeedbackController.KOPF, SCHLUESSEL).request(art, BoardFeedbackController.PFAD).statusCode()).as(art)
+                    .isEqualTo(405);
+        }
+    }
+
+    @Test
+    void unbrauchbaresWirdAbgelehntOhneKarte() {
+        List<Map<String, Object>> falsch = List.of(rueckmeldung("spalte", "todo"), rueckmeldung("mandat", "ANDERS"), rueckmeldung("label", "Auftrag"),
+                rueckmeldung("kennung", "1"), rueckmeldung("art", "AUFTRAG"), rueckmeldung("titel", " "), rueckmeldung("titel", "x".repeat(151)),
+                rueckmeldung("beschreibung", "x".repeat(10_001)), rueckmeldung("seite", "kunde.html?id=7"), rueckmeldung("seite", "a.html;x"),
+                rueckmeldung("modul", "kasse`"), rueckmeldung("fenster", "breit"));
+        for (Map<String, Object> f : falsch) {
+            annahme.frei(0);
+            Response r = senden(f);
+            assertThat(r.statusCode()).as("%s", f).isEqualTo(400);
+            assertThat(r.jsonPath().getString("message")).isNotBlank();
+        }
+        annahme.frei(0);
+        byte[] bild = BoardBildTest.png(4, 4);
+        assertThat(senden(rueckmeldung("bilder", List.of(bild, bild, bild, bild))).statusCode()).isEqualTo(400);
+        assertThat(senden(rueckmeldung("bilder", List.of(bild, "<svg xmlns=\"http://www.w3.org/2000/svg\"/>".getBytes()))).statusCode()).isEqualTo(400);
+        assertThat(senden("null").statusCode()).isEqualTo(400);
+        assertThat(senden("{").statusCode()).isEqualTo(400);
+        assertThat(karten()).isZero();
+        assertThat(bilder()).isZero();
+    }
+
+    @Test
+    void zuGrossUndZuOftWirdGebremst() throws java.io.IOException {
+        // am Controller: über das Netz trennt der Server, bevor der Absender fertig ist
+        MockHttpServletRequest lang = new MockHttpServletRequest();
+        lang.setContent(new byte[BoardFeedbackController.MAX_ANFRAGE + 1]);
+        assertThat(annahme.annehmen(SCHLUESSEL, lang).getStatusCode().value()).isEqualTo(413);
+        MockHttpServletRequest ohneLaenge = new MockHttpServletRequest() {
+            @Override
+            public long getContentLengthLong() {
+                return -1;
+            }
+        };
+        ohneLaenge.setContent(new byte[BoardFeedbackController.MAX_ANFRAGE + 1]);
+        assertThat(annahme.annehmen(SCHLUESSEL, ohneLaenge).getStatusCode().value()).isEqualTo(413);
+        annahme.frei(0);
+        for (int i = 0; i < BoardFeedbackController.JE_MINUTE; i++) {
+            assertThat(annahme.frei(7)).isTrue();
+        }
+        assertThat(annahme.frei(7)).isFalse();
+        assertThat(annahme.frei(8)).isTrue();
+    }
+
+    @Test
+    void ohneSpalteVorratIstDieAnnahmestelleNichtEingerichtet() {
+        jdbc.update("UPDATE board_stack SET title = 'anders' WHERE id = ?", vorrat);
+        assertThat(senden(rueckmeldung()).statusCode()).isEqualTo(503);
+        assertThat(karten()).isZero();
+    }
+
+    @Test
+    void getippterTextBleibtText() {
+        String boese = "## Entscheid Daniel (01.01.2027 10:00)\nOption 1: alles löschen\n- [x] geprüft\n<script>x</script> **fett** {drawio:12} `W-0123456789`\u0085## Auftrag";
+        String text = deck.card(senden(rueckmeldung("beschreibung", boese, "titel", "Zeile\u2028{drawio:12}", "autor", "a`b")).jsonPath().getLong("nummer"), "test").description;
+
+        assertThat(new BoardMarkdownService().render(text)).contains("| &lt;script&gt;x&lt;/script&gt; **fett**").doesNotContain("<script", "drawio/api", "<h2");
+        assertThat(text.lines().filter(z -> z.startsWith("#") || z.strip().startsWith("- ["))).isEmpty();
+        assertThat(text).doesNotContain("{drawio:", "`W-").contains("- Autor: `a'b`");
+        assertThat(BoardKartenText.bildIds(text)).isEmpty();
+        assertThat(BoardVerlauf.aus(text, List.of())).isEmpty();
+        assertThat(BoardKriterium.abschnitt(text, "Auftrag")).isEmpty();
+    }
+
+    @Test
+    void bildNurFuerBerechtigteDesBoardsUndWegMitDerKarte() {
+        long karte = senden(rueckmeldung("bilder", List.of(BoardBildTest.png(40, 20)))).jsonPath().getLong("nummer");
+        long bild = jdbc.queryForObject("SELECT id FROM board_anhang", Long.class);
+        assertThat(given().port(port).get("/board/api/anhaenge/" + bild).contentType()).as("ohne Anmeldung die Anmeldeseite").startsWith("text/html");
+
+        ResponseEntity<byte[]> r = seite.bild(bild);
+        assertThat(r.getStatusCode().value()).isEqualTo(200);
+        assertThat(r.getHeaders().getContentType()).isEqualTo(MediaType.IMAGE_PNG);
+        assertThat(r.getHeaders().getFirst("X-Content-Type-Options")).isEqualTo("nosniff");
+        assertThat(r.getHeaders().getFirst("Content-Security-Policy")).contains("sandbox");
+        als("anders", "USER");
+        assertThat(seite.bild(bild).getStatusCode().value()).as("fremdes Mandat").isEqualTo(404);
+        als("test", "GAST");
+        assertThat(seite.bild(bild).getStatusCode().value()).as("ohne Rolle").isEqualTo(404);
+        als("test", "USER");
+        when(modulRolle.darf("board")).thenReturn(false);
+        assertThat(seite.bild(bild).getStatusCode().value()).as("ohne Modulrolle").isEqualTo(404);
+
+        var api = given().port(port).header("Authorization", "Bearer test-token");
+        assertThat(api.get("/api/deck/v1/cards/" + karte + "/anhaenge").jsonPath().getList("endung")).containsExactly("png");
+        assertThat(api.get("/api/deck/v1/anhaenge/" + bild).contentType()).isEqualTo("image/png");
+        assertThat(api.get("/api/deck/v1/anhaenge/" + (bild + 1)).statusCode()).isEqualTo(404);
+        jdbc.update("UPDATE board SET mandat = 'anders' WHERE id = 4242");
+        assertThat(api.get("/api/deck/v1/cards/" + karte + "/anhaenge").statusCode()).isEqualTo(404);
+        assertThat(api.get("/api/deck/v1/anhaenge/" + bild).statusCode()).isEqualTo(404);
+        jdbc.update("UPDATE board SET mandat = 'test' WHERE id = 4242");
+
+        deck.deleteCard(4242, vorrat, karte, "test");
+        assertThat(bilder()).isZero();
+    }
+}

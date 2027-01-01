@@ -389,6 +389,7 @@ class BoardSeitenTest extends BaseIntegrationTest {
         long k = karte(spalte, "Karte <b>", "## Auftrag (daniel, 30.12.2026 08:00)\n**fett** <script>x</script> {drawio:12}");
         deck.addComment(k, "Hallo <i>du</i>", "1", "anna", "TEST");
         deck.setTag(k, "obst", "TEST");
+        long bild = jdbc.queryForObject("INSERT INTO board_anhang (card_id, typ, daten) VALUES (?, 'image/png', '\\x00') RETURNING id", Long.class, k);
 
         Document d = seite("/board.html?karte=" + k);
 
@@ -402,6 +403,8 @@ class BoardSeitenTest extends BaseIntegrationTest {
         assertThat(dialog.select(".bd-verlauf li").eachText()).anyMatch(t -> t.contains("Auftrag")).anyMatch(t -> t.contains("Kommentar"));
         assertThat(dialog.select(".bd-kommentar p").text()).isEqualTo("Hallo <i>du</i>");
         assertThat(dialog.select(".bd-schild-tag[aria-pressed=true]").text()).isEqualTo("#obst");
+        assertThat(dialog.select("img[alt=Bild 1]").attr("src")).isEqualTo("/app/board/api/anhaenge/" + bild);
+        assertThat(seite("/board.html?karte=" + karte(spalte, "Ohne", "x")).select(".bd-anhang")).isEmpty();
         assertThat(dialog.select("#bd-text").hasAttr("hidden")).isTrue();
         assertThat(dialog.select(".bd-entscheid")).isEmpty();
         assertThat(dialog.select("a[data-pt-schliessen]").attr("href")).isEqualTo("/app/board.html?board=" + zweites);

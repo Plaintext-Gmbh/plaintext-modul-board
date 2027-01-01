@@ -69,6 +69,8 @@
 .bd-prozess { margin-bottom: var(--pt-abstand-3); padding: var(--pt-abstand-3); border: 1px solid var(--pt-flaeche-rand); border-radius: var(--pt-radius); }
 #inhalt .bd-zahl { width: 5rem; }
 #bd-dialog .bd-bilder { width: 96vw; max-width: 96vw; }
+.bd-anhang img { display: block; max-width: 100%; max-height: 16rem; border: 1px solid var(--pt-flaeche-rand); border-radius: var(--pt-radius); }
+.bd-vorschau pre { white-space: pre-wrap; }
 .bd-bilder > span { display: block; margin-top: var(--pt-abstand-3); text-align: center; }
 .bd-bilder img, .pt-board-drawio img { max-width: 100%; height: auto; background: #fff; }
 .pt-board-drawio, .pt-board-drawio-link { display: block; margin: var(--pt-abstand-1) 0; }

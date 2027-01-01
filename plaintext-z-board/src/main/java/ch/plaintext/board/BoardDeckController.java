@@ -46,6 +46,7 @@ public class BoardDeckController {
 
     private final BoardDeckService service;
     private final BoardImportService importService;
+    private final BoardAnhangService anhaenge;
     private final ApiTokenValidatorService apiTokenValidatorService;
 
     // ── Boards und Stapel ──────────────────────────────────
@@ -220,6 +221,21 @@ public class BoardDeckController {
             service.deleteComment(cid, coid, m);
             return ResponseEntity.noContent().build();
         });
+    }
+
+    /** Bilder einer Karte (Karte 3451), {@code deck bilder}. */
+    @GetMapping("/cards/{cid}/anhaenge")
+    public ResponseEntity<?> anhaenge(@PathVariable long cid,
+                                      @RequestHeader(value = "Authorization", required = false) String auth,
+                                      HttpServletRequest request) {
+        return aufruf(auth, request, m -> ResponseEntity.ok(anhaenge.liste(cid, m)));
+    }
+
+    @GetMapping("/anhaenge/{id}")
+    public ResponseEntity<?> anhang(@PathVariable long id,
+                                    @RequestHeader(value = "Authorization", required = false) String auth,
+                                    HttpServletRequest request) {
+        return aufruf(auth, request, m -> anhaenge.bild(id, m));
     }
 
     // ── Helfer ─────────────────────────────────────────────
