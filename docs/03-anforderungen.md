@@ -4,6 +4,7 @@ Neueste oben.
 
 | Datum | Karte | Anforderung | Analyse / Umsetzung | Stand |
 |-------|-------|-------------|---------------------|-------|
+| 02.01.2027 | 3464 | Aus «Feedback» wird «Support», auch technisch (Daniel) | Neue Adresse und neuer Kopf neben den alten, damit kein Absender und kein Token neu eingerichtet werden muss. Der Vertrag `-api`, das Label `Feedback` und die Tabelle bleiben | umgesetzt |
 | 01.01.2027 | 3456 | ROOT soll Zugänge für andere Apps selbst erzeugen und widerrufen | Token je Quelle, fest an Mandat und Board gebunden, nur als Prüfwert gespeichert. Kein gewöhnlicher API-Token, der könnte alles, was sein Benutzer darf | umgesetzt |
 | 01.01.2027 | 3456 | Das Feedback-Modul soll in derselben Anwendung über den Bus ins Board schreiben | Zwei Nachrichten in der `-api` statt eines Aufrufs; Prüfung und Dienst der Annahmestelle gelten für beide Wege | umgesetzt |
 | 01.01.2027 | 3451 | Rückmeldungen aus einer anderen Anwendung sollen mit Bildschirmbild als Karte im Board landen | Annahmestelle, die nur anlegt (`BoardFeedbackController`), Bilder in `board_anhang`. Gegen doppelten Versand dient die vorhandene Spalte `extern_key`. Bilder nur aus Feedback, kein Hochladen im Kartendialog | umgesetzt |

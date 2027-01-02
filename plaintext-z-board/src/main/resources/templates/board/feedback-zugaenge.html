@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <!--/* Karte 3456: Zugänge fremder Anwendungen zur Annahmestelle. Das Token steht genau einmal hier, direkt nach dem Erzeugen. Controller: BoardFeedbackZugaengeSeite. */-->
-<html xmlns:th="http://www.thymeleaf.org" th:replace="~{huelle/seite :: seite(${i18n.text('Feedback-Zugänge')}, ~{::inhalt})}">
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{huelle/seite :: seite(${i18n.text('Support-Zugänge')}, ~{::inhalt})}">
 <th:block th:fragment="inhalt">
-    <header th:replace="~{huelle/bausteine :: kopf(${i18n.text('Feedback-Zugänge')}, ${i18n.text('Andere Apps legen damit Feedback-Karten an, sonst nichts.')}, ~{})}"></header>
+    <header th:replace="~{huelle/bausteine :: kopf(${i18n.text('Support-Zugänge')}, ${i18n.text('Andere Apps legen damit Support-Karten an, sonst nichts.')}, ~{})}"></header>
 
     <section th:if="${token}" id="neu" class="pt-karte">
         <h2 th:text="${i18n.text('Token erzeugt')}"></h2>
@@ -39,7 +39,7 @@
             <td th:data-titel="${i18n.text('Zuletzt benutzt')}" th:text="${z.zuletzt == null ? i18n.text('nie') : #temporals.format(z.zuletzt, 'dd.MM.yyyy HH:mm')}"></td>
             <td class="pt-zeilenaktionen">
                 <span th:if="${z.widerrufen}" class="pt-chip" th:text="|${i18n.text('Widerrufen am')} ${#temporals.format(z.widerrufen, 'dd.MM.yyyy')}|"></span>
-                <form th:unless="${z.widerrufen}" method="post" th:action="@{${adresse}}" th:hx-confirm="|${z.name}: ${i18n.text('Zugang widerrufen? Die andere App kann danach kein Feedback mehr senden.')}|">
+                <form th:unless="${z.widerrufen}" method="post" th:action="@{${adresse}}" th:hx-confirm="|${z.name}: ${i18n.text('Zugang widerrufen? Die andere App kann danach keine Meldungen mehr senden.')}|">
                     <input type="hidden" name="id" th:value="${z.id}"/>
                     <button name="aktion" value="widerrufen" class="pt-knopf pt-knopf-gefahr" th:aria-label="|${i18n.text('Widerrufen')}: ${z.name}|" th:text="${i18n.text('Widerrufen')}"></button>
                 </form></td>

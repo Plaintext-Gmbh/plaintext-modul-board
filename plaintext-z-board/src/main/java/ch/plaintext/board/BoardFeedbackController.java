@@ -33,8 +33,11 @@ import java.util.Map;
 @Slf4j
 public class BoardFeedbackController {
 
-    static final String PFAD = "/api/board/v1/feedback";
-    static final String KOPF = "X-Feedback-Schluessel";
+    static final String PFAD = "/api/board/v1/support";
+    static final String KOPF = "X-Support-Schluessel";
+    /** Bis 1.19.0 hiess die Annahmestelle so. Eingetragene Absender senden weiter hierhin, beide Namen gelten gleich (Karte 3464). */
+    static final String ALTER_PFAD = "/api/board/v1/feedback";
+    static final String ALTER_KOPF = "X-Feedback-Schluessel";
     static final int MAX_ANFRAGE = 11 * 1024 * 1024; // der Proxy davor schliesst bei 12 MB
     static final int JE_MINUTE = 10;
     /** Falsche Token je Adresse und Minute. */
@@ -62,15 +65,16 @@ public class BoardFeedbackController {
         falsche = new RateLimiter(FALSCHE_JE_MINUTE, 60_000);
     }
 
-    @PostMapping(PFAD)
-    public ResponseEntity<Map<String, Object>> annehmen(@RequestHeader(value = KOPF, required = false) String schluessel,
+    @PostMapping({PFAD, ALTER_PFAD})
+    public ResponseEntity<Map<String, Object>> annehmen(@RequestHeader(value = KOPF, required = false) String neu,
+                                                        @RequestHeader(value = ALTER_KOPF, required = false) String alt,
                                                         HttpServletRequest anfrage) throws IOException {
         // Die Adresse hat die Hülle vor dem Umschreiben der Proxy-Köpfe bestimmt, ein Absender kann sie nicht vortäuschen.
         String absender = anfrage.getAttribute(SicherheitsEreignis.IP_ATTRIBUT) instanceof String ip ? ip : String.valueOf(anfrage.getRemoteAddr());
         if (falsche.getRemainingRequests(absender) == 0) {
             return zuViele();
         }
-        Optional<BoardFeedbackZugaenge.Quelle> gefunden = zugaenge.finde(schluessel);
+        Optional<BoardFeedbackZugaenge.Quelle> gefunden = zugaenge.finde(neu == null ? alt : neu);
         if (gefunden.isEmpty()) {
             if (falsche.size() > 1000) {
                 falsche.cleanup();
