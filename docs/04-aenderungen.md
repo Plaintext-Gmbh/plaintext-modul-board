@@ -4,6 +4,7 @@ Neueste oben, ein Eintrag je PR. Ältere Änderungen stehen im Git-Verlauf.
 
 | Datum | Karte | Änderung |
 |-------|-------|----------|
+| 02.01.2027 | 3464 | Die Seite «Feedback-Zugänge» heisst «Support-Zugänge». Die Annahmestelle liegt neu unter `POST /api/board/v1/support` mit dem Kopf `X-Support-Schluessel`; `/api/board/v1/feedback` und `X-Feedback-Schluessel` gelten weiter. Token, Zugänge und `-api` unverändert, keine Migration. |
 | 01.01.2027 | 3456 | Seite «Feedback-Zugänge» (nur ROOT): je Quelle ein Token für ein Mandat und Board, widerrufbar. Neue Tabelle `board_feedback_zugang`, neue Spalte `board_card.extern_quelle` (nur ergänzend). Die Annahmestelle kennt eine Probe und lehnt fremde Kennungen mit 409 ab. Der Zugang aus der Umgebung gilt weiter. | 
 | 01.01.2027 | 3456 | Feedback aus derselben Anwendung über den Bus (`BoardFeedbackBus`, `plaintext-modul-board-api` 1.0.1). Neue Arten `FRAGE` und `IDEE`, auch an der Annahmestelle. Keine Migration. |
 | 01.01.2027 | 3451 | Bilder an Karten: neue Tabelle `board_anhang` (nur ergänzend), Abschnitt «Anhänge» im Kartendialog, REST `GET /cards/<id>/anhaenge` und `GET /anhaenge/<id>` für deck. Neue Annahmestelle `POST /api/board/v1/feedback`, zu bis `plaintext.board.feedback.pruefwert` und `plaintext.board.feedback.board` gesetzt sind. Lange Zeilen in Codeblöcken der Vorschau brechen um. MCP, Verträge und Rollen unverändert, Rückweg auf 1.16.0 ohne Datenbank. |

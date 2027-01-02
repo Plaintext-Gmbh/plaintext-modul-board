@@ -5,9 +5,9 @@ package ch.plaintext.board;
 
 import ch.plaintext.boot.menu.MenuAnnotation;
 
-/** «Feedback-Zugänge», nur ROOT (Karte 3456). Kein Skript: Ein Token soll nie durch ein änderbares Skript und dessen Protokoll laufen. */
+/** «Support-Zugänge», nur ROOT (Karten 3456 und 3464). Kein Skript: Ein Token soll nie durch ein änderbares Skript und dessen Protokoll laufen. */
 @MenuAnnotation(
-        title = "Feedback-Zugänge",
+        title = "Support-Zugänge",
         link = "board-feedback-zugaenge.html",
         parent = "Board",
         order = 90,

@@ -381,12 +381,12 @@ Anhänge;it;Allegati
 Bild %1;en;Image %1
 Bild %1;fr;Image %1
 Bild %1;it;Immagine %1
-Feedback-Zugänge;en;Feedback access
-Feedback-Zugänge;fr;Accès aux retours
-Feedback-Zugänge;it;Accessi ai riscontri
-Andere Apps legen damit Feedback-Karten an, sonst nichts.;en;Other apps use this to create feedback cards, nothing else.
-Andere Apps legen damit Feedback-Karten an, sonst nichts.;fr;D'autres applications créent ainsi des cartes de retour, rien d'autre.
-Andere Apps legen damit Feedback-Karten an, sonst nichts.;it;Altre app creano così schede di riscontro, nient'altro.
+Support-Zugänge;en;Support access
+Support-Zugänge;fr;Accès à l'assistance
+Support-Zugänge;it;Accessi all'assistenza
+Andere Apps legen damit Support-Karten an, sonst nichts.;en;Other apps use this to create support cards, nothing else.
+Andere Apps legen damit Support-Karten an, sonst nichts.;fr;D'autres applications créent ainsi des cartes d'assistance, rien d'autre.
+Andere Apps legen damit Support-Karten an, sonst nichts.;it;Altre app creano così schede di assistenza, nient'altro.
 Token erzeugt;en;Token created
 Token erzeugt;fr;Jeton créé
 Token erzeugt;it;Token creato
@@ -444,9 +444,9 @@ nie;it;mai
 Widerrufen;en;Revoke
 Widerrufen;fr;Révoquer
 Widerrufen;it;Revocare
-Zugang widerrufen? Die andere App kann danach kein Feedback mehr senden.;en;Revoke access? The other app can no longer send feedback afterwards.
-Zugang widerrufen? Die andere App kann danach kein Feedback mehr senden.;fr;Révoquer l'accès ? L'autre application ne pourra plus envoyer de retours.
-Zugang widerrufen? Die andere App kann danach kein Feedback mehr senden.;it;Revocare l'accesso? L'altra app non potrà più inviare riscontri.
+Zugang widerrufen? Die andere App kann danach keine Meldungen mehr senden.;en;Revoke access? The other app can no longer send reports afterwards.
+Zugang widerrufen? Die andere App kann danach keine Meldungen mehr senden.;fr;Révoquer l'accès ? L'autre application ne pourra plus envoyer de messages.
+Zugang widerrufen? Die andere App kann danach keine Meldungen mehr senden.;it;Revocare l'accesso? L'altra app non potrà più inviare messaggi.
 Nicht erzeugt;en;Not created
 Nicht erzeugt;fr;Non créé
 Nicht erzeugt;it;Non creato

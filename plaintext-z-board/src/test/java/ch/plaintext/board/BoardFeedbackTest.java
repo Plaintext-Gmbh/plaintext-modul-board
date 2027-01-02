@@ -207,6 +207,23 @@ class BoardFeedbackTest extends BaseIntegrationTest {
         assertThat(karten()).isZero();
     }
 
+    /** Karte 3464: Eingetragene Absender kennen nur die alte Adresse und den alten Kopf. Beide führen zur selben Annahmestelle, mit denselben Schranken. */
+    @Test
+    void dieAlteAdresseNimmtWeiterAn() {
+        Map<String, Object> m = rueckmeldung();
+        Response alt = given().port(port).contentType(ContentType.JSON).header("X-Feedback-Schluessel", SCHLUESSEL).body(m).post("/api/board/v1/feedback");
+        assertThat(alt.statusCode()).isEqualTo(201);
+        Response neu = given().port(port).contentType(ContentType.JSON).header("X-Support-Schluessel", SCHLUESSEL).body(m).post("/api/board/v1/support");
+        assertThat(neu.statusCode()).as("dieselbe Meldung").isEqualTo(200);
+        assertThat(neu.jsonPath().getLong("nummer")).isEqualTo(alt.jsonPath().getLong("nummer"));
+        assertThat(karten()).isEqualTo(1);
+        for (String adresse : List.of("/api/board/v1/feedback", "/api/board/v1/support")) {
+            assertThat(given().port(port).contentType(ContentType.JSON).header("X-Support-Schluessel", "falsch").header("X-Feedback-Schluessel", SCHLUESSEL).body(rueckmeldung())
+                    .post(adresse).statusCode()).as("der neue Kopf gilt zuerst").isEqualTo(401);
+            assertThat(given().port(port).contentType(ContentType.JSON).body(rueckmeldung()).post(adresse).statusCode()).as(adresse).isEqualTo(401);
+        }
+    }
+
     @Test
     void dieAnnahmestelleKannNurAnlegen() {
         for (String art : List.of("GET", "PUT", "PATCH", "DELETE")) {
@@ -242,7 +259,7 @@ class BoardFeedbackTest extends BaseIntegrationTest {
         // am Controller: über das Netz trennt der Server, bevor der Absender fertig ist
         MockHttpServletRequest lang = new MockHttpServletRequest();
         lang.setContent(new byte[BoardFeedbackController.MAX_ANFRAGE + 1]);
-        assertThat(annahme.annehmen(SCHLUESSEL, lang).getStatusCode().value()).isEqualTo(413);
+        assertThat(annahme.annehmen(SCHLUESSEL, null, lang).getStatusCode().value()).isEqualTo(413);
         MockHttpServletRequest ohneLaenge = new MockHttpServletRequest() {
             @Override
             public long getContentLengthLong() {
@@ -250,7 +267,7 @@ class BoardFeedbackTest extends BaseIntegrationTest {
             }
         };
         ohneLaenge.setContent(new byte[BoardFeedbackController.MAX_ANFRAGE + 1]);
-        assertThat(annahme.annehmen(SCHLUESSEL, ohneLaenge).getStatusCode().value()).isEqualTo(413);
+        assertThat(annahme.annehmen(SCHLUESSEL, null, ohneLaenge).getStatusCode().value()).isEqualTo(413);
         annahme.zaehlungNeu();
         String token = zugaenge.erzeuge("Andere", 4242, "root");
         for (int i = 0; i < BoardFeedbackController.JE_MINUTE; i++) {

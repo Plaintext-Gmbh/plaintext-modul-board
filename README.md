@@ -34,16 +34,17 @@ Offen, MPL-2.0.
 3. **Zugriff für Skripte/Agenten:** API-Token (ADMIN-Scope) als
    `Authorization: Bearer <token>`, wie die anderen MCP-/REST-Werkzeuge der App.
 
-## Feedback annehmen (Karten 3451 und 3456)
+## Support-Meldungen annehmen (Karten 3451, 3456 und 3464)
 
-`POST /api/board/v1/feedback` legt aus einer anderen Anwendung eine Karte in der Spalte `vorrat` an, mit Label `Feedback`. Mehr kann sie nicht.
+`POST /api/board/v1/support` legt aus einer anderen Anwendung eine Karte in der Spalte `vorrat` an, mit Label `Feedback`. Mehr kann sie nicht.
 
-- **Einschalten:** ROOT erzeugt unter «Board → Feedback-Zugänge» je Quelle ein Token für ein Mandat und Board. Es erscheint genau einmal, gespeichert ist nur sein
+- **Einschalten:** ROOT erzeugt unter «Board → Support-Zugänge» je Quelle ein Token für ein Mandat und Board. Es erscheint genau einmal, gespeichert ist nur sein
   Prüfwert. Widerrufen geht dort auch. Zum Ersetzen denselben Namen nehmen, dann gilt das neue Token als dieselbe Quelle.
 - **Zugang aus der Umgebung:** gilt weiterhin, mit `plaintext.board.feedback.board` (Id des Boards) und `plaintext.board.feedback.pruefwert` (SHA-256 des Tokens als
   Hex, `openssl rand -hex 32`).
-- **Aufruf:** JSON, Token im Kopf `X-Feedback-Schluessel`, nur von Server zu Server. Pflicht: `kennung` (UUID), `art` (`FEHLER`,
+- **Aufruf:** JSON, Token im Kopf `X-Support-Schluessel`, nur von Server zu Server. Pflicht: `kennung` (UUID), `art` (`FEHLER`,
   `VERBESSERUNG`, `FRAGE` oder `IDEE`), `titel`, `beschreibung`, `modul`, `seite`, `autor`. Freiwillig: `version`, `angesehenAls`, `fenster`, `darstellung`, `bilder`.
+- **Alte Namen:** `POST /api/board/v1/feedback` mit dem Kopf `X-Feedback-Schluessel` gilt unverändert weiter, mit denselben Token.
 - **Bilder:** höchstens 3, PNG oder JPEG als Base64, je 5 MB, die ganze Anfrage 11 MB.
 - **Antwort:** 201 oder, bei schon bekannter `kennung`, 200, beide mit `nummer` und `link`. Nochmals senden ist darum immer erlaubt.
   Hat eine andere Quelle dieselbe `kennung` benutzt: 409 ohne Nummer. Falsches oder widerrufenes Token: 401, nach 10 falschen je Minute und Adresse 429.

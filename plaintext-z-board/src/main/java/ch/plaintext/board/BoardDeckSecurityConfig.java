@@ -27,7 +27,7 @@ public class BoardDeckSecurityConfig {
     @Order(3)
     public SecurityFilterChain boardDeckSecurityFilterChain(HttpSecurity http) throws Exception {
         http
-                .securityMatcher("/api/deck/v1/**", BoardFeedbackController.PFAD)
+                .securityMatcher("/api/deck/v1/**", BoardFeedbackController.PFAD, BoardFeedbackController.ALTER_PFAD)
                 .authorizeHttpRequests(auth -> auth.anyRequest().permitAll())
                 // NOSONAR (S4502): kein Session-Cookie im Spiel — die API lebt vom Bearer-Token
                 // pro Request; CSRF schuetzt das automatische Mitsenden von Cookies, und es gibt
